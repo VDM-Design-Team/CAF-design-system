@@ -531,8 +531,10 @@ const grid = (theme: 'light' | 'dark'): Story => ({
       value: tokenColour('text-primary'),
       placeholder: tokenColour('text-subtle'),
       glyph: tokenColour('accent-critical-tonal-content-default'),
+      glyphHover: tokenColour('accent-critical-tonal-content-hover'),
       removeHover: tokenColour('accent-critical-tonal-surface-default'),
       add: {
+        // Button Outlined: action.secondary, the caf-blue outline and label (decided 23 Nov 2026, Q2).
         rest: [
           tokenColour('action-secondary-surface-default'),
           tokenColour('action-secondary-content-default'),
@@ -543,11 +545,11 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           tokenColour('action-secondary-content-hover'),
           tokenColour('action-secondary-border-hover'),
         ],
-        // Button Outlined, Disabled: neutral.outline's disabled label and border (Figma, 3 Nov 2026).
+        // Disabled: every Button's one disabled look.
         disabled: [
-          tokenColour('action-secondary-surface-disabled'),
-          tokenColour('neutral-outline-content-disabled'),
-          tokenColour('neutral-outline-border-disabled'),
+          tokenColour('surface-neutral-faint'),
+          tokenColour('neutral-outline-content-default'),
+          tokenColour('stroke-subtle'),
         ],
       },
     };
@@ -597,7 +599,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
             expect(button!.getBoundingClientRect().width).toBe(40);
             expect(getComputedStyle(button!).backgroundColor).toBe(hovered ? c.removeHover : none);
             const glyph = button!.querySelector('svg')!;
-            expect(getComputedStyle(glyph).color).toBe(c.glyph);
+            expect(getComputedStyle(glyph).color).toBe(hovered ? c.glyphHover : c.glyph);
             expect(glyph.getBoundingClientRect().width).toBe(20);
           }
 
