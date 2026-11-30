@@ -234,14 +234,14 @@ const filled = (accent: string): Bound => ({
 const BOUND: Record<Variant, Bound> = {
   default: filled('action-primary'),
   outlined: {
-    default: ['surface-base', 'text-primary', 'stroke-default'],
-    hover: ['surface-base', 'text-primary', 'stroke-strong'],
-    pressed: ['surface-neutral-faint', 'text-primary', 'stroke-strong'],
+    default: ['action-secondary-surface-default', 'action-secondary-content-default', 'action-secondary-border-default'],
+    hover: ['action-secondary-surface-hover', 'action-secondary-content-hover', 'action-secondary-border-hover'],
+    pressed: ['action-secondary-surface-pressed', 'action-secondary-content-pressed', 'action-secondary-border-pressed'],
   },
   text: {
-    default: ['action-tertiary-surface-default', 'text-primary'],
-    hover: ['action-secondary-surface-hover', 'text-primary'],
-    pressed: ['action-secondary-surface-pressed', 'text-primary'],
+    default: ['action-tertiary-surface-default', 'action-tertiary-content-default'],
+    hover: ['action-secondary-surface-hover', 'action-tertiary-content-hover'],
+    pressed: ['action-secondary-surface-pressed', 'action-tertiary-content-pressed'],
   },
   'text-destructive': {
     default: ['action-tertiary-surface-default', 'accent-critical-tonal-content-default'],

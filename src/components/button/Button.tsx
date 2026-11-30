@@ -8,7 +8,7 @@ import { Icon } from '../icon';
  * 40 high, one primary action per area.
  *
  * - `variant`: the style. The design's four are `default` (Primary),
- *   `outlined` (Secondary: white with a grey border), `text` (Ghost: no
+ *   `outlined` (Secondary: a caf-blue outline, decided 23 Nov 2026), `text` (Ghost: no
  *   container until hovered) and `destructive` (Danger: only for actions that
  *   remove something, and always behind a confirm). `text-destructive` is the
  *   design's ghost-danger, a red Ghost for a remove action that isn't the main
@@ -62,20 +62,21 @@ const button = cva(
           'not-disabled:not-aria-disabled:hover:bg-action-primary-surface-hover not-disabled:not-aria-disabled:hover:text-action-primary-content-hover',
           'not-disabled:not-aria-disabled:active:bg-action-primary-surface-pressed not-disabled:not-aria-disabled:active:text-action-primary-content-pressed',
         ],
-        /* Secondary — surface.base with a 1px stroke.default border (an inset ring, so it's as
-           wide as the other styles) and the label in text.primary. Hover darkens the border to
-           stroke.strong; Pressed fills surface.neutral.faint. */
+        /* Secondary — action.secondary: a caf-blue outline and label (decided 23 Nov 2026, Q2), in
+           the pill shape. The 1px border is an inset ring, so it's as wide as the other styles. */
         outlined: [
-          'bg-surface-base text-text-primary inset-ring inset-ring-stroke-default',
-          'not-disabled:not-aria-disabled:hover:inset-ring-stroke-strong',
-          'not-disabled:not-aria-disabled:active:bg-surface-neutral-faint not-disabled:not-aria-disabled:active:inset-ring-stroke-strong',
+          'bg-action-secondary-surface-default text-action-secondary-content-default',
+          'inset-ring inset-ring-action-secondary-border-default',
+          'not-disabled:not-aria-disabled:hover:bg-action-secondary-surface-hover not-disabled:not-aria-disabled:hover:text-action-secondary-content-hover not-disabled:not-aria-disabled:hover:inset-ring-action-secondary-border-hover',
+          'not-disabled:not-aria-disabled:active:bg-action-secondary-surface-pressed not-disabled:not-aria-disabled:active:text-action-secondary-content-pressed not-disabled:not-aria-disabled:active:inset-ring-action-secondary-border-pressed',
         ],
-        /* Ghost — no container, the label in text.primary. Hover and Pressed fill
-           action.secondary's hover and pressed surfaces (a brand tint in Light, a lift in Dark). */
+        /* Ghost — no container, the label in action.tertiary's caf-blue (kept, 27 Nov 2026). Hover
+           and Pressed fill action.secondary's hover and pressed surfaces (a brand tint in Light, a
+           lift in Dark) and darken the label. */
         text: [
-          'bg-action-tertiary-surface-default text-text-primary',
-          'not-disabled:not-aria-disabled:hover:bg-action-secondary-surface-hover',
-          'not-disabled:not-aria-disabled:active:bg-action-secondary-surface-pressed',
+          'bg-action-tertiary-surface-default text-action-tertiary-content-default',
+          'not-disabled:not-aria-disabled:hover:bg-action-secondary-surface-hover not-disabled:not-aria-disabled:hover:text-action-tertiary-content-hover',
+          'not-disabled:not-aria-disabled:active:bg-action-secondary-surface-pressed not-disabled:not-aria-disabled:active:text-action-tertiary-content-pressed',
         ],
         /* Ghost danger — no container, the label in accent.critical.tonal content. Hover and
            Pressed fill its tonal surface. */

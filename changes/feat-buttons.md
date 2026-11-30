@@ -7,10 +7,10 @@ bump: minor
 Small's label is now 14px, like Normal's. Hover no longer lifts a button with
 a shadow. In Light and Dark:
 
-- **Outlined** (Secondary) is white with a grey border and a dark label, not
-  a blue outline. Hover darkens the border.
-- **Text** (Ghost) has a dark label instead of a blue one. Hover fills it with
-  a light brand tint in Light and a lighter grey in Dark.
+- **Outlined** (Secondary) keeps its caf-blue outline and label, in the new
+  pill shape. Hover and Pressed tint it, as before.
+- **Text** (Ghost) keeps its blue label. Hover fills it with a light brand
+  tint in Light and a lighter grey in Dark, and darkens the label.
 - **Disabled** looks the same for every style: a pale grey fill, a faint
   border and a muted label.
 - Default (Primary), Destructive (Danger), Tonal and Success keep their

@@ -113,12 +113,12 @@ const withAction = (theme: 'light' | 'dark'): Story => ({
   // The theme is set on <html>, so a Dark story would flip the whole docs page.
   tags: theme === 'dark' ? ['!autodocs'] : [],
   play: async ({ args, canvasElement }) => {
-    const label = colourOf('text-primary');
+    const label = colourOf('action-tertiary-content-default');
     const canvas = within(canvasElement);
     for (const type of ALERT_TYPES) {
       const alert = canvasElement.querySelector<HTMLElement>(`[data-type="${type}"]`)!;
       const [action, dismiss] = within(alert).getAllByRole('button');
-      // Action, then Dismiss, in that order; the label in text.primary (the Text button's).
+      // Action, then Dismiss, in that order; the label in action.tertiary.content (the Text button's).
       await expect(action).toHaveAccessibleName('Retry');
       await expect(dismiss).toHaveAccessibleName('Dismiss');
       await waitFor(() => expect(getComputedStyle(action).color).toBe(label));

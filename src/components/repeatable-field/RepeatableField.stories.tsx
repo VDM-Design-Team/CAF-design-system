@@ -534,10 +534,17 @@ const grid = (theme: 'light' | 'dark'): Story => ({
       glyphHover: tokenColour('accent-critical-tonal-content-hover'),
       removeHover: tokenColour('accent-critical-tonal-surface-default'),
       add: {
-        // Button Outlined: surface.base, the label in text.primary, a stroke.default border.
-        rest: [tokenColour('surface-base'), tokenColour('text-primary'), tokenColour('stroke-default')],
-        // Hover darkens the border to stroke.strong.
-        hover: [tokenColour('surface-base'), tokenColour('text-primary'), tokenColour('stroke-strong')],
+        // Button Outlined: action.secondary, the caf-blue outline and label (decided 23 Nov 2026, Q2).
+        rest: [
+          tokenColour('action-secondary-surface-default'),
+          tokenColour('action-secondary-content-default'),
+          tokenColour('action-secondary-border-default'),
+        ],
+        hover: [
+          tokenColour('action-secondary-surface-hover'),
+          tokenColour('action-secondary-content-hover'),
+          tokenColour('action-secondary-border-hover'),
+        ],
         // Disabled: every Button's one disabled look.
         disabled: [
           tokenColour('surface-neutral-faint'),

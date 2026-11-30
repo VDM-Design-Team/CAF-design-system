@@ -56,9 +56,9 @@ const STATE_LABEL: Record<State, string> = {
 /* Button Outlined's look per State: [fill, label and icon, 1px inside stroke]. Disabled is every
    Button's one disabled look. Focus is the Default look plus the ring. */
 const BOUND: Record<Exclude<State, 'focus'>, readonly [string, string, string]> = {
-  default: ['surface-base', 'text-primary', 'stroke-default'],
-  hover: ['surface-base', 'text-primary', 'stroke-strong'],
-  pressed: ['surface-neutral-faint', 'text-primary', 'stroke-strong'],
+  default: ['action-secondary-surface-default', 'action-secondary-content-default', 'action-secondary-border-default'],
+  hover: ['action-secondary-surface-hover', 'action-secondary-content-hover', 'action-secondary-border-hover'],
+  pressed: ['action-secondary-surface-pressed', 'action-secondary-content-pressed', 'action-secondary-border-pressed'],
   disabled: ['surface-neutral-faint', 'neutral-outline-content-default', 'stroke-subtle'],
 };
 

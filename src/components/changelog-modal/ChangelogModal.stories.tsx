@@ -116,7 +116,7 @@ const opened = (theme: 'light' | 'dark'): Story => ({
       dot: tokenColour('accent-success-tonal-content-default'),
       primary: tokenColour('action-primary-surface-default'),
       primaryText: tokenColour('action-primary-content-default'),
-      outlinedText: tokenColour('text-primary'),
+      outlinedText: tokenColour('action-secondary-content-default'),
       shadow: utilityShadow('shadow-elevation-4 inset-ring inset-ring-stroke-subtle'),
     };
     // The dialog is named by the header's title, and it's modal.
