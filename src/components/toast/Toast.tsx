@@ -19,21 +19,18 @@ import { IconButton } from '../icon-button';
  * - The close button is always there: an IconButton ("close", 32, with its
  *   tooltip) that calls `onDismiss`.
  *
- * The card is dark in both themes, as the design draws it in Light: the toast
- * carries the `dark` class, so every token inside it takes its Dark value
- * (surface.elevated fill, a stroke.subtle border, the light accent colours).
- * The design's Dark theme inverts it to a light card; that would need a
- * second set of accent colours, so it isn't done here. Radius 12, padding
- * space.12 / space.16, gap space.12, Elevation 3; 384 wide or the screen's
- * width, whichever is less.
+ * The card follows the theme, in the colours decided on 23 Nov 2026:
+ * surface.base fill (white in Light), a 1px inside stroke.subtle border and
+ * text.primary. Radius 12, padding space.12 / space.16, gap space.12,
+ * Elevation 3; 384 wide or the screen's width, whichever is less.
  *
  * A Toast has no role of its own. Raise it with `useToast()` inside a
  * `ToastProvider`: the provider's stack is the `aria-live="polite"` region
  * that announces it, and it handles the timer.
  */
 const toast = cva([
-  'dark pointer-events-auto flex w-sm max-w-full items-center gap-3 px-4 py-3',
-  'rounded-12 bg-surface-elevated text-text-primary shadow-elevation-3 inset-ring inset-ring-stroke-subtle',
+  'pointer-events-auto flex w-sm max-w-full items-center gap-3 px-4 py-3',
+  'rounded-12 bg-surface-base text-text-primary shadow-elevation-3 inset-ring inset-ring-stroke-subtle',
 ]);
 
 export type ToastType = 'info' | 'success' | 'warning' | 'error';

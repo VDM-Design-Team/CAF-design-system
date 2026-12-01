@@ -12,12 +12,13 @@ import { IconButton } from '../icon-button';
  * design (Components board, "Alerts": `.alert`).
  *
  * - `type`: info (default), success, warning or error. It sets the tonal
- *   fill, the 1px inside border, and the colour of the icon, the title and
- *   any link. The icon: `info`, `success-filled`, `warning`, `alert-filled`.
+ *   fill, the 1px inside border, and the colour of the icon, the title, the
+ *   message and any link. The icon: `info`, `success-filled`, `warning`,
+ *   `alert-filled`.
  * - `size`: default (icon, then title over message, top-aligned) or compact
  *   (one line: the message only).
  * - `title`: Body/sm-bold, in the type's colour. Default size only.
- * - `message`: Body/sm-regular, in text.primary.
+ * - `message`: Body/sm-regular, in the type's colour.
  * - Actions sit on a row under the text (beside it in compact): `actions`
  *   for your own Buttons (Small), and `action` + `showAction` + `onAction`
  *   for one link-style action ("Retry", "Assign it to me"), underlined in the
@@ -144,7 +145,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
         <Icon name={ICON[type]} size={20} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {size === 'default' && title != null && <p className="text-body-sm-bold">{title}</p>}
-          {message != null && <p className="text-body-sm-regular text-text-primary">{message}</p>}
+          {message != null && <p className="text-body-sm-regular">{message}</p>}
           {size === 'default' && actionRow}
         </div>
         {size === 'compact' && actionRow}

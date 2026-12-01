@@ -12,7 +12,7 @@ const meta = {
       description: {
         component:
           'The inline banner that sits inside a page or dialog, above the content it relates to, in the new CAF ' +
-          'design’s look (radius 12, a bold title in the type’s colour, the message in text.primary). `type`: ' +
+          'design’s look (radius 12, a bold title and a 14px message, both in the type’s colour). `type`: ' +
           '`info` (default), `success`, `warning` or `error`; it sets the tonal colours and the icon. `size` is ' +
           '`default` (title over message) or `compact` (one line: the message). Actions go on a row under the text: ' +
           '`action` + `showAction` for an underlined link, `actions` for your own Small Buttons. `showDismiss` adds ' +
@@ -177,7 +177,7 @@ export const DismissWithKeyboard: Story = {
    (forced with storybook-addon-pseudo-states). Each alert is checked against
    the variables its Figma layers are bound to. */
 
-/* The bindings per type: [fill, 1px inside border, content (icon and title)]. The message is text.primary. */
+/* The bindings per type: [fill, 1px inside border, content (icon, title and message)]. */
 const BOUND = {
   info: ['accent-info-tonal-surface-default', 'accent-info-outline-border-default', 'accent-info-tonal-content-default'],
   success: [
@@ -276,7 +276,6 @@ const grid = (theme: 'light' | 'dark'): Story => ({
       Object.entries(BOUND).map(([type, tokens]) => [type, tokens.map(tokenColour)]),
     );
     const none = 'rgba(0, 0, 0, 0)';
-    const primary = tokenColour('text-primary');
     const glyph = tokenColour('text-secondary');
     const glyphHover = tokenColour('text-primary');
     const hover = tokenColour('action-secondary-surface-hover');
@@ -300,10 +299,10 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           const texts = el.querySelectorAll('p');
           // Compact is one line: the message only.
           expect(texts).toHaveLength(size === 'compact' ? 1 : 2);
-          // The title in the type's colour, the message in text.primary.
+          // The title and the message in the type's colour.
           const message = texts[texts.length - 1];
           if (size !== 'compact') expect(getComputedStyle(texts[0]).color).toBe(content);
-          expect(getComputedStyle(message).color).toBe(primary);
+          expect(getComputedStyle(message).color).toBe(content);
           const dismiss = el.querySelector('button');
           if (dismiss) {
             const hovered = el.dataset.pseudo === 'hover';

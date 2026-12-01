@@ -13,8 +13,8 @@ const meta = {
     docs: {
       description: {
         component:
-          'The transient notification after Save, Upload or Export, in the new CAF design’s look: a dark card in both ' +
-          'themes, radius 12. `type`: `info` (default), `success`, `warning` or `error`; it sets the icon and its ' +
+          'The transient notification after Save, Upload or Export, in the new CAF design’s look: radius 12, on ' +
+          'the theme’s base surface (white in Light). `type`: `info` (default), `success`, `warning` or `error`; it sets the icon and its ' +
           'colour. `action` (default “Undo”) with `showAction` is a pill button; `onAction` runs when it’s pressed. ' +
           'The X calls `onDismiss`.\n\n' +
           'Raise toasts with `useToast()` under one `ToastProvider` (code only, from pattern 12): they stack at the ' +
@@ -44,7 +44,7 @@ export const Playground: Story = {
 
 /* ── Every type × action, and the X on hover, in Light and Dark ───────────
    Hover is forced on the X and the action with storybook-addon-pseudo-states.
-   The card is dark in both themes, so every token is its Dark value. */
+   The card follows the theme: surface.base, stroke.subtle, text.primary. */
 
 /* The icon colour per type. The card, message, action and X are the same for every type. */
 const ICON_BOUND = {
@@ -54,34 +54,25 @@ const ICON_BOUND = {
   error: 'accent-critical-tonal-content-default',
 } as const;
 
-/* The toast is a dark card in both themes (it carries the `dark` class), so its tokens are measured
-   inside a `.dark` element. Measure before waitFor, never inside it: the probe is a DOM mutation, and
-   waitFor reruns its callback on every mutation. */
-function inDark<T>(read: (probe: HTMLElement) => T, setup: (probe: HTMLElement) => void) {
-  const scope = document.createElement('div');
-  scope.className = 'dark';
-  const probe = document.createElement('div');
-  setup(probe);
-  scope.append(probe);
-  document.body.append(scope);
-  const value = read(probe);
-  scope.remove();
-  return value;
-}
-/* A token's computed colour inside the toast. */
+/* A token's computed colour in the current theme. Measure before waitFor, never inside it:
+   the probe is a DOM mutation, and waitFor reruns its callback on every mutation. */
 function tokenColour(token: string) {
-  return inDark(
-    (probe) => getComputedStyle(probe).color,
-    (probe) => (probe.style.color = `var(--color-${token})`),
-  );
+  const probe = document.createElement('span');
+  probe.style.color = `var(--color-${token})`;
+  document.body.append(probe);
+  const value = getComputedStyle(probe).color;
+  probe.remove();
+  return value;
 }
 /* The box-shadow utility classes compose to (see Popover's stories): Tailwind inlines a theme
    shadow into its utility, so compare against the utilities, not the `--shadow-*` variable. */
 function utilityShadow(className: string) {
-  return inDark(
-    (probe) => getComputedStyle(probe).boxShadow,
-    (probe) => (probe.className = className),
-  );
+  const probe = document.createElement('div');
+  probe.className = className;
+  document.body.append(probe);
+  const value = getComputedStyle(probe).boxShadow;
+  probe.remove();
+  return value;
 }
 
 const COLUMNS = [
@@ -158,7 +149,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
   afterEach: async ({ canvasElement }) => {
     const icon = Object.fromEntries(Object.entries(ICON_BOUND).map(([type, token]) => [type, tokenColour(token)]));
     const want = {
-      fill: tokenColour('surface-elevated'),
+      fill: tokenColour('surface-base'),
       stroke: tokenColour('stroke-subtle'),
       shadow: utilityShadow('shadow-elevation-3 inset-ring inset-ring-stroke-subtle'),
       message: tokenColour('text-primary'),
@@ -181,7 +172,8 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           // 1px inside stroke.subtle (an inset ring), with Elevation 3 and nothing else.
           expect(style.boxShadow).toContain(`${want.stroke} 0px 0px 0px 1px inset`);
           expect(style.boxShadow).toBe(want.shadow);
-          expect(el).toHaveClass('dark');
+          // It follows the theme: no `dark` scope of its own.
+          expect(el).not.toHaveClass('dark');
           expect(style.borderRadius).toBe('12px');
           expect(style.padding).toBe('12px 16px');
           const [glyph] = el.querySelectorAll('svg');
