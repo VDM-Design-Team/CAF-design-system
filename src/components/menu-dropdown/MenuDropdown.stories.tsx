@@ -185,13 +185,14 @@ const open = (theme: 'light' | 'dark'): Story => ({
     for (const item of items.slice(0, 4)) await expect(getComputedStyle(item).color).toBe(want.label);
     await expect(getComputedStyle(items[4]).color).toBe(want.destructive);
 
-    // Auto layout: 6 padding, 2 between items, items fill the width (at least 256).
+    // 6 padding, radius 12, no gap between items, items fill the width (at least 256).
     const box = menu.getBoundingClientRect();
     await expect(box.width).toBeGreaterThanOrEqual(256);
     const first = items[0].getBoundingClientRect();
     await expect(first.left - box.left).toBeCloseTo(6, 1);
     await expect(first.width).toBeCloseTo(box.width - 12, 1);
-    await expect(items[1].getBoundingClientRect().top - first.bottom).toBeCloseTo(2, 1);
+    await expect(items[1].getBoundingClientRect().top - first.bottom).toBeCloseTo(0, 1);
+    await expect(getComputedStyle(menu).borderRadius).toBe('12px');
     // Below the trigger, 4px away, flush with its left edge.
     const t = trigger.getBoundingClientRect();
     await expect(box.top - t.bottom).toBeCloseTo(4, 1);
