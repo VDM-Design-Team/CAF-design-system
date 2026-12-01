@@ -13,8 +13,10 @@ import { TabListContext, type TabListContextValue } from '../tab-item/TabItem';
  *   tab). `onSelectedChange` gets the value of the tab the user picks.
  * - The nested `Tabs / Tab Item` instances → TabItem `children`. Cost Type's
  *   three are one use of it: `<TabItem value="all">All</TabItem>` and so on.
- * - The bar: surface.elevated-secondary fill, 8 / 4 padding, 4px gap,
- *   radius 8 (all raw in Figma). It hugs its tabs.
+ * - The bar (the new CAF design's `.seg`): a fully rounded track in
+ *   neutral.segmented's fill, 4px padding (the design's 3 snaps to GDL's
+ *   scale, so the track is 40 high, as a Button is) and a 2px gap. The
+ *   selected tab is a raised pill on it. It hugs its tabs.
  *
  * Keyboard (WAI-ARIA tabs, selection follows focus): Tab moves into the list
  * on the selected tab and out again; ← / → move to the previous / next tab
@@ -130,8 +132,8 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
             onKeyDown?.(event);
             if (!event.defaultPrevented) list.onKeyDown(event);
           }}
-          /* Auto layout: horizontal, 8 / 4 padding, gap 4, radius 8, surface.elevated-secondary. */
-          className={cn('flex w-fit items-center gap-1 rounded-8 bg-surface-elevated-secondary px-1 py-2', className)}
+          /* The track: a pill, 4px padding, 2px gap, neutral.segmented's fill. */
+          className={cn('flex w-fit items-center gap-0.5 rounded-full bg-neutral-segmented-surface-default p-1', className)}
         >
           {children}
         </div>

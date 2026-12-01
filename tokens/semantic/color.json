@@ -483,6 +483,26 @@
         }
       }
     },
+    "segmented": {
+      "surface": {
+        "default": {
+          "$value": "{color.slate.100}",
+          "$description": "The segmented control's track (Tabs)"
+        },
+        "selected": {
+          "$value": "{color.monochrome.white}",
+          "$description": "The selected segment's pill"
+        }
+      },
+      "content": {
+        "default": {
+          "$value": "{color.slate.600}"
+        },
+        "selected": {
+          "$value": "{color.slate.950}"
+        }
+      }
+    },
     "sidebar": {
       "surface": {
         "default": {
