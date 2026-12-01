@@ -384,11 +384,11 @@ const open = (theme: 'light' | 'dark'): Story => ({
     await expect(trigger).not.toHaveFocus();
     await expect(canvasElement.querySelector('[data-focus-visible]')).toBeNull();
 
-    // The overlay surface (surface.elevated since 3 Nov 2026), a 1px stroke.subtle stroke inside, radius 8, 6 padding.
+    // The overlay surface (surface.elevated since 3 Nov 2026), a 1px stroke.subtle stroke inside, radius 12, 6 padding.
     const style = getComputedStyle(list);
     await expect(style.backgroundColor).toBe(want.fill);
     await expect(style.boxShadow).toContain(`${want.stroke} 0px 0px 0px 1px inset`);
-    await expect(style.borderRadius).toBe('8px');
+    await expect(style.borderRadius).toBe('12px');
     await expect(style.padding).toBe('6px');
     // Select / Option: Selected is neutral.tonal.surface.default with the text.primary check; the rest have no fill.
     const [chosen, ...rest] = options;

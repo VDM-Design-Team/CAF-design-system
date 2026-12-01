@@ -38,6 +38,7 @@ export * from './components/icon-button';
 export * from './components/logo';
 export * from './components/menu-dropdown';
 export * from './components/menu-item';
+export * from './components/menu-separator';
 export * from './components/menu-trigger-button';
 export * from './components/mobile-header';
 export * from './components/mobile-menu';
