@@ -13,10 +13,10 @@ const meta = {
     docs: {
       description: {
         component:
-          'Built from the CAF Figma library, page **Feedback** (`Toast`): the transient notification after Save, Upload ' +
-          'or Export. `type` is Figma’s Type: `info` (default), `success`, `warning` or `error`; it sets the icon and its ' +
-          'colour, on a neutral card. `message` is Message; `action` is Action (default “Undo”) and `showAction` is Show ' +
-          'Action; `onAction` runs when it’s pressed. The X calls `onDismiss`.\n\n' +
+          'The transient notification after Save, Upload or Export, in the new CAF design’s look: a dark card in both ' +
+          'themes, radius 12. `type`: `info` (default), `success`, `warning` or `error`; it sets the icon and its ' +
+          'colour. `action` (default “Undo”) with `showAction` is a pill button; `onAction` runs when it’s pressed. ' +
+          'The X calls `onDismiss`.\n\n' +
           'Raise toasts with `useToast()` under one `ToastProvider` (code only, from pattern 12): they stack at the ' +
           'bottom right in an `aria-live="polite"` region named “Notifications”. Info and Success close after 5 seconds; ' +
           'Warning, Error and any toast with an action stay until dismissed. The timer pauses on hover and while focus is ' +
@@ -42,12 +42,11 @@ export const Playground: Story = {
   },
 };
 
-/* ── Every Type × Show Action, and the X on hover, in Light and Dark ───────
-   The Figma component set. Hover is forced on the X with
-   storybook-addon-pseudo-states. Each toast is checked against the variables
-   its Figma layers are bound to. */
+/* ── Every type × action, and the X on hover, in Light and Dark ───────────
+   Hover is forced on the X and the action with storybook-addon-pseudo-states.
+   The card is dark in both themes, so every token is its Dark value. */
 
-/* Figma's icon binding per Type. The card, message, action and X are the same for every Type. */
+/* The icon colour per type. The card, message, action and X are the same for every type. */
 const ICON_BOUND = {
   info: 'accent-info-tonal-content-default',
   success: 'accent-success-tonal-content-default',
@@ -55,25 +54,34 @@ const ICON_BOUND = {
   error: 'accent-critical-tonal-content-default',
 } as const;
 
-/* A token's computed colour in the current theme. Measure before waitFor, never inside it:
-   the probe is a DOM mutation, and waitFor reruns its callback on every mutation. */
-function tokenColour(token: string) {
-  const probe = document.createElement('span');
-  probe.style.color = `var(--color-${token})`;
-  document.body.append(probe);
-  const value = getComputedStyle(probe).color;
-  probe.remove();
+/* The toast is a dark card in both themes (it carries the `dark` class), so its tokens are measured
+   inside a `.dark` element. Measure before waitFor, never inside it: the probe is a DOM mutation, and
+   waitFor reruns its callback on every mutation. */
+function inDark<T>(read: (probe: HTMLElement) => T, setup: (probe: HTMLElement) => void) {
+  const scope = document.createElement('div');
+  scope.className = 'dark';
+  const probe = document.createElement('div');
+  setup(probe);
+  scope.append(probe);
+  document.body.append(scope);
+  const value = read(probe);
+  scope.remove();
   return value;
+}
+/* A token's computed colour inside the toast. */
+function tokenColour(token: string) {
+  return inDark(
+    (probe) => getComputedStyle(probe).color,
+    (probe) => (probe.style.color = `var(--color-${token})`),
+  );
 }
 /* The box-shadow utility classes compose to (see Popover's stories): Tailwind inlines a theme
    shadow into its utility, so compare against the utilities, not the `--shadow-*` variable. */
 function utilityShadow(className: string) {
-  const probe = document.createElement('div');
-  probe.className = className;
-  document.body.append(probe);
-  const value = getComputedStyle(probe).boxShadow;
-  probe.remove();
-  return value;
+  return inDark(
+    (probe) => getComputedStyle(probe).boxShadow,
+    (probe) => (probe.className = className),
+  );
 }
 
 const COLUMNS = [
@@ -150,12 +158,14 @@ const grid = (theme: 'light' | 'dark'): Story => ({
   afterEach: async ({ canvasElement }) => {
     const icon = Object.fromEntries(Object.entries(ICON_BOUND).map(([type, token]) => [type, tokenColour(token)]));
     const want = {
-      fill: tokenColour('surface-base'),
+      fill: tokenColour('surface-elevated'),
       stroke: tokenColour('stroke-subtle'),
       shadow: utilityShadow('shadow-elevation-3 inset-ring inset-ring-stroke-subtle'),
       message: tokenColour('text-primary'),
-      action: tokenColour('text-link-default'),
-      actionHover: tokenColour('text-link-hover'),
+      actionFill: tokenColour('neutral-tonal-surface-default'),
+      actionFillHover: tokenColour('neutral-tonal-surface-hover'),
+      action: tokenColour('neutral-tonal-content-default'),
+      actionHover: tokenColour('neutral-tonal-content-hover'),
       glyph: tokenColour('text-secondary'),
       glyphHover: tokenColour('text-primary'),
       hover: tokenColour('action-secondary-surface-hover'),
@@ -171,17 +181,21 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           // 1px inside stroke.subtle (an inset ring), with Elevation 3 and nothing else.
           expect(style.boxShadow).toContain(`${want.stroke} 0px 0px 0px 1px inset`);
           expect(style.boxShadow).toBe(want.shadow);
-          expect(style.borderRadius).toBe('8px');
+          expect(el).toHaveClass('dark');
+          expect(style.borderRadius).toBe('12px');
           expect(style.padding).toBe('12px 16px');
           const [glyph] = el.querySelectorAll('svg');
           expect(getComputedStyle(glyph).color).toBe(icon[el.dataset.type!]);
           expect(glyph.getBoundingClientRect().width).toBe(20);
           expect(getComputedStyle(el.querySelector('p')!).color).toBe(want.message);
-          // Action: text.link.default; Action State=Hover: text.link.hover.
-          const action = el.querySelector('[data-toast-action]');
+          // Action: a 32px pill in neutral.tonal; Hover takes its hover fill and label.
+          const action = el.querySelector<HTMLElement>('[data-toast-action]');
           expect(action !== null).toBe(el.dataset.column === 'on' || el.dataset.column === 'action-hover');
           if (action) {
-            expect(getComputedStyle(action).color).toBe(el.dataset.pseudo === 'action-hover' ? want.actionHover : want.action);
+            const actionHovered = el.dataset.pseudo === 'action-hover';
+            expect(getComputedStyle(action).color).toBe(actionHovered ? want.actionHover : want.action);
+            expect(getComputedStyle(action).backgroundColor).toBe(actionHovered ? want.actionFillHover : want.actionFill);
+            expect(action.getBoundingClientRect().height).toBe(32);
           }
           const dismiss = el.querySelector<HTMLElement>('[data-toast-dismiss]')!;
           const hovered = el.dataset.pseudo === 'hover';
