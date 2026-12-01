@@ -25,8 +25,9 @@ const meta = {
     docs: {
       description: {
         component:
-          'Built from the CAF Figma library, page **Tabs** (`Tabs / Cost Type`): segmented tabs, here the Costs ' +
-          'list’s All / Recurring / Single. Put TabItems in it. Figma’s Selected is `selected`, the selected tab’s ' +
+          'Segmented tabs, here the Costs list’s All / Recurring / Single: a pill track with the selected tab ' +
+          'raised on it (the new CAF design’s segmented control; first built from Figma’s `Tabs / Cost Type`). ' +
+          'Put TabItems in it. Figma’s Selected is `selected`, the selected tab’s ' +
           '`value` (uncontrolled: `defaultSelected`, default the first tab); `onSelectedChange` gets the tab the user ' +
           'picks. It is a `role="tablist"`: give it an `aria-label`. ← / → move between tabs and select them, Home / ' +
           'End go to the ends, and only the selected tab is in the tab order.',
@@ -168,6 +169,16 @@ export const WithPanel: Story = {
 
 /* A token's computed colour in the current theme. Measure before waitFor, never inside it:
    the probe is a DOM mutation, and waitFor reruns its callback on every mutation. */
+/* The radius a utility class sets. */
+function utilityRadius(className: string) {
+  const probe = document.createElement('span');
+  probe.className = className;
+  document.body.append(probe);
+  const { borderRadius } = getComputedStyle(probe);
+  probe.remove();
+  return borderRadius;
+}
+
 function tokenColour(token: string) {
   const probe = document.createElement('span');
   probe.style.color = `var(--color-${token})`;
@@ -197,22 +208,23 @@ const variants = (theme: 'light' | 'dark'): Story => ({
   tags: theme === 'dark' ? ['!autodocs'] : [],
   play: async ({ canvasElement }) => {
     const want = {
-      bar: tokenColour('surface-elevated-secondary'),
-      selectedFill: tokenColour('action-primary-surface-default'),
-      selectedText: tokenColour('action-primary-content-default'),
-      defaultText: tokenColour('text-subtle'),
+      bar: tokenColour('neutral-segmented-surface-default'),
+      selectedFill: tokenColour('neutral-segmented-surface-selected'),
+      selectedText: tokenColour('neutral-segmented-content-selected'),
+      defaultText: tokenColour('neutral-segmented-content-default'),
     };
+    const pill = utilityRadius('rounded-full');
     await waitFor(() => {
       const bars = canvasElement.querySelectorAll<HTMLElement>('[role="tablist"]');
       expect(bars).toHaveLength(3);
       for (const bar of bars) {
         const style = getComputedStyle(bar);
-        // surface.elevated-secondary; 8 / 4 padding, gap 4, radius 8; 48 high.
+        // The track: neutral.segmented, a pill, 4px padding, 2px gap; 40 high around 32px tabs.
         expect(style.backgroundColor).toBe(want.bar);
-        expect(style.padding).toBe('8px 4px');
-        expect(style.columnGap).toBe('4px');
-        expect(style.borderRadius).toBe('8px');
-        expect(bar.getBoundingClientRect().height).toBe(48);
+        expect(style.padding).toBe('4px');
+        expect(style.columnGap).toBe('2px');
+        expect(style.borderRadius).toBe(pill);
+        expect(bar.getBoundingClientRect().height).toBe(40);
         for (const tab of bar.querySelectorAll<HTMLElement>('[role="tab"]')) {
           const selected = tab.dataset.value === bar.dataset.selected;
           expect(tab.getAttribute('aria-selected')).toBe(String(selected));
