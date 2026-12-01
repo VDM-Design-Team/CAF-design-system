@@ -51,12 +51,13 @@ export const Playground: Story = {
 
 const STATES = ['Selected', 'Default', 'Hover'] as const;
 
-/* Figma's bindings per Style and State: [fill, label, type style]. `null` is no fill. */
+/* The bindings per Style and State: [fill, label, type style]. `null` is no fill. Segmented is the
+   new CAF design's: a raised pill in neutral.segmented, and Hover only darkens the label. */
 const BOUND = {
   segmented: {
-    Selected: ['action-primary-surface-default', 'action-primary-content-default', 'text-body-sm-semibold'],
-    Default: [null, 'text-subtle', 'text-body-sm-semibold'],
-    Hover: ['neutral-outline-surface-hover', 'text-primary', 'text-body-sm-semibold'],
+    Selected: ['neutral-segmented-surface-selected', 'neutral-segmented-content-selected', 'text-label-md-semibold'],
+    Default: [null, 'neutral-segmented-content-default', 'text-label-md-semibold'],
+    Hover: [null, 'neutral-segmented-content-selected', 'text-label-md-semibold'],
   },
   form: {
     Selected: ['neutral-tonal-surface-default', 'text-primary', 'text-body-sm-medium'],
@@ -65,10 +66,11 @@ const BOUND = {
   },
 } as const;
 
-/* Each Style's box: height, padding, radius. Form's height is its 8px padding around GDL's 20px Body/sm line. */
+/* Each Style's box: height, padding, radius (a utility class). Form's height is its 8px padding around
+   GDL's 20px Body/sm line. */
 const BOX = {
-  segmented: { height: 32, padding: '0px 16px', radius: '8px' },
-  form: { height: 36, padding: '8px 16px', radius: '6px' },
+  segmented: { height: 32, padding: '0px 12px', radius: 'rounded-full' },
+  form: { height: 36, padding: '8px 16px', radius: 'rounded-6' },
 } as const;
 
 /* A token's computed colour in the current theme. Measure before waitFor, never inside it:
@@ -80,6 +82,16 @@ function tokenColour(token: string) {
   const value = getComputedStyle(probe).color;
   probe.remove();
   return value;
+}
+
+/* The radius a utility class sets. */
+function utilityRadius(className: string) {
+  const probe = document.createElement('span');
+  probe.className = className;
+  document.body.append(probe);
+  const { borderRadius } = getComputedStyle(probe);
+  probe.remove();
+  return borderRadius;
 }
 
 /* The type a utility class sets: size, line height, weight. */
@@ -135,6 +147,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
         ),
       ]),
     );
+    const radius = { segmented: utilityRadius(BOX.segmented.radius), form: utilityRadius(BOX.form.radius) };
     await waitFor(
       () => {
         const all = canvasElement.querySelectorAll<HTMLElement>('[role="tab"]');
@@ -150,7 +163,9 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           expect({ fontSize: css.fontSize, lineHeight: css.lineHeight, fontWeight: css.fontWeight }).toEqual(type);
           expect(tab.getBoundingClientRect().height).toBe(BOX[style].height);
           expect(css.padding).toBe(BOX[style].padding);
-          expect(css.borderRadius).toBe(BOX[style].radius);
+          expect(css.borderRadius).toBe(radius[style]);
+          // The selected segment is raised (elevation 1); no other tab has a shadow.
+          expect(css.boxShadow !== 'none').toBe(style === 'segmented' && state === 'Selected');
         }
       },
       { timeout: 3000 },

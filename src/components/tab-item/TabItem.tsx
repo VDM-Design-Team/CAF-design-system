@@ -9,7 +9,8 @@ import { cn } from '../../lib/cn';
  * FormTabNavigation, which select it and move focus between tabs.
  *
  * Figma → code:
- * - Style          → set by the list, not a prop: Tabs draws Segmented,
+ * - Style          → set by the list, not a prop: Tabs draws Segmented (the
+ *   new CAF design’s pill on a track),
  *   FormTabNavigation draws Form (the list's `appearance`).
  * - State=Selected → the list's `selected` (Tabs) or `active`
  *   (FormTabNavigation) is this tab's `value`. It sets `aria-selected`.
@@ -50,26 +51,28 @@ export const tabItemVariants = cva(
   {
     variants: {
       appearance: {
-        /* Style=Segmented: 32 high (fixed), 0 / 16 padding (space/16), radius/8. Label: Body/sm-semibold. */
-        segmented: 'h-8 rounded-8 px-4 text-body-sm-semibold',
+        /* Segmented (the new CAF design's `.seg button`): a pill, 32 high, 12px sides,
+           Label/md-semibold. The design's 14px sides and 13px label snap to GDL's scale. */
+        segmented: 'h-8 rounded-full px-3 text-label-md-semibold transition-colors',
         /* Style=Form: fills the bar equally, 8 / 16 padding (space/8, space/16), radius/6. */
         form: 'min-w-0 flex-1 rounded-6 px-4 py-2',
       },
       selected: { true: '', false: '' },
     },
     compoundVariants: [
-      /* Segmented, State=Selected: action.primary's fill and content. */
+      /* Segmented, selected: a raised pill on the track, neutral.segmented's selected fill and
+         label (white in Light, a lighter slate in Dark) and elevation 1. */
       {
         appearance: 'segmented',
         selected: true,
-        className: 'bg-action-primary-surface-default text-action-primary-content-default',
+        className:
+          'bg-neutral-segmented-surface-selected text-neutral-segmented-content-selected shadow-elevation-1',
       },
-      /* Segmented, State=Default: no fill, text.subtle label.
-         State=Hover: neutral.outline's hover fill, text.primary label. */
+      /* Segmented, not selected: no fill, neutral.segmented's muted label. Hover darkens the label. */
       {
         appearance: 'segmented',
         selected: false,
-        className: 'text-text-subtle hover:bg-neutral-outline-surface-hover hover:text-text-primary',
+        className: 'text-neutral-segmented-content-default hover:text-neutral-segmented-content-selected',
       },
       /* Form, State=Selected: neutral.tonal fill, text.primary label, Body/sm-medium. */
       {
