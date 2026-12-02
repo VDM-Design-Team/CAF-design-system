@@ -11,40 +11,44 @@ import { IconButton } from '../icon-button';
  * a chip can be removed before saving; in the Invoices dialog it has a
  * Download action (pattern 10, "File upload & attachments").
  *
- * Figma → code:
- * - File Name → `fileName`: Body/sm-medium, text/primary, cut short with an
- *   ellipsis (the full name is the `title` tooltip).
- * - Meta      → `meta`: the size (`formatFileSize(file.size)`), the type, or
- *   the reason a file was rejected. Caption/md-regular, text/subtle.
- * - State     → `state`: `default`, or `error` for a rejected file: the
- *   stroke in accent/critical/outline and the Meta in accent/critical/tonal.
- * - Action    → `action`: `remove` (default) or `download`.
- * - Show Remove → the × shows when you pass `onRemove` (Action=Remove). It is
- *   an IconButton (ghost, 32) named "Remove <file name>", with Figma's
- *   text/subtle glyph.
- * - Action=Download's Button / Small, Style=Tonal, DownloadSimple icon →
- *   a Button (`size="small"`, `variant="tonal"`) labelled "Download", named
- *   "Download <file name>"; `onDownload` runs on click.
- * - Icon / File → Phosphor FileText 20px, text/subtle.
+ * Restyled for the new CAF design (Dec 2026; Components board, "File
+ * upload", `.file`): a file row.
+ * - The row: `surface.neutral.faint` fill, a 1px `stroke.subtle` border
+ *   drawn inside, radius 8 (design: 10), 8px above and below and 12 at the
+ *   sides (design: 10 / 12), 12px between its parts, at least 44 tall.
+ * - An icon tile: 36×36, radius 8, the brand tint
+ *   (`action.secondary.surface.hover`) with the CAF `file-text` glyph (20px)
+ *   in `action.secondary.content.default`.
+ * - File Name → `fileName`: Body/sm-semibold (was medium), `text.primary`. A
+ *   long name wraps, breaking anywhere, so the whole name shows.
+ * - Meta → `meta`: the size (`formatFileSize(file.size)`), the type, or the
+ *   reason a file was rejected. Caption/md-regular, `text.subtle`.
+ * - `state="error"`, a rejected file: the border in
+ *   `accent.critical.outline`, the tile and the Meta in
+ *   `accent.critical.tonal`.
+ * - `progress` (0–100), a file still uploading: a 4px bar under the name,
+ *   the `action.primary` fill on a `neutral.tonal` track, with
+ *   `role="progressbar"`. Leave it out once the file is in.
+ * - `action`: `remove` (default; the × shows when you pass `onRemove`, an
+ *   IconButton named "Remove <file name>") or `download` (a small Tonal
+ *   "Download" Button named "Download <file name>"; `onDownload` runs on
+ *   click).
  *
- * It fills its container's width, as the patterns place it. Every colour is
- * the semantic variable the Figma layer is bound to. Where code departs from
- * Figma, the reason is in docs/figma-sync.md ("FileChip").
+ * It fills its container's width, as the patterns place it. Up to 1.2.0 it
+ * followed the CAF Figma library; where it departed, the reason is in
+ * docs/figma-sync.md ("FileChip").
  */
 const fileChip = cva(
   [
-    /* Every state: surface.neutral.faint fill, radius 8, 12px sides, 8px gap
-       (Figma: raw 10), at least 44px tall (Figma: fixed 44). The 1px stroke
-       is drawn inside the edge, as Figma's INSIDE stroke. */
-    'flex min-h-11 w-full min-w-0 items-center gap-2 rounded-8 bg-surface-neutral-faint px-3 py-0.5',
+    'flex min-h-11 w-full min-w-0 items-center gap-3 rounded-8 bg-surface-neutral-faint px-3 py-2',
     'inset-ring',
   ],
   {
     variants: {
       state: {
-        /* State=Default: stroke.subtle stroke. */
+        /* A file: stroke.subtle. */
         default: 'inset-ring-stroke-subtle',
-        /* State=Error: the accent.critical.outline border. */
+        /* A rejected file: the accent.critical.outline border. */
         error: 'inset-ring-accent-critical-outline-border-default',
       },
     },
@@ -72,6 +76,8 @@ export interface FileChipProps extends Omit<React.HTMLAttributes<HTMLDivElement>
   meta?: React.ReactNode;
   /** Figma State: `default`, or `error` for a rejected file. */
   state?: 'default' | 'error';
+  /** A file still uploading: how far, 0–100. Shows a progress bar under the name. */
+  progress?: number;
   /** Figma Action: `remove` (the ×, default) or `download` (a Download button). */
   action?: 'remove' | 'download';
   /** Figma Show Remove: with Action=Remove, the × shows when this is given. Called when it is pressed. */
@@ -81,19 +87,46 @@ export interface FileChipProps extends Omit<React.HTMLAttributes<HTMLDivElement>
 }
 
 export const FileChip = React.forwardRef<HTMLDivElement, FileChipProps>(function FileChip(
-  { fileName, meta, state = 'default', action = 'remove', onRemove, onDownload, className, ...props },
+  { fileName, meta, state = 'default', progress, action = 'remove', onRemove, onDownload, className, ...props },
   ref,
 ) {
   const shows = meta !== undefined && meta !== null && meta !== '';
+  const uploading = progress !== undefined && progress !== null;
+  const percent = uploading ? Math.min(100, Math.max(0, Math.round(progress))) : 0;
   return (
     <div ref={ref} className={cn(fileChip({ state }), className)} data-state={state} {...props}>
-      {/* Icon / File: FileText 20px, text/subtle. */}
-      <Icon name="file-text" size={20} className="text-text-subtle" />
-      {/* Text: the name over the meta, 2px apart. */}
+      {/* The icon tile: 36, radius 8, the brand tint (critical tonal for a rejected file). */}
+      <span
+        aria-hidden="true"
+        data-part="icon"
+        className={cn(
+          'inline-flex size-9 shrink-0 items-center justify-center rounded-8',
+          state === 'error'
+            ? 'bg-accent-critical-tonal-surface-default text-accent-critical-tonal-content-default'
+            : 'bg-action-secondary-surface-hover text-action-secondary-content-default',
+        )}
+      >
+        <Icon name="file-text" size={20} />
+      </span>
+      {/* Text: the name over the meta (or the progress bar), 2px apart. */}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="truncate text-body-sm-medium text-text-primary" title={fileName}>
-          {fileName}
-        </p>
+        <p className="text-body-sm-semibold wrap-anywhere text-text-primary">{fileName}</p>
+        {uploading && (
+          <div
+            role="progressbar"
+            aria-label={`Uploading ${fileName}`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            data-part="progress"
+            className="my-1 h-1 w-full overflow-hidden rounded-full bg-neutral-tonal-surface-default"
+          >
+            <div
+              className="h-full rounded-full bg-action-primary-surface-default motion-safe:transition-[width]"
+              style={{ width: `${percent}%` }}
+            />
+          </div>
+        )}
         {shows && (
           <p
             className={cn(
@@ -110,13 +143,11 @@ export const FileChip = React.forwardRef<HTMLDivElement, FileChipProps>(function
           icon="x"
           label={`Remove ${fileName}`}
           size={32}
-          /* No tooltip until the chip becomes the design's file row: the × keeps its own colours,
-             which a tooltip's wrapper wouldn't take. */
+          /* No tooltip: the × keeps its own colours, which a tooltip's wrapper wouldn't take. */
           tooltip={false}
           onClick={onRemove}
-          /* Figma's × is text/subtle; hovered, it takes IconButton ghost's own
-             glyph, text/secondary, over its hover fill. The -8px margin puts the
-             16px glyph 12px from the edge, where Figma draws it. */
+          /* The × is text.subtle; hovered, it takes IconButton ghost's own glyph, text.secondary,
+             over its hover fill. The -8px margin keeps the glyph near the edge. */
           className="-mr-2 text-text-subtle enabled:hover:text-text-secondary"
         />
       )}
