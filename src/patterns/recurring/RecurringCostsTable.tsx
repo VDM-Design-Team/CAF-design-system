@@ -2,7 +2,7 @@ import * as React from 'react';
 import { RowActionsMenu } from '../../components/row-actions-menu';
 import { StatusPill } from '../../components/status-pill';
 import { TableCell } from '../../components/table-cell';
-import { TableHeaderCell, type TableSort } from '../../components/table-header-cell';
+import { TableHeaderCell, nextSort, type TableSort } from '../../components/table-header-cell';
 import { TableHeaderRow } from '../../components/table-header-row';
 import { TableList } from '../../components/table-list';
 import { TableRow } from '../../components/table-row';
@@ -80,9 +80,13 @@ export function sortRecurringCosts(rows: readonly RecurringCost[], sort: Recurri
   });
 }
 
-/** A click on a column's header: a new column sorts ascending, the sorted one flips. */
-export function nextRecurringSort(sort: RecurringSort | null | undefined, column: RecurringSortColumn): RecurringSort {
-  return { column, direction: sort?.column === column && sort.direction === 'ascending' ? 'descending' : 'ascending' };
+/**
+ * A click on a column's header: a new column sorts ascending; the sorted one goes ascending → descending → no sort
+ * (the rows' own order), as TableHeaderCell's `nextSort`.
+ */
+export function nextRecurringSort(sort: RecurringSort | null | undefined, column: RecurringSortColumn): RecurringSort | null {
+  const direction = nextSort(sort?.column === column ? sort.direction : 'none');
+  return direction === 'none' ? null : { column, direction };
 }
 
 /** The Status column: Status Pill Active or Stopped. */
@@ -96,7 +100,7 @@ export interface RecurringCostsTableProps extends Omit<React.TableHTMLAttributes
   /** The current sort; the header shows it. */
   sort?: RecurringSort | null;
   /** Makes the headers sortable; called with the next sort (`nextRecurringSort`). */
-  onSortChange?: (sort: RecurringSort) => void;
+  onSortChange?: (sort: RecurringSort | null) => void;
   /** The row's MenuItems, for its ••• menu. Leave it out for no actions column. */
   rowActions?: (cost: RecurringCost) => React.ReactNode;
   /** Opens one row's menu at first (a story's snapshot of the open menu). */
