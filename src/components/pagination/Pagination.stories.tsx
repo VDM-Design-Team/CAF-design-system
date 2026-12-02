@@ -81,7 +81,7 @@ export const Windows: Story = {
   },
 };
 
-function WithTotal({ total = 124 }: { total?: number }) {
+function CostsPager({ total = 124 }: { total?: number }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   return (
@@ -102,7 +102,7 @@ function WithTotal({ total = 124 }: { total?: number }) {
 
 /** The Costs table's pager: “Showing 1–10 of 124 costs”, Rows per page, and the pages. A new page size goes back to page 1. */
 export const WithTotal: Story = {
-  render: () => <WithTotal />,
+  render: () => <CostsPager />,
   parameters: { controls: { disable: true } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
