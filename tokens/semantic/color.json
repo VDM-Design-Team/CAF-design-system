@@ -84,7 +84,7 @@
       "$description": "Modals, inputs"
     },
     "overlay": {
-      "$value": "#e2e8f0bf",
+      "$value": "#02061773",
       "$description": "Colour beneath e.g., modals"
     },
     "neutral": {
