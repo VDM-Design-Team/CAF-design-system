@@ -17,6 +17,6 @@ PaginationItem has a new `nav` look for Previous and Next.
 **PanelCard** has rounder corners (16px, was 12) and less padding (24px, was
 32; 16px on a phone).
 
-These look different: the pager on Costs, Drafts, Contacts, Audit Logs and
+These look different: the pager on Costs, Drafts, Contacts, Exports, Audit Logs and
 Manage Currencies, and the cards around the New cost and Bulk upload forms
 and on Settings.
