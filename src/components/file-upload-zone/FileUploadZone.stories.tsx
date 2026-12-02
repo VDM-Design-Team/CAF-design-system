@@ -287,8 +287,10 @@ function DraggedOver(props: FileUploadZoneProps) {
 }
 
 /* Figma's State=Default, Drag-over, Error and Disabled, plus two Title / Hint
-   placements and the focus ring code adds. `text`: the title, hint and icon. */
+   placements, Hover and the focus ring code adds. `text`: the title, hint and icon. */
 const ENABLED = { title: 'text-primary', hint: 'text-subtle', icon: 'action-secondary-content-default' } as const;
+/* On the brand tint (hover, drag-over) the hint is text.secondary: text.subtle is below AA there. */
+const ON_TINT = { ...ENABLED, hint: 'text-secondary' } as const;
 const STATES = [
   { state: 'Default', props: {}, stroke: ['stroke-field', 1], text: ENABLED },
   {
@@ -298,8 +300,9 @@ const STATES = [
     text: ENABLED,
   },
   { state: 'No hint', props: { hint: undefined }, stroke: ['stroke-field', 1], text: ENABLED },
+  { state: 'Hover', props: {}, stroke: ['action-secondary-border-hover', 1], text: ON_TINT },
   { state: 'Focus', props: {}, stroke: ['stroke-field', 1], text: ENABLED },
-  { state: 'Drag-over', props: {}, stroke: ['stroke-focused', 2], text: ENABLED },
+  { state: 'Drag-over', props: {}, stroke: ['stroke-focused', 2], text: ON_TINT },
   { state: 'Error', props: { 'aria-invalid': true }, stroke: ['accent-critical-outline-border-default', 1], text: ENABLED },
   {
     state: 'Disabled',
@@ -322,7 +325,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           className: 'transition-none',
         };
         /* data-* attributes go to the input, like every other prop. */
-        const pseudo = state === 'Focus' ? 'focus-visible' : undefined;
+        const pseudo = state === 'Focus' ? 'focus-visible' : state === 'Hover' ? 'hover' : undefined;
         return (
           <div key={state} className="flex flex-col gap-2">
             <p className="text-caption-md-medium text-text-secondary">{state}</p>
@@ -340,7 +343,12 @@ const grid = (theme: 'light' | 'dark'): Story => ({
   parameters: {
     controls: { disable: true },
     // rootSelector: Vitest doesn't render into #storybook-root, the addon's default.
-    pseudo: { rootSelector: 'body', focusVisible: ['[data-pseudo="focus-visible"]'] },
+    // Hover goes on the zone, the parent of the input that carries data-pseudo.
+    pseudo: {
+      rootSelector: 'body',
+      focusVisible: ['[data-pseudo="focus-visible"]'],
+      hover: ['div:has(> [data-pseudo="hover"])'],
+    },
   },
   // The theme is set on <html>, so a Dark grid would flip the whole docs page.
   tags: theme === 'dark' ? ['!autodocs'] : [],
@@ -357,7 +365,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
       hint: tokenColour(text.hint),
       icon: tokenColour(text.icon),
       // Drag-over takes the brand tint; every other state keeps the faint fill.
-      fill: tokenColour(state === 'Drag-over' ? 'action-secondary-surface-hover' : 'surface-neutral-faint'),
+      fill: tokenColour(state === 'Drag-over' || state === 'Hover' ? 'action-secondary-surface-hover' : 'surface-neutral-faint'),
     }));
     const zoneAt = (state: string) => zoneOf(canvasElement.querySelector<HTMLInputElement>(`input[data-state="${state}"]`)!);
     await waitFor(

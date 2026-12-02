@@ -167,6 +167,7 @@ export const FileUploadZone = React.forwardRef<HTMLInputElement, FileUploadZoneP
     <div
       className={cn(
         zoneClasses,
+        'group',
         /* Hover: the brand tint and border; an invalid zone keeps its red border. */
         !disabled && 'hover:bg-action-secondary-surface-hover',
         !disabled && !invalid && 'hover:border-action-secondary-border-hover',
@@ -241,9 +242,20 @@ export const FileUploadZone = React.forwardRef<HTMLInputElement, FileUploadZoneP
       >
         {title}
       </p>
-      {/* Hint: Body/sm-regular, text.subtle; text.disabled while disabled. */}
+      {/* Hint: Body/sm-regular, text.subtle; text.disabled while disabled. On the brand tint (hover and
+          drag-over) text.subtle is below AA, so the hint takes text.secondary there. */}
       {hintId && (
-        <p id={hintId} className={cn('text-body-sm-regular', disabled ? 'text-text-disabled' : 'text-text-subtle')}>
+        <p
+          id={hintId}
+          className={cn(
+            'text-body-sm-regular',
+            disabled
+              ? 'text-text-disabled'
+              : dragging
+                ? 'text-text-secondary'
+                : 'text-text-subtle group-hover:text-text-secondary',
+          )}
+        >
           {hint}
         </p>
       )}
