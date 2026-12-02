@@ -19,6 +19,8 @@ const meta = {
           'a click anywhere on the zone does the same, and dropped files go into the input. `onFilesChange` gets ' +
           'the files; every other prop, and the ref, go to the input (`name`, `multiple`, `accept`, `disabled`). ' +
           'Figma draws no states: drag-over, focus, error and disabled are code’s (see docs/figma-sync.md). ' +
+          'The look follows the new CAF design (Dec 2026): a faint fill, the cloud-upload icon in a brand tile, ' +
+          'and the default title “Drop files here, or browse”; hover and drag-over take the brand tint. ' +
           'FileUploadField adds the label and the list of files.',
       },
     },
@@ -95,7 +97,7 @@ const zoneOf = (input: HTMLElement) => input.parentElement!;
 /** Outside a field the Title names the input and the Hint describes it. Choosing files hands them to `onFilesChange`. */
 export const Playground: Story = {
   play: async ({ args, canvas }) => {
-    const input = canvas.getByLabelText<HTMLInputElement>('Click or drag files to upload');
+    const input = canvas.getByLabelText<HTMLInputElement>('Drop files here, or browse');
     await expect(input).toHaveAttribute('type', 'file');
     await expect(input).toHaveAccessibleDescription(INVOICE_HINT);
     const file = invoicePdf();
@@ -113,7 +115,7 @@ export const Playground: Story = {
 export const ClickOrKeyboardToBrowse: Story = {
   play: async ({ canvas }) => {
     const focused = tokenColour('stroke-focused');
-    const input = canvas.getByLabelText<HTMLInputElement>('Click or drag files to upload');
+    const input = canvas.getByLabelText<HTMLInputElement>('Drop files here, or browse');
     const zone = zoneOf(input);
     const clicks = countClicks(input);
 
@@ -196,7 +198,7 @@ export const Disabled: Story = {
   args: { disabled: true },
   play: async ({ args, canvas }) => {
     const disabled = tokenColour('text-disabled');
-    const input = canvas.getByLabelText<HTMLInputElement>('Click or drag files to upload');
+    const input = canvas.getByLabelText<HTMLInputElement>('Drop files here, or browse');
     const zone = zoneOf(input);
     await expect(input).toBeDisabled();
     const clicks = countClicks(input);
@@ -206,7 +208,10 @@ export const Disabled: Story = {
     drag(zone, 'drop', [invoicePdf()]);
     await expect(zone).not.toHaveAttribute('data-dragging');
     await expect(args.onFilesChange).not.toHaveBeenCalled();
-    await expect(getComputedStyle(canvas.getByText('Click or drag files to upload')).color).toBe(disabled);
+    // The title, and its "browse" link with it.
+    const title = zone.querySelector('p')!;
+    await expect(getComputedStyle(title).color).toBe(disabled);
+    await expect(getComputedStyle(title.querySelector('span')!).color).toBe(disabled);
   },
 };
 
@@ -283,7 +288,7 @@ function DraggedOver(props: FileUploadZoneProps) {
 
 /* Figma's State=Default, Drag-over, Error and Disabled, plus two Title / Hint
    placements and the focus ring code adds. `text`: the title, hint and icon. */
-const ENABLED = { title: 'text-secondary', hint: 'text-subtle', icon: 'text-subtle' } as const;
+const ENABLED = { title: 'text-primary', hint: 'text-subtle', icon: 'action-secondary-content-default' } as const;
 const STATES = [
   { state: 'Default', props: {}, stroke: ['stroke-field', 1], text: ENABLED },
   {
@@ -351,21 +356,23 @@ const grid = (theme: 'light' | 'dark'): Story => ({
       title: tokenColour(text.title),
       hint: tokenColour(text.hint),
       icon: tokenColour(text.icon),
+      // Drag-over takes the brand tint; every other state keeps the faint fill.
+      fill: tokenColour(state === 'Drag-over' ? 'action-secondary-surface-hover' : 'surface-neutral-faint'),
     }));
     const zoneAt = (state: string) => zoneOf(canvasElement.querySelector<HTMLInputElement>(`input[data-state="${state}"]`)!);
     await waitFor(
       () => {
-        for (const { state, hinted, stroke, width, title, hint, icon } of want) {
+        for (const { state, hinted, stroke, width, title, hint, icon, fill } of want) {
           const zone = zoneAt(state);
           const style = getComputedStyle(zone);
-          // The zone: a dashed stroke (1px; Drag-over 2px), radius 8, 24px padding, no fill.
+          // The zone: a dashed stroke (1px; Drag-over 2px), radius 12, 24px top, 20px sides, the faint fill.
           expect(style.borderTopStyle).toBe('dashed');
           expect(style.borderTopWidth).toBe(width);
           expect(style.borderTopColor).toBe(stroke);
-          expect(style.borderTopLeftRadius).toBe('8px');
+          expect(style.borderTopLeftRadius).toBe('12px');
           expect(style.paddingTop).toBe('24px');
-          expect(style.paddingLeft).toBe('24px');
-          expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+          expect(style.paddingLeft).toBe('20px');
+          expect(style.backgroundColor).toBe(fill);
           // Keyboard focus: the 2px stroke.focused ring, 2px out.
           if (state === 'Focus') {
             expect(style.outlineStyle).toBe('solid');
@@ -373,26 +380,30 @@ const grid = (theme: 'light' | 'dark'): Story => ({
             expect(style.outlineOffset).toBe('2px');
             expect(style.outlineColor).toBe(ring);
           } else expect(style.outlineStyle).toBe('none');
-          // Icon / Upload: FileArrowUp 24px, text/subtle (text/disabled when disabled); 8px above the Title.
-          const svg = zone.querySelector('svg')!;
+          // The icon: cloud-upload 20px in a 40px round tile, the brand colour (text/disabled when disabled);
+          // 6px above the Title.
+          const tile = zone.querySelector<HTMLElement>('[data-part="icon"]')!;
+          const svg = tile.querySelector('svg')!;
           expect(getComputedStyle(svg).color).toBe(icon);
-          expect(svg.getBoundingClientRect().width).toBe(24);
+          expect(svg.getBoundingClientRect().width).toBe(20);
+          expect(tile.getBoundingClientRect().width).toBe(40);
+          expect(tile.getBoundingClientRect().height).toBe(40);
           const [titleNode, hintNode] = zone.querySelectorAll('p');
-          expect(titleNode.getBoundingClientRect().top - svg.getBoundingClientRect().bottom).toBe(8);
-          // Title: Body/sm-regular.
+          expect(titleNode.getBoundingClientRect().top - tile.getBoundingClientRect().bottom).toBe(6);
+          // Title: Body/md-semibold.
           expect(getComputedStyle(titleNode).color).toBe(title);
-          expect(getComputedStyle(titleNode).fontSize).toBe('14px');
-          expect(getComputedStyle(titleNode).fontWeight).toBe('400');
-          // Hint: Caption/md-regular, text/subtle (text/disabled when disabled), 8px under the Title.
+          expect(getComputedStyle(titleNode).fontSize).toBe('16px');
+          expect(getComputedStyle(titleNode).fontWeight).toBe('600');
+          // Hint: Body/sm-regular, text/subtle (text/disabled when disabled), 6px under the Title.
           if (!hinted) {
             expect(hintNode).toBeUndefined();
             continue;
           }
           expect(getComputedStyle(hintNode).color).toBe(hint);
-          expect(getComputedStyle(hintNode).fontSize).toBe('12px');
-          expect(hintNode.getBoundingClientRect().top - titleNode.getBoundingClientRect().bottom).toBe(8);
+          expect(getComputedStyle(hintNode).fontSize).toBe('14px');
+          expect(hintNode.getBoundingClientRect().top - titleNode.getBoundingClientRect().bottom).toBe(6);
         }
-        // Figma counts the stroke in the layout: Drag-over's 2px stroke makes the zone 2px taller (124 vs 122).
+        // Figma counts the stroke in the layout: Drag-over's 2px stroke makes the zone 2px taller.
         expect(zoneAt('Drag-over').getBoundingClientRect().height - zoneAt('Default').getBoundingClientRect().height).toBe(2);
       },
       { timeout: 3000 },

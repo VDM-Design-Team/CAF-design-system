@@ -70,7 +70,7 @@ export function formatFileSize(bytes: number) {
 }
 
 export interface FileChipProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'> {
-  /** Figma File Name: the file's name, shortened with an ellipsis when it doesn't fit. */
+  /** Figma File Name: the file's name, wrapped onto more lines when it doesn't fit. */
   fileName: string;
   /** Figma Meta: the size or type, or for State=Error the reason the file was rejected. */
   meta?: React.ReactNode;

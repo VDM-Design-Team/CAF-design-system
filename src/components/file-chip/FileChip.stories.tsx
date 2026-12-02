@@ -92,7 +92,7 @@ export const Rejected: Story = {
   },
 };
 
-/** A long name is cut short with an ellipsis; the full name is its tooltip. The chip keeps its height. */
+/** A long name wraps onto more lines, so the whole name shows; the chip grows to fit it. */
 export const LongName: Story = {
   args: { fileName: 'cost-centre-2026-q3-invoice-for-the-philippines-office-final-version-signed-copy.pdf' },
   decorators: [
@@ -104,10 +104,10 @@ export const LongName: Story = {
   ],
   play: async ({ args, canvas }) => {
     const name = canvas.getByText(args.fileName);
-    await expect(name).toHaveAttribute('title', args.fileName);
-    await expect(getComputedStyle(name).textOverflow).toBe('ellipsis');
-    await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
-    await expect(name.closest('[data-state]')!.getBoundingClientRect().height).toBe(44);
+    await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+    // More than one 20px line, and the chip taller than its one-line 54px.
+    await expect(name.getBoundingClientRect().height).toBeGreaterThan(20);
+    await expect(name.closest('[data-state]')!.getBoundingClientRect().height).toBeGreaterThan(54);
   },
 };
 
@@ -123,6 +123,32 @@ export const FileSizes: Story = {
   parameters: { controls: { disable: true } },
   play: async ({ canvas }) => {
     for (const text of ['820 B', '245 KB', '1.2 MB', '3.0 GB']) await expect(canvas.getByText(text)).toBeVisible();
+  },
+};
+
+/** A file still uploading: `progress` (0–100) shows a bar under the name, and the meta stays under the bar. */
+export const Uploading: Story = {
+  render: (args) => (
+    <div className="flex flex-col gap-3">
+      <FileChip {...args} fileName="invoice-september.pdf" meta="Uploading… 40%" progress={40} />
+      <FileChip {...args} fileName="receipt-0927.png" meta="1.2 MB" progress={100} />
+    </div>
+  ),
+  parameters: { controls: { disable: true } },
+  play: async ({ canvas }) => {
+    const track = tokenColour('neutral-tonal-surface-default');
+    const fill = tokenColour('action-primary-surface-default');
+    const bar = canvas.getByRole('progressbar', { name: 'Uploading invoice-september.pdf' });
+    await expect(bar).toHaveAttribute('aria-valuenow', '40');
+    await expect(getComputedStyle(bar).backgroundColor).toBe(track);
+    await expect(bar.getBoundingClientRect().height).toBe(4);
+    const done = bar.firstElementChild!;
+    await expect(getComputedStyle(done).backgroundColor).toBe(fill);
+    await expect(done.getBoundingClientRect().width).toBeCloseTo(bar.getBoundingClientRect().width * 0.4, 0);
+    await expect(canvas.getByRole('progressbar', { name: 'Uploading receipt-0927.png' })).toHaveAttribute(
+      'aria-valuenow',
+      '100',
+    );
   },
 };
 
@@ -181,6 +207,10 @@ const grid = (theme: 'light' | 'dark'): Story => ({
   // STORY_RENDERED, which comes after play.
   afterEach: async ({ canvasElement }) => {
     const fill = tokenColour('surface-neutral-faint');
+    const tile = {
+      default: [tokenColour('action-secondary-surface-hover'), tokenColour('action-secondary-content-default')],
+      error: [tokenColour('accent-critical-tonal-surface-default'), tokenColour('accent-critical-tonal-content-default')],
+    };
     const stroke = { default: tokenColour('stroke-subtle'), error: tokenColour('accent-critical-outline-border-default') };
     const name = tokenColour('text-primary');
     const subtle = tokenColour('text-subtle');
@@ -196,22 +226,28 @@ const grid = (theme: 'light' | 'dark'): Story => ({
         for (const { label, state, action, hover } of CELLS) {
           const chip = canvasElement.querySelector<HTMLElement>(`[data-cell="${label}"]`)!;
           const style = getComputedStyle(chip);
-          // The chip: neutral.faint fill, 1px inside stroke, radius 8, 44px tall, 12px sides.
+          // The chip: neutral.faint fill, 1px inside stroke, radius 8, 12px sides; 54px tall with a one-line meta.
           expect(style.backgroundColor).toBe(fill);
           expect(style.boxShadow).toContain(insetStroke(stroke[state]));
           expect(style.borderTopLeftRadius).toBe('8px');
           expect(style.paddingLeft).toBe('12px');
-          expect(chip.getBoundingClientRect().height).toBe(44);
-          // Icon / File: FileText 20px, text/subtle, 12px from the edge.
-          const [fileIcon] = chip.querySelectorAll('svg');
-          expect(getComputedStyle(fileIcon).color).toBe(subtle);
+          if (state === 'default') expect(chip.getBoundingClientRect().height).toBe(54);
+          else expect(chip.getBoundingClientRect().height).toBeGreaterThanOrEqual(54);
+          // The icon: file-text 20px in a 36px tile, radius 8, 12px from the edge; the brand tint
+          // (critical tonal for a rejected file).
+          const iconTile = chip.querySelector<HTMLElement>('[data-part="icon"]')!;
+          const fileIcon = iconTile.querySelector('svg')!;
+          expect(getComputedStyle(iconTile).backgroundColor).toBe(tile[state][0]);
+          expect(getComputedStyle(fileIcon).color).toBe(tile[state][1]);
+          expect(getComputedStyle(iconTile).borderTopLeftRadius).toBe('8px');
+          expect(iconTile.getBoundingClientRect().width).toBe(36);
           expect(fileIcon.getBoundingClientRect().width).toBe(20);
-          expect(fileIcon.getBoundingClientRect().left - chip.getBoundingClientRect().left).toBe(12);
-          // File Name: Body/sm-medium, text/primary. Meta: Caption/md-regular, 2px under it.
+          expect(iconTile.getBoundingClientRect().left - chip.getBoundingClientRect().left).toBe(12);
+          // File Name: Body/sm-semibold, text/primary. Meta: Caption/md-regular, 2px under it.
           const [fileName, metaNode] = chip.querySelectorAll('p');
           expect(getComputedStyle(fileName).color).toBe(name);
           expect(getComputedStyle(fileName).fontSize).toBe('14px');
-          expect(getComputedStyle(fileName).fontWeight).toBe('500');
+          expect(getComputedStyle(fileName).fontWeight).toBe('600');
           expect(getComputedStyle(metaNode).color).toBe(meta[state]);
           expect(getComputedStyle(metaNode).fontSize).toBe('12px');
           expect(metaNode.getBoundingClientRect().top - fileName.getBoundingClientRect().bottom).toBe(2);
