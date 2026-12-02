@@ -145,7 +145,7 @@ export const Narrow: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('button', { name: 'Page 3' })).not.toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'Page 3', hidden: true })).not.toBeVisible();
     await expect(canvas.getByText('Page 3 of 13')).toBeVisible();
     const previous = canvas.getByRole('button', { name: 'Previous page' });
     await expect(within(previous).getByText('Previous')).not.toBeVisible();

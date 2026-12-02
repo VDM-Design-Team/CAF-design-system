@@ -172,7 +172,7 @@ export const Flow: Story = {
     await expect(await screen.findByText('Albanian Lek enabled.')).toBeInTheDocument();
 
     // The next page of currencies.
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Page 2' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Next page' }));
     await expect(rowNames(table)).toEqual(managedCurrencies.slice(7, 14).map((c) => c.name));
 
     // Escape closes it; focus goes back to the account icon.
@@ -184,7 +184,7 @@ export const Flow: Story = {
     await userEvent.click(account);
     await userEvent.click(await within(banner).findByRole('menuitem', { name: 'Manage Currencies' }));
     const again = await screen.findByRole('dialog', { name: 'Manage Currencies' });
-    await expect(within(again).getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
+    await expect(within(again).getByRole('button', { name: 'Page 1', hidden: true })).toHaveAttribute('aria-current', 'page');
     await expect(within(again).getByRole('switch', { name: 'Enable Albanian Lek' })).toBeChecked();
     await userEvent.click(within(again).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -260,19 +260,20 @@ export const ManageCurrencies: Story = {
     await expect(within(dialog).queryByRole('button', { name: 'Cancel' })).toBeNull();
     await expect(within(dialog).getByRole('button', { name: 'Close' })).toBeVisible();
 
-    // Pages: ‹ is off on the first; page 3 holds the last seven.
+    // Pages: ‹ is off on the first; page 3 holds the last seven. The dialog is narrow, so the pager
+    // shows "Page 1 of 3" between ‹ and › instead of the numbers.
     const pages = within(dialog).getByRole('navigation', { name: 'Pagination' });
     await expect(within(pages).getByRole('button', { name: 'Previous page' })).toBeDisabled();
-    within(pages).getByRole('button', { name: 'Page 3' }).focus();
-    await userEvent.keyboard('{Enter}');
+    within(pages).getByRole('button', { name: 'Next page' }).focus();
+    await userEvent.keyboard('{Enter}{Enter}');
     await expect(rowNames(table)).toEqual(managedCurrencies.slice(14).map((c) => c.name));
+    await expect(pages).toHaveTextContent('Page 3 of 3');
     await expect(within(pages).getByRole('button', { name: 'Next page' })).toBeDisabled();
 
     // Tab stays in the dialog: past › it wraps to ×.
     within(pages).getByRole('button', { name: 'Previous page' }).focus();
     await userEvent.keyboard('{Enter}');
     await expect(rowNames(table)).toEqual(managedCurrencies.slice(7, 14).map((c) => c.name));
-    within(pages).getByRole('button', { name: 'Page 1' }).focus();
     await userEvent.keyboard('{Enter}');
     await expect(rowNames(table)).toEqual(managedCurrencies.slice(0, 7).map((c) => c.name));
     within(pages).getByRole('button', { name: 'Next page' }).focus();

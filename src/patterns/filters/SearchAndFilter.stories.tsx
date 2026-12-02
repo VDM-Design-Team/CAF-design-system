@@ -189,14 +189,15 @@ export const Users: Story = {
     await expect(rowIds(table)).toEqual(['109', '110', '111', '112']);
     await expect(canvas.queryByRole('button', { name: 'Clear Filters' })).not.toBeInTheDocument();
     await expect(canvas.getByRole('combobox', { name: 'Role' })).toHaveTextContent('All Roles');
-    await userEvent.click(pagination(canvasElement).getByRole('button', { name: 'Page 2' }));
+    // Narrow (Vitest's 414px window): the numbers hide, so this pages with › / ‹ and finds the current page hidden.
+    await userEvent.click(pagination(canvasElement).getByRole('button', { name: 'Next page' }));
     await expect(rowIds(table)).toEqual(['113', '115', '116', '119']);
 
     // Step 2 · Type: the rows update as the user types, back on page 1; Clear Filters and × appear.
     await userEvent.type(search, 'maria');
     await expect(rowIds(table)).toEqual(['116']);
     await expect(within(table).getByText('maria.santos@geekee.com')).toBeVisible();
-    await expect(pagination(canvasElement).getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
+    await expect(pagination(canvasElement).getByRole('button', { name: 'Page 1', hidden: true })).toHaveAttribute('aria-current', 'page');
     await expect(canvas.getByRole('button', { name: 'Clear Filters' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Clear search' })).toBeVisible();
 
@@ -254,7 +255,7 @@ export const FilterCosts: Story = {
     await expect(status).toHaveTextContent('Pending');
     const pending = costs.filter((c) => c.status === PENDING);
     await expect(rowIds(table)).toEqual(pending.slice(0, 8).map((c) => c.id));
-    await expect(pagination(canvasElement).getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
+    await expect(pagination(canvasElement).getByRole('button', { name: 'Page 1', hidden: true })).toHaveAttribute('aria-current', 'page');
     await expect(canvas.getByRole('button', { name: 'Clear Filters' })).toBeVisible();
     await expect(summaryLines(canvasElement)).toEqual(['Status:Pending']);
     await expect(canvas.getByRole('status')).toHaveTextContent(`Showing ${pending.length} of 32 costs`);
