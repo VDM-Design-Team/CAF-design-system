@@ -289,7 +289,8 @@ export const StatsFiltersAndPages: Story = {
     await chooseFilter(canvasElement, 'Status', 'All Status');
     await userEvent.type(search, '09-24');
     await expect(rowIds(table)).toEqual(['6846', '6845']);
-    await expect(canvas.getByRole('button', { name: 'Next page' })).toBeDisabled();
+    // One page: no pager controls.
+    await expect(canvas.queryByRole('button', { name: 'Next page' })).toBeNull();
   },
 };
 
