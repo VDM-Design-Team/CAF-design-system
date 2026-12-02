@@ -197,7 +197,8 @@ export const Users: Story = {
     await userEvent.type(search, 'maria');
     await expect(rowIds(table)).toEqual(['116']);
     await expect(within(table).getByText('maria.santos@geekee.com')).toBeVisible();
-    await expect(pagination(canvasElement).getByRole('button', { name: 'Page 1', hidden: true })).toHaveAttribute('aria-current', 'page');
+    // One page: the pager shows no controls.
+    await expect(pagination(canvasElement).queryByRole('button', { hidden: true })).toBeNull();
     await expect(canvas.getByRole('button', { name: 'Clear Filters' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Clear search' })).toBeVisible();
 

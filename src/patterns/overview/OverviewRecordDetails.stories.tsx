@@ -273,7 +273,8 @@ export const StatsFiltersAndPages: Story = {
     await chooseFilter(canvasElement, 'Type', 'Excel');
     await expect(canvas.getByRole('combobox', { name: 'Type' })).toHaveFocus();
     await expect(rowIds(table)).toEqual(['6845', '6843', '6841', '6839']);
-    await expect(canvas.getByRole('button', { name: 'Page 1', hidden: true })).toHaveAttribute('aria-current', 'page');
+    // One page: the pager shows no controls.
+    await expect(within(canvas.getByRole('navigation', { name: 'Pagination' })).queryByRole('button', { hidden: true })).toBeNull();
     await chooseFilter(canvasElement, 'Status', 'Failed');
     // No failed Excel export: the compact Empty State, inside the table; the filters stay.
     await expect(rowIds(table)).toEqual([]);
