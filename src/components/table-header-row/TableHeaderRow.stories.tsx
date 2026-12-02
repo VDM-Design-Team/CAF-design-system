@@ -189,7 +189,7 @@ const properties = (theme: 'light' | 'dark'): Story => ({
     const want = {
       fill: tokenColour('surface-table-header'),
       line: tokenColour('stroke-subtle'),
-      label: tokenColour('text-secondary'),
+      label: tokenColour('text-subtle'),
     };
     await waitFor(() => {
       for (const { name, props, mixed, selected } of VARIANTS) {
@@ -200,7 +200,7 @@ const properties = (theme: 'light' | 'dark'): Story => ({
         expect(style.backgroundColor).toBe(want.fill);
         expect(style.borderBottomWidth).toBe('1px');
         expect(style.borderBottomColor).toBe(want.line);
-        // 44 inside its line (12 + the 20px label + 12); with the 1px line, Figma's 45.
+        // 44 inside its line (the cell's height; the label is 12 / 700, upper case); with the 1px line, Figma's 45.
         expect(head.querySelector('th')!.clientHeight).toBe(44);
         // Columns: [Details] [select-all] the labels [Actions], each its own <th>.
         const ths = [...head.querySelectorAll('th')];

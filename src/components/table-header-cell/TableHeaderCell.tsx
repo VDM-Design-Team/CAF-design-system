@@ -16,17 +16,27 @@ import { Icon, type IconName } from '../icon';
  * - Sort     → `sort`: none (default), ascending or descending. A sorted
  *   column also sets `aria-sort` on the `<th>`.
  *
- * Every colour is the semantic variable the Figma layer is bound to. The
- * arrows are Icons at 20px: sort, sort-ascending and sort-descending (CAF Icons;
- * Figma placed ArrowsDownUp, ArrowUp and ArrowDown), as in
- * Figma. The cell has no fill or
- * border: the header row draws those. Where code departs from Figma, the
- * reason is in docs/figma-sync.md ("TableHeaderCell").
+ * Restyled for the new CAF design (Dec 2026; Components board, "Tables",
+ * `.tbl th` and `.th-b`):
+ * - The label is Caption/md-bold (12 / 700), upper case, in `text.subtle`;
+ *   a sorted column's label is `text.primary`.
+ * - A sortable label is a 28px button (design: 30) with 8px at the sides,
+ *   pulled 8px left so its text lines up with the column (and 4px into the
+ *   padding above and below, so the row stays 44), radius 6. On hover it
+ *   takes `neutral.tonal.surface.default` and the label and arrows turn
+ *   `text.primary`.
+ * - The arrows are CAF Icons at 16px: sort (both chevrons faint),
+ *   sort-ascending and sort-descending (one chevron strong).
+ * - Sorting cycles ascending → descending → back to the table's own order:
+ *   `nextSort(sort)` gives the next one.
+ * The cell has no fill or border: the header row draws those. Where code
+ * departs from Figma, up to 1.2.0, the reason is in docs/figma-sync.md
+ * ("TableHeaderCell").
  *
  * Padding: the component's own 6px (space.6). Inside a TableHeaderRow it
  * takes the rows' cell padding instead, space.16 at the sides and space.12
- * above and below, as Figma's Header Row sets on its Header Cells, so the
- * labels line up with the TableCells under them.
+ * above and below, and is 44 high (the design's header row), so the labels
+ * line up with the TableCells under them.
  */
 
 export type TableSort = 'none' | 'ascending' | 'descending';
@@ -37,10 +47,15 @@ export const TableHeaderRowContext = React.createContext(false);
 /* Figma's sort glyphs: ArrowsDownUp, ArrowUp, ArrowDown. */
 const ARROW: Record<TableSort, IconName> = { none: 'sort', ascending: 'sort-ascending', descending: 'sort-descending' };
 
+/** The next sort when a header is clicked: ascending, then descending, then none (the table's own order). */
+export function nextSort(sort: TableSort = 'none'): TableSort {
+  return sort === 'none' ? 'ascending' : sort === 'ascending' ? 'descending' : 'none';
+}
+
 const sortButton = [
   // flex, not inline-flex: inline content would sit on the <th>'s line box and add height.
-  'flex w-fit cursor-pointer items-center gap-1.5 rounded-2 text-left',
-  // Figma has no Hover or Focus state for the sort control; the ring is stroke.focused, as on Button.
+  'group -ms-2 -my-1 flex h-7 w-fit cursor-pointer items-center gap-1.5 rounded-6 px-2 text-left',
+  'transition-colors hover:bg-neutral-tonal-surface-default',
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focused',
 ];
 
@@ -57,9 +72,16 @@ export const TableHeaderCell = React.forwardRef<HTMLTableCellElement, TableHeade
   ({ className, children, sortable = false, sort = 'none', onSort, scope = 'col', ...th }, ref) => {
     const inHeaderRow = React.useContext(TableHeaderRowContext);
     const sorted = sortable && sort !== 'none';
-    /* Sort=None: text/secondary label, text/tertiary arrows. Sorted: text/primary for both. */
+    /* Caption/md-bold, upper case. Not sorted: text.subtle label, text.tertiary arrows. Sorted: text.primary for both. */
     const label = (
-      <span className={cn('block text-body-sm-regular', sorted ? 'text-text-primary' : 'text-text-secondary')}>{children}</span>
+      <span
+        className={cn(
+          'block text-caption-md-bold uppercase',
+          sorted ? 'text-text-primary' : 'text-text-subtle group-hover:text-text-primary',
+        )}
+      >
+        {children}
+      </span>
     );
     return (
       <th
@@ -67,8 +89,8 @@ export const TableHeaderCell = React.forwardRef<HTMLTableCellElement, TableHeade
         scope={scope}
         aria-sort={sorted ? sort : undefined}
         className={cn(
-          /* Header Cell: 6px (space.6). In a Header Row: space.16 sides, space.12 top and bottom. */
-          inHeaderRow ? 'px-4 py-3' : 'p-1.5',
+          /* Header Cell: 6px (space.6). In a Header Row: space.16 sides, space.12 top and bottom, 44 high. */
+          inHeaderRow ? 'h-11 px-4 py-3' : 'p-1.5',
           'text-left align-middle whitespace-nowrap',
           className,
         )}
@@ -77,7 +99,11 @@ export const TableHeaderCell = React.forwardRef<HTMLTableCellElement, TableHeade
         {sortable ? (
           <button type="button" className={cn(sortButton)} onClick={onSort}>
             {label}
-            <Icon name={ARROW[sort]} className={sorted ? 'text-text-primary' : 'text-text-tertiary'} />
+            <Icon
+              name={ARROW[sort]}
+              size={16}
+              className={sorted ? 'text-text-primary' : 'text-text-tertiary group-hover:text-text-primary'}
+            />
           </button>
         ) : (
           label
