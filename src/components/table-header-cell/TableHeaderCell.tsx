@@ -21,7 +21,8 @@ import { Icon, type IconName } from '../icon';
  * - The label is Caption/md-bold (12 / 700), upper case, in `text.subtle`;
  *   a sorted column's label is `text.primary`.
  * - A sortable label is a 28px button (design: 30) with 8px at the sides,
- *   pulled 8px left so its text lines up with the column, radius 6, and
+ *   pulled 8px left so its text lines up with the column (and 4px into the
+ *   padding above and below, so the row stays 44), radius 6, and
  *   `neutral.tonal.surface.hover` on hover.
  * - The arrows are CAF Icons at 16px: sort (both chevrons faint),
  *   sort-ascending and sort-descending (one chevron strong).
@@ -32,9 +33,9 @@ import { Icon, type IconName } from '../icon';
  * ("TableHeaderCell").
  *
  * Padding: the component's own 6px (space.6). Inside a TableHeaderRow it
- * takes the rows' cell padding at the sides, space.16, and is 44 high (the
- * design's header row), so the labels line up with the TableCells under
- * them.
+ * takes the rows' cell padding instead, space.16 at the sides and space.12
+ * above and below, and is 44 high (the design's header row), so the labels
+ * line up with the TableCells under them.
  */
 
 export type TableSort = 'none' | 'ascending' | 'descending';
@@ -52,7 +53,7 @@ export function nextSort(sort: TableSort = 'none'): TableSort {
 
 const sortButton = [
   // flex, not inline-flex: inline content would sit on the <th>'s line box and add height.
-  '-ms-2 flex h-7 w-fit cursor-pointer items-center gap-1.5 rounded-6 px-2 text-left',
+  '-ms-2 -my-1 flex h-7 w-fit cursor-pointer items-center gap-1.5 rounded-6 px-2 text-left',
   'transition-colors hover:bg-neutral-tonal-surface-hover',
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focused',
 ];
@@ -82,8 +83,8 @@ export const TableHeaderCell = React.forwardRef<HTMLTableCellElement, TableHeade
         scope={scope}
         aria-sort={sorted ? sort : undefined}
         className={cn(
-          /* Header Cell: 6px (space.6). In a Header Row: space.16 sides, 44 high. */
-          inHeaderRow ? 'h-11 px-4 py-0' : 'p-1.5',
+          /* Header Cell: 6px (space.6). In a Header Row: space.16 sides, space.12 top and bottom, 44 high. */
+          inHeaderRow ? 'h-11 px-4 py-3' : 'p-1.5',
           'text-left align-middle whitespace-nowrap',
           className,
         )}
