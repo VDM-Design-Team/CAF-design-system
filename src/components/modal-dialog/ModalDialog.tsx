@@ -30,9 +30,13 @@ import { OverlayBody, OverlayFooter, OverlayHeader } from '../overlay/parts';
  *   Show Actions is on when there are `actions`.
  * - The Close Button → IconButton `icon="x"` named "Close"; it calls `onClose`.
  *
- * The panel: `surface.base` fill, 1px `stroke.subtle` stroke (a border: Figma
- * includes strokes in the layout), radius 12 (Figma: raw 12) and
- * `shadow-elevation-4` (Figma: the Elevation Dark/4 style). It sits in the
+ * The panel, from the new CAF design (Dec 2026; Components board, "Dialogs",
+ * `.dialog`): `surface.base` fill, 1px `stroke.subtle` border, radius 16 (was
+ * 12) and `shadow-elevation-5` (was 4; the design's softer, deeper shadow waits
+ * on GDL issue #13). The title is Heading/md-bold (20 / 700); the Body has 20px
+ * above and below and 24px at the sides; the footer's actions are 8px apart.
+ * The design's form dialog is 480 wide and its widest 560: `size="medium"`
+ * (576) is the nearest. It sits in the
  * middle of an Overlay, which holds the behaviour: portal, focus trap, Escape,
  * backdrop click, focus return, scroll lock. The dialog never closes itself:
  * `onClose` asks, the owner sets `open`. Where code departs from Figma, the
@@ -40,8 +44,8 @@ import { OverlayBody, OverlayFooter, OverlayHeader } from '../overlay/parts';
  */
 const panel = cva(
   [
-    'flex max-h-full w-full flex-col overflow-hidden rounded-12',
-    'border border-stroke-subtle bg-surface-base text-text-primary shadow-elevation-4',
+    'flex max-h-full w-full flex-col overflow-hidden rounded-16',
+    'border border-stroke-subtle bg-surface-base text-text-primary shadow-elevation-5',
   ],
   {
     variants: {
@@ -132,7 +136,7 @@ export const ModalDialog = React.forwardRef<HTMLDivElement, ModalDialogProps>(fu
         actions={actions}
         onClose={onClose}
       />
-      <OverlayBody>{children}</OverlayBody>
+      <OverlayBody className="py-5">{children}</OverlayBody>
       {hasFooter && <OverlayFooter>{footer}</OverlayFooter>}
     </Overlay>
   );
