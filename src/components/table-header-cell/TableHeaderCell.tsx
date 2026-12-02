@@ -22,8 +22,9 @@ import { Icon, type IconName } from '../icon';
  *   a sorted column's label is `text.primary`.
  * - A sortable label is a 28px button (design: 30) with 8px at the sides,
  *   pulled 8px left so its text lines up with the column (and 4px into the
- *   padding above and below, so the row stays 44), radius 6, and
- *   `neutral.tonal.surface.hover` on hover.
+ *   padding above and below, so the row stays 44), radius 6. On hover it
+ *   takes `neutral.tonal.surface.default` and the label and arrows turn
+ *   `text.primary`.
  * - The arrows are CAF Icons at 16px: sort (both chevrons faint),
  *   sort-ascending and sort-descending (one chevron strong).
  * - Sorting cycles ascending → descending → back to the table's own order:
@@ -53,8 +54,8 @@ export function nextSort(sort: TableSort = 'none'): TableSort {
 
 const sortButton = [
   // flex, not inline-flex: inline content would sit on the <th>'s line box and add height.
-  '-ms-2 -my-1 flex h-7 w-fit cursor-pointer items-center gap-1.5 rounded-6 px-2 text-left',
-  'transition-colors hover:bg-neutral-tonal-surface-hover',
+  'group -ms-2 -my-1 flex h-7 w-fit cursor-pointer items-center gap-1.5 rounded-6 px-2 text-left',
+  'transition-colors hover:bg-neutral-tonal-surface-default',
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focused',
 ];
 
@@ -73,7 +74,12 @@ export const TableHeaderCell = React.forwardRef<HTMLTableCellElement, TableHeade
     const sorted = sortable && sort !== 'none';
     /* Caption/md-bold, upper case. Not sorted: text.subtle label, text.tertiary arrows. Sorted: text.primary for both. */
     const label = (
-      <span className={cn('block text-caption-md-bold uppercase', sorted ? 'text-text-primary' : 'text-text-subtle')}>
+      <span
+        className={cn(
+          'block text-caption-md-bold uppercase',
+          sorted ? 'text-text-primary' : 'text-text-subtle group-hover:text-text-primary',
+        )}
+      >
         {children}
       </span>
     );
@@ -93,7 +99,11 @@ export const TableHeaderCell = React.forwardRef<HTMLTableCellElement, TableHeade
         {sortable ? (
           <button type="button" className={cn(sortButton)} onClick={onSort}>
             {label}
-            <Icon name={ARROW[sort]} size={16} className={sorted ? 'text-text-primary' : 'text-text-tertiary'} />
+            <Icon
+              name={ARROW[sort]}
+              size={16}
+              className={sorted ? 'text-text-primary' : 'text-text-tertiary group-hover:text-text-primary'}
+            />
           </button>
         ) : (
           label

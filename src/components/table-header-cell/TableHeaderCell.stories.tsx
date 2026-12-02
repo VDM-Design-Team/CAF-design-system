@@ -64,7 +64,7 @@ const VARIANTS: { name: string; props: Partial<TableHeaderCellProps>; bound: [st
   {
     name: 'Sortable=true, Sort=None, Hover',
     props: { sortable: true, sort: 'none' },
-    bound: ['text-subtle', 'text-tertiary'],
+    bound: ['text-primary', 'text-primary'],
     hover: true,
   },
   { name: 'Sortable=true, Sort=Ascending', props: { sortable: true, sort: 'ascending' }, bound: ['text-primary', 'text-primary'] },
@@ -109,7 +109,7 @@ const variants = (theme: 'light' | 'dark'): Story => ({
   // Checked in afterEach, not play: pseudo-states applies the forced Hover on STORY_RENDERED, after play.
   afterEach: async ({ canvasElement }) => {
     const colourOf = Object.fromEntries(
-      ['text-primary', 'text-subtle', 'text-tertiary', 'neutral-tonal-surface-hover'].map((t) => [t, tokenColour(t)]),
+      ['text-primary', 'text-subtle', 'text-tertiary', 'neutral-tonal-surface-default'].map((t) => [t, tokenColour(t)]),
     );
     await waitFor(
       () => {
@@ -129,7 +129,7 @@ const variants = (theme: 'light' | 'dark'): Story => ({
           const button = th.querySelector('button');
           expect(button !== null).toBe(props.sortable);
           if (button) {
-            // 28 high, radius 6, 8 at the sides, pulled 8px left; the grey tint on Hover.
+            // 28 high, radius 6, 8 at the sides, pulled 8px left; on Hover, the grey tint and a text.primary label.
             const b = getComputedStyle(button);
             expect([button.getBoundingClientRect().height, b.borderTopLeftRadius, b.paddingLeft, b.marginLeft]).toEqual([
               28,
@@ -137,7 +137,7 @@ const variants = (theme: 'light' | 'dark'): Story => ({
               '8px',
               '-8px',
             ]);
-            expect(b.backgroundColor).toBe(hover ? colourOf['neutral-tonal-surface-hover'] : 'rgba(0, 0, 0, 0)');
+            expect(b.backgroundColor).toBe(hover ? colourOf['neutral-tonal-surface-default'] : 'rgba(0, 0, 0, 0)');
           }
           expect(th.getAttribute('aria-sort')).toBe(props.sort && props.sort !== 'none' ? props.sort : null);
         }
