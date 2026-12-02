@@ -3,54 +3,63 @@ import { cva } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
 
 /**
- * PaginationItem — built from the CAF Figma library, page "Pagination":
- * `Pagination / Item` (State, with a Page label), one control in a
- * pagination bar: a page number or the ‹ / › arrows. Use it through
- * Pagination, which also draws the … gap.
+ * PaginationItem — one control in a pagination bar: a page number, or
+ * Previous / Next. Built from the CAF Figma library, page "Pagination":
+ * `Pagination / Item`; restyled for the new CAF design (Dec 2026; the
+ * pager under the Costs table, `.pg`). Use it through Pagination, which also
+ * draws the … gap.
  *
- * Figma → code:
- * - State=Default  → the button as it is.
- * - State=Selected → `selected`: the current page (`aria-current="page"`).
- * - State=Disabled → the native `disabled` attribute (‹ on the first page).
- * - Page           → `children`.
- *
- * Every colour is the semantic variable the Figma layer is bound to. Where
- * code departs from Figma, the reason is in docs/figma-sync.md
- * ("PaginationItem").
+ * Design → code:
+ * - 36 high and at least 36 wide (44 on a touch screen), padding 8 at the
+ *   sides (design: 10), radius 8, Body/sm-semibold with tabular figures.
+ * - A page number → no border; on hover the brand tint,
+ *   `action.secondary.surface.hover`.
+ * - `selected` → the current page (`aria-current="page"`): the
+ *   `action.primary` fill and content.
+ * - `nav` → Previous / Next: a 1px inside `stroke.default` border.
+ * - `disabled` (native) → `text.disabled`, and on `nav` a `stroke.subtle`
+ *   border (Previous on the first page).
  */
 export const paginationItemVariants = cva(
-  'inline-flex size-8 shrink-0 items-center justify-center rounded-6 text-body-sm-semibold',
+  [
+    'inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 rounded-8 px-2 text-body-sm-semibold tabular-nums',
+    'pointer-coarse:h-11 pointer-coarse:min-w-11',
+  ],
   {
     variants: {
       selected: {
-        /* State=Default: 1px inside stroke.subtle, text.primary. Disabled: text.disabled. */
-        false: 'inset-ring inset-ring-stroke-subtle text-text-primary disabled:text-text-disabled',
-        /* State=Selected: action.primary fill and its content colour, no stroke. */
+        false: 'text-text-primary disabled:text-text-disabled',
         true: 'bg-action-primary-surface-default text-action-primary-content-default',
       },
+      nav: {
+        false: '',
+        true: 'inset-ring inset-ring-stroke-default disabled:inset-ring-stroke-subtle',
+      },
     },
-    defaultVariants: { selected: false },
+    defaultVariants: { selected: false, nav: false },
   },
 );
 
-const interactive = [
-  'cursor-pointer disabled:cursor-not-allowed',
-  // Figma has no Hover or Focus state; the ring is stroke.focused, as on Button.
+const interactive = (selected: boolean) => [
+  selected ? 'cursor-default' : 'cursor-pointer enabled:hover:bg-action-secondary-surface-hover',
+  'transition-colors disabled:cursor-not-allowed',
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focused',
 ];
 
 export interface PaginationItemProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  /** Figma State=Selected: this is the current page. */
+  /** This is the current page. */
   selected?: boolean;
+  /** Previous or Next: drawn with a border. */
+  nav?: boolean;
 }
 
 export const PaginationItem = React.forwardRef<HTMLButtonElement, PaginationItemProps>(
-  ({ className, selected = false, type = 'button', ...props }, ref) => (
+  ({ className, selected = false, nav = false, type = 'button', ...props }, ref) => (
     <button
       ref={ref}
       type={type}
       aria-current={selected ? 'page' : undefined}
-      className={cn(paginationItemVariants({ selected }), interactive, className)}
+      className={cn(paginationItemVariants({ selected, nav }), interactive(selected), className)}
       {...props}
     />
   ),

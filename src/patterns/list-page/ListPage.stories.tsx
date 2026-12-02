@@ -255,13 +255,16 @@ export const CostCenters: Story = {
       'Salary',
       'Philippines',
     ]);
-    await userEvent.click(pagination(canvasElement).getByRole('button', { name: 'Page 3' }));
+    // Narrow (Vitest's 414px window): the numbers hide, so this pages with › / ‹ and finds the current page hidden.
+    await userEvent.click(pagination(canvasElement).getByRole('button', { name: 'Next page' }));
+    await userEvent.click(pagination(canvasElement).getByRole('button', { name: 'Next page' }));
     await expect(rowIds(table)).toEqual(['cc-11', 'cc-12']);
 
     // Search: back to page 1, Clear Filters appears.
     await userEvent.type(canvas.getByRole('searchbox', { name: 'Search cost centers' }), 'legal');
     await expect(rowIds(table)).toEqual(['cc-4', 'cc-11']);
-    await expect(pagination(canvasElement).getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
+    // One page: the pager shows no controls.
+    await expect(pagination(canvasElement).queryByRole('button', { hidden: true })).toBeNull();
 
     // The cost center filter (FilterSelect), from the keyboard: ↓ opens its list on the checked All Cost
     // Centers, Enter picks. Nothing is both.

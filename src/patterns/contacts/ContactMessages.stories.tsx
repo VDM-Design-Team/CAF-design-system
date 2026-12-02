@@ -273,7 +273,7 @@ const removedFromLastPage = (mode: Mode): Story =>
     args: { pageSize: 7 },
     play: async ({ args, canvasElement }) => {
       const pagination = within(canvasElement).getByRole('navigation', { name: 'Pagination' });
-      await userEvent.click(within(pagination).getByRole('button', { name: 'Page 2' }));
+      await userEvent.click(within(pagination).getByRole('button', { name: 'Next page' }));
       await expect(emails(canvasElement)).toEqual(['lena.ortiz@example.com']);
       await userEvent.click(removeButton(canvasElement, 'Lena Ortiz', '2025-03-11'));
       const dialog = await screen.findByRole('alertdialog', { name: 'Remove this message?' });
