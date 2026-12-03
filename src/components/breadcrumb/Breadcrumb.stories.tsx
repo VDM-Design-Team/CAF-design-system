@@ -113,7 +113,9 @@ export const LongTrail: Story = {
 const grid = (theme: 'light' | 'dark'): Story => ({
   name: `States — ${theme === 'light' ? 'Light' : 'Dark'}`,
   render: () => (
-    <div className="flex flex-col gap-4">
+    // pointer-events-none: the checks read resting colours, so a pointer left where the
+    // previous story put it mustn't hover a Rest link.
+    <div className="pointer-events-none flex flex-col gap-4">
       {(['Rest', 'Hover', 'Focus'] as const).map((state) => (
         <Breadcrumb key={state} aria-label={`Breadcrumb, ${state}`}>
           <BreadcrumbLink
