@@ -10,12 +10,14 @@ import { Popover, type PopoverProps } from '../popover';
  *
  * Figma → code:
  * - The panel → Popover's surface, which is this component's: fill
- *   `surface.elevated` (since 3 Nov 2026), 1px inside `stroke.subtle`, radius
- *   8, Elevation 3 and padding 6.
- * - Auto layout, vertical, 2px between items → `gap-0.5`.
- * - Fixed width 212 (raw) → at least 256 (`space.256`), wider for a longer label.
- * - Item instances → MenuItem `children`. Figma's "hide unused items" is
- *   leaving them out.
+ *   `surface.elevated`, 1px inside `stroke.subtle`, radius 12 (new CAF
+ *   design, Dec 2026), Elevation 3 (the design's softer shadow waits on GDL
+ *   issue #13) and padding 6.
+ * - Items sit one under another with no gap (design). Group them with
+ *   MenuSeparator; the destructive item goes last.
+ * - Width 230 in the design → at least 256 (`space.256`), wider for a longer
+ *   label.
+ * - It opens upward when there's no room below (Popover flips).
  *
  * Keyboard (WAI-ARIA menu button):
  * - On the trigger: Enter, Space or ↓ opens the menu on the first item; ↑
@@ -136,8 +138,8 @@ export const MenuDropdown = React.forwardRef<HTMLDivElement, MenuDropdownProps>(
       panelRole="menu"
       panelRef={panelRef}
       panelProps={{ onKeyDown, onClick }}
-      /* Figma: vertical auto layout, 2px item spacing, fixed 212 → min 256. */
-      panelClassName={cn('flex min-w-64 flex-col gap-0.5', panelClassName)}
+      /* A column of items with no gap between them (design); at least 256 wide (design: 230). */
+      panelClassName={cn('flex min-w-64 flex-col', panelClassName)}
       {...props}
     >
       {children}
