@@ -1,5 +1,7 @@
 export * from './components/account-menu';
 export * from './components/alert';
+export * from './components/amount-field';
+export * from './components/amount-input';
 export * from './components/app-header';
 export * from './components/avatar';
 export * from './components/breadcrumb';
@@ -65,6 +67,7 @@ export * from './components/range-calendar';
 export * from './components/release-notes';
 export * from './components/repeatable-field';
 export * from './components/row-actions-menu';
+export * from './components/search-field';
 export * from './components/select';
 export * from './components/select-field';
 export * from './components/select-menu';
