@@ -24,6 +24,7 @@ export * from './components/file-chip';
 export * from './components/file-upload-field';
 export * from './components/file-upload-zone';
 export * from './components/filter-chip';
+export * from './components/filter-popover';
 export * from './components/filter-clear';
 export * from './components/filter-date-range';
 export * from './components/filter-field';
