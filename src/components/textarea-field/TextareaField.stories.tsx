@@ -129,16 +129,47 @@ export const ErrorState: Story = {
 /** `maxLength` shows a counter at the end of the label row, which follows what you type. */
 export const WithCounter: Story = {
   args: { label: 'Describe the problem', maxLength: 500, placeholder: 'Include dates, amounts and references.' },
-  play: async ({ canvas }) => {
+  // In a form, so the play can reset it.
+  render: (args) => (
+    <form>
+      <TextareaField {...args} />
+    </form>
+  ),
+  play: async ({ canvas, canvasElement }) => {
     const textarea = canvas.getByRole('textbox', { name: 'Describe the problem' });
     const counter = canvas.getByText('0/500');
-    await expect(counter).toHaveAttribute('aria-live', 'polite');
+    // The visible count is quiet; the textarea is described by the limit in words.
+    await expect(counter).toHaveAttribute('aria-hidden', 'true');
+    await expect(textarea).toHaveAccessibleDescription('Up to 500 characters');
     await expect(getComputedStyle(counter).color).toBe(tokenColour('text-secondary'));
     await expect(getComputedStyle(counter).fontVariantNumeric).toBe('tabular-nums');
     // At the end of the label row, level with the textarea's end.
     await expect(counter.getBoundingClientRect().right).toBe(textarea.getBoundingClientRect().right);
     await userEvent.type(textarea, 'Paid twice');
     await expect(canvas.getByText('10/500')).toBeInTheDocument();
+    // Far from the limit, nothing is announced.
+    const status = canvasElement.querySelector('[data-part="limit-status"]')!;
+    await expect(status).toHaveAttribute('aria-live', 'polite');
+    await expect(status).toHaveTextContent(/^$/);
+    // A form reset changes the text without an input event; the count follows it.
+    textarea.form!.reset();
+    await waitFor(() => expect(canvas.getByText('0/500')).toBeInTheDocument());
+  },
+};
+
+/** Near the limit (the last fifth, at most 20 characters) what's left is announced in words, then "Limit reached". */
+export const NearTheLimit: Story = {
+  args: { label: 'Reference', maxLength: 30, defaultValue: 'INV-2026-0042' },
+  play: async ({ canvas, canvasElement }) => {
+    const textarea = canvas.getByRole('textbox', { name: 'Reference' });
+    const status = canvasElement.querySelector('[data-part="limit-status"]')!;
+    await expect(status).toHaveTextContent(/^$/);
+    await userEvent.type(textarea, '-SEPT-ABCDE');
+    await expect(canvas.getByText('24/30')).toBeInTheDocument();
+    await expect(status).toHaveTextContent('6 characters left');
+    await userEvent.type(textarea, '-OCT-ABCDEF');
+    await expect(canvas.getByText('30/30')).toBeInTheDocument();
+    await expect(status).toHaveTextContent('Limit reached');
   },
 };
 

@@ -43,6 +43,9 @@ const textareaClasses = [
   /* State=Error: a 2px accent.critical.outline border (the new design's 1px border
      plus 1px inset), focused or not, so the error stays visible as you type. */
   'aria-invalid:inset-ring-2 aria-invalid:inset-ring-accent-critical-outline-border-default',
+  /* Error + Focus: the red border stays, so focus shows as the 2px stroke.focused ring outside
+     it, 2px off, as on Button (WCAG 2.4.7). */
+  'aria-invalid:focus:outline-2 aria-invalid:focus:outline-offset-2 aria-invalid:focus:outline-solid aria-invalid:focus:outline-stroke-focused',
   /* State=Disabled: the neutral.tonal disabled fill, a 1px
      neutral.outline.border.disabled stroke, and the value and the placeholder
      in text.disabled. No opacity. It can't be resized. */

@@ -51,6 +51,9 @@ const selectTriggerClasses = [
      focused or open (at their 2px width), so the error stays visible. */
   /* Error: a 2px border, as every field's in the new CAF design. */
   'aria-invalid:inset-ring-2 aria-invalid:inset-ring-accent-critical-outline-border-default',
+  /* Error + Focus: the red border stays, so focus shows as the 2px stroke.focused ring outside
+     it, 2px off, as on Button (WCAG 2.4.7). */
+  'aria-invalid:focus-visible:outline-2 aria-invalid:focus-visible:outline-offset-2 aria-invalid:focus-visible:outline-solid aria-invalid:focus-visible:outline-stroke-focused',
   /* State=Disabled: the neutral.tonal disabled fill, a 1px
      neutral.outline.border.disabled stroke, and the value or the placeholder
      in text.disabled (the caret too, below). No opacity. */
