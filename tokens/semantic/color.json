@@ -84,7 +84,7 @@
       "$description": "Modals, inputs"
     },
     "overlay": {
-      "$value": "#e2e8f0bf",
+      "$value": "#02061773",
       "$description": "Colour beneath e.g., modals"
     },
     "neutral": {
@@ -480,6 +480,26 @@
         },
         "disabled": {
           "$value": "{color.monochrome.white}"
+        }
+      }
+    },
+    "segmented": {
+      "surface": {
+        "default": {
+          "$value": "{color.slate.100}",
+          "$description": "The segmented control's track (Tabs)"
+        },
+        "selected": {
+          "$value": "{color.monochrome.white}",
+          "$description": "The selected segment's pill"
+        }
+      },
+      "content": {
+        "default": {
+          "$value": "{color.slate.600}"
+        },
+        "selected": {
+          "$value": "{color.slate.950}"
         }
       }
     },

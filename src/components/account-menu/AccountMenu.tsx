@@ -2,6 +2,7 @@ import * as React from 'react';
 import { IconButton } from '../icon-button';
 import { MenuDropdown, type MenuDropdownProps } from '../menu-dropdown';
 import { MenuItem } from '../menu-item';
+import { MenuSeparator } from '../menu-separator';
 
 /**
  * AccountMenu — built from the CAF Figma library, page "Navigation":
@@ -10,15 +11,14 @@ import { MenuItem } from '../menu-item';
  * (patterns 15 and U06).
  *
  * Figma → code:
- * - The panel (fill `surface.elevated` since 3 Nov 2026, 1px inside
- *   `stroke.subtle`, radius 8, Elevation Light/3, padding 6, 2px between rows)
- *   → MenuDropdown, whose surface is Menu / Dropdown's: the same bindings.
+ * - The panel → MenuDropdown, whose surface is Menu / Dropdown's: fill
+ *   `surface.elevated`, 1px inside `stroke.subtle`, radius 12, Elevation 3,
+ *   padding 6, no gap between rows (new CAF design, Dec 2026).
  * - Fixed width 220 (raw) → MenuDropdown's minimum, 256 (`space.256`).
  * - Item / Manage Currencies, Item / Settings, Item / Logout (Menu / Item,
  *   Type=Default) → three MenuItems, in Figma's order and words. Logout is
  *   Type=Default in Figma, so it isn't `destructive`.
- * - Divider (a 1px rectangle filled `stroke.subtle`) → a `role="separator"`
- *   with a 1px top border in `stroke.subtle`.
+ * - Divider → MenuSeparator (1px `stroke.subtle`, 6px above and below).
  * - The trigger → `trigger`. Default: the header's account icon, Navigation /
  *   Icon Button (40×40, User glyph 20) as IconButton size 40, named "Account".
  *   Its glyph is `text.secondary`, the colour Figma binds the icon to and
@@ -68,7 +68,7 @@ export const AccountMenu = React.forwardRef<HTMLDivElement, AccountMenuProps>(fu
       trigger={
         trigger ?? (
           /* Navigation / Icon Button: 40×40, User glyph 20, text.secondary (Ghost's). */
-          <IconButton icon="user" label="Account" size={40} />
+          <IconButton icon="user" label="Account" size={40} tooltipPlacement="bottom" />
         )
       }
       align={align}
@@ -76,8 +76,8 @@ export const AccountMenu = React.forwardRef<HTMLDivElement, AccountMenuProps>(fu
     >
       {ACCOUNT_MENU_ITEMS.map(({ item, label }) => (
         <React.Fragment key={item}>
-          {/* Figma's Divider: a 1px rectangle filled stroke.subtle, between Settings and Logout. */}
-          {item === 'logout' && <div role="separator" className="shrink-0 border-t border-stroke-subtle" />}
+          {/* The divider between Changelog and Logout. */}
+          {item === 'logout' && <MenuSeparator />}
           <MenuItem data-item={item} onClick={() => onSelect?.(item)}>
             {label}
           </MenuItem>

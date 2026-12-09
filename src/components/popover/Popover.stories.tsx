@@ -12,7 +12,7 @@ const meta = {
       description: {
         component:
           'Code only: the CAF Figma library has no Popover. It is the floating panel that MenuDropdown, Select and the ' +
-          'Date picker are built on, with **Menu / Dropdown**’s surface (fill, 1px inside stroke, radius 8, Elevation 3, ' +
+          'Date picker are built on, with **Menu / Dropdown**’s surface (fill, 1px inside stroke, radius 12, Elevation 3, ' +
           'padding 6). It opens below the trigger, 4px away, flush with its left or right edge (`placement`, `align`), and ' +
           'flips when the viewport has no room. A click outside, Escape or focus leaving closes it; focus goes back to ' +
           'the trigger if it was inside. It is non-modal. By default it has no portal, so a parent that clips overflow ' +
@@ -167,7 +167,7 @@ export const FocusMoveWhileRerendering: Story = {
 
 /* ── The surface, in Light and Dark ────────────────────────────────────────
    Menu / Dropdown's bindings: surface.elevated fill, 1px inside
-   stroke.subtle, radius 8, Elevation 3, padding 6. Checked against the tokens. */
+   stroke.subtle, radius 12, Elevation 3, padding 6. Checked against the tokens. */
 
 /* A token's computed value in the current theme. Measure before waitFor, never inside it:
    the probe is a DOM mutation, and waitFor reruns its callback on every mutation. */
@@ -217,7 +217,7 @@ const surface = (theme: 'light' | 'dark', portal = false): Story => ({
     // 1px inside stroke.subtle (an inset ring), with Elevation 3 and nothing else.
     await expect(style.boxShadow).toContain(`${want.stroke} 0px 0px 0px 1px inset`);
     await expect(style.boxShadow).toBe(want.shadow);
-    await expect(style.borderRadius).toBe('8px');
+    await expect(style.borderRadius).toBe('12px');
     await expect(style.padding).toBe('6px');
     await expect(style.color).toBe(want.text);
     // Below the trigger, 4px away, flush with its left edge (in a waitFor: a portalled panel

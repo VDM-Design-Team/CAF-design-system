@@ -77,14 +77,15 @@ async function expectFits(canvasElement: HTMLElement, mode: Mode) {
   // The table is at least 1024, so the columns keep their widths and the region scrolls: Email 320,
   // Date Received its sortable label, Subject 128, Actions its button plus 16 each side (Figma's Cell / Remove
   // is a fixed 112 around an 80-wide button; 112 isn't on GDL's scale, so the column hugs the button instead,
-  // and the button's width follows how the browser renders Open Sans), Message the rest.
+  // and the button's width follows how the browser renders Open Sans; Small's Label/md-semibold makes it
+  // about 88 now, so the column stays within 120), Message the rest.
   await expect(region.scrollWidth).toBe(1024);
   const [email, date, subject, message, actions] = [...region.querySelectorAll('th')].map((th) => th.getBoundingClientRect().width);
   await expect([email, subject]).toEqual([320, 128]);
   await expect(date).toBeGreaterThanOrEqual(128);
   const button = region.querySelector<HTMLElement>('tbody [data-action="remove"]')!;
   await expect(actions).toBeCloseTo(button.getBoundingClientRect().width + 32, 1);
-  await expect(actions).toBeLessThanOrEqual(112);
+  await expect(actions).toBeLessThanOrEqual(120);
   await expect(message).toBeGreaterThanOrEqual(240);
 }
 
@@ -264,6 +265,32 @@ const removed = (mode: Mode): Story =>
 export const Step3RemovedLight = removed('light');
 export const Step3RemovedDark = removed('dark');
 export const Step3RemovedMobile = removed('mobile');
+
+/* Removing the only message on the last page: page 2 of 2 goes, and focus lands on the last row of the page
+   that is left (the row just above where the message was), not its first. */
+const removedFromLastPage = (mode: Mode): Story =>
+  modeStory(mode, {
+    args: { pageSize: 7 },
+    play: async ({ args, canvasElement }) => {
+      const pagination = within(canvasElement).getByRole('navigation', { name: 'Pagination' });
+      await userEvent.click(within(pagination).getByRole('button', { name: 'Page 2' }));
+      await expect(emails(canvasElement)).toEqual(['lena.ortiz@example.com']);
+      await userEvent.click(removeButton(canvasElement, 'Lena Ortiz', '2025-03-11'));
+      const dialog = await screen.findByRole('alertdialog', { name: 'Remove this message?' });
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+
+      await expect(args.onRemove).toHaveBeenCalledWith(expect.objectContaining({ id: 'c-1' }));
+      await expect(emails(canvasElement)).toHaveLength(7);
+      await expect(pagination).toHaveTextContent('Page 1 of 1');
+      await waitFor(() => expect(removeButton(canvasElement, 'Lena Ortiz', '2025-03-13')).toHaveFocus());
+      await expectFits(canvasElement, mode);
+    },
+  });
+
+export const Step3RemovedFromLastPageLight = removedFromLastPage('light');
+export const Step3RemovedFromLastPageDark = removedFromLastPage('dark');
+export const Step3RemovedFromLastPageMobile = removedFromLastPage('mobile');
 
 /* ── Step 4 · No matching messages ───────────────────────────────────────── */
 

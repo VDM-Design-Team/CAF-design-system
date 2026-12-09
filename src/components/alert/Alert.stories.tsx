@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { Button } from '../button';
+import { Icon } from '../icon';
 import { Alert, ALERT_SIZES, ALERT_TYPES } from './Alert';
 
 const meta = {
@@ -9,11 +11,12 @@ const meta = {
     docs: {
       description: {
         component:
-          'Built from the CAF Figma library, page **Feedback** (`Alert`): the inline banner that sits inside a page or ' +
-          'dialog, above the content it relates to. `type` is Figma’s Type: `info` (default), `success`, `warning` or ' +
-          '`error`; it sets the tonal colours and the icon. `size` is `default` (title over message) or `compact` (one ' +
-          'line: the message). `title` and `message` are Title and Message; `showDismiss` is Show Dismiss, an ' +
-          'IconButton that hides the alert and calls `onDismiss`. Error and Warning are `role="alert"`; Info and ' +
+          'The inline banner that sits inside a page or dialog, above the content it relates to, in the new CAF ' +
+          'design’s look (radius 12, a bold title and a 14px message, both in the type’s colour). `type`: ' +
+          '`info` (default), `success`, `warning` or `error`; it sets the tonal colours and the icon. `size` is ' +
+          '`default` (title over message) or `compact` (one line: the message). Actions go on a row under the text: ' +
+          '`action` + `showAction` for an underlined link, `actions` for your own Small Buttons. `showDismiss` adds ' +
+          'an IconButton that hides the alert and calls `onDismiss`. Error and Warning are `role="alert"`; Info and ' +
           'Success are `role="status"`. It fills its container’s width. For the result of an action, use a Toast.',
       },
     },
@@ -44,13 +47,27 @@ const column: Story['decorators'] = [
 
 export const Playground: Story = { decorators: column };
 
-/** How the patterns use it: Add New User’s temporary-password note, and Audit Logs’ one-line note. */
+/**
+ * How the screens use it: Add New User’s temporary-password note, a warning with a link action, an error
+ * with its own Small Button (`actions`), and Audit Logs’ one-line note.
+ */
 export const OnTheScreens: Story = {
   render: () => (
     <div className="flex flex-col gap-4">
       <Alert
         title="Temporary password"
         message="A temporary password is emailed to the user. They’ll be asked to change it the first time they sign in."
+      />
+      <Alert type="warning" title="1 dispute is past its reply date" message="DSP-0046 was due on Nov 20." action="Assign it to me" showAction />
+      <Alert
+        type="error"
+        title="We couldn’t send your dispute"
+        message="The connection dropped. Your answers are still here."
+        actions={
+          <Button size="small" leftIcon={<Icon name="retry" />}>
+            Try again
+          </Button>
+        }
       />
       <Alert type="error" size="compact" message="This cost was deleted" />
     </div>
@@ -85,8 +102,8 @@ function colourOf(token: string) {
 }
 
 /**
- * Show Action + Action: a small Text button after the text ("Retry" on a list
- * that failed to load), before the dismiss button. `onAction` runs when it is pressed.
+ * `action` + `showAction`: an underlined link in the alert's colour, on a row under the text ("Retry" on a
+ * list that failed to load), before the dismiss button. `onAction` runs when it is pressed.
  */
 const withAction = (theme: 'light' | 'dark'): Story => ({
   name: `With Action — ${theme === 'light' ? 'Light' : 'Dark'}`,
@@ -113,15 +130,22 @@ const withAction = (theme: 'light' | 'dark'): Story => ({
   // The theme is set on <html>, so a Dark story would flip the whole docs page.
   tags: theme === 'dark' ? ['!autodocs'] : [],
   play: async ({ args, canvasElement }) => {
-    const label = colourOf('action-tertiary-content-default');
+    const tone = { info: 'info', success: 'success', warning: 'warning', error: 'critical' } as const;
+    const label = Object.fromEntries(ALERT_TYPES.map((type) => [type, colourOf(`accent-${tone[type]}-tonal-content-default`)]));
     const canvas = within(canvasElement);
     for (const type of ALERT_TYPES) {
       const alert = canvasElement.querySelector<HTMLElement>(`[data-type="${type}"]`)!;
       const [action, dismiss] = within(alert).getAllByRole('button');
-      // Action, then Dismiss, in that order; the label in action.tertiary.content.
+      // Action, then Dismiss, in that order; the link underlined, in the type's tonal content colour.
       await expect(action).toHaveAccessibleName('Retry');
       await expect(dismiss).toHaveAccessibleName('Dismiss');
-      await waitFor(() => expect(getComputedStyle(action).color).toBe(label));
+      // The link is on a row under the text: below the message.
+      const message = alert.querySelectorAll('p')[1];
+      await expect(action.getBoundingClientRect().top).toBeGreaterThan(message.getBoundingClientRect().bottom);
+      await waitFor(() => {
+        expect(getComputedStyle(action).color).toBe(label[type]);
+        expect(getComputedStyle(action).textDecorationLine).toBe('underline');
+      });
     }
     await userEvent.click(within(canvasElement.querySelector<HTMLElement>('[data-type="error"]')!).getByRole('button', { name: 'Retry' }));
     await expect(args.onAction).toHaveBeenCalledTimes(1);
@@ -153,7 +177,7 @@ export const DismissWithKeyboard: Story = {
    (forced with storybook-addon-pseudo-states). Each alert is checked against
    the variables its Figma layers are bound to. */
 
-/* Figma's bindings per Type: [fill, 1px inside border, content (icon, title, message)]. */
+/* The bindings per type: [fill, 1px inside border, content (icon, title and message)]. */
 const BOUND = {
   info: ['accent-info-tonal-surface-default', 'accent-info-outline-border-default', 'accent-info-tonal-content-default'],
   success: [
@@ -253,7 +277,8 @@ const grid = (theme: 'light' | 'dark'): Story => ({
     );
     const none = 'rgba(0, 0, 0, 0)';
     const glyph = tokenColour('text-secondary');
-    const hover = tokenColour('neutral-tonal-surface-default');
+    const glyphHover = tokenColour('text-primary');
+    const hover = tokenColour('action-secondary-surface-hover');
     await waitFor(
       () => {
         const alerts = canvasElement.querySelectorAll<HTMLElement>('[data-type]');
@@ -266,7 +291,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           expect(style.backgroundColor).toBe(fill);
           // The border is a 1px inside stroke: an inset ring.
           expect(style.boxShadow).toContain(`${border} 0px 0px 0px 1px inset`);
-          expect(style.borderRadius).toBe('8px');
+          expect(style.borderRadius).toBe('12px');
           expect(style.padding).toBe(size === 'compact' ? '12px' : '16px');
           const [icon] = el.querySelectorAll('svg');
           expect(getComputedStyle(icon).color).toBe(content);
@@ -274,11 +299,15 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           const texts = el.querySelectorAll('p');
           // Compact is one line: the message only.
           expect(texts).toHaveLength(size === 'compact' ? 1 : 2);
-          for (const text of texts) expect(getComputedStyle(text).color).toBe(content);
+          // The title and the message in the type's colour.
+          const message = texts[texts.length - 1];
+          if (size !== 'compact') expect(getComputedStyle(texts[0]).color).toBe(content);
+          expect(getComputedStyle(message).color).toBe(content);
           const dismiss = el.querySelector('button');
           if (dismiss) {
-            expect(getComputedStyle(dismiss.querySelector('svg')!).color).toBe(glyph);
-            expect(getComputedStyle(dismiss).backgroundColor).toBe(el.dataset.pseudo === 'hover' ? hover : none);
+            const hovered = el.dataset.pseudo === 'hover';
+            expect(getComputedStyle(dismiss.querySelector('svg')!).color).toBe(hovered ? glyphHover : glyph);
+            expect(getComputedStyle(dismiss).backgroundColor).toBe(hovered ? hover : none);
           }
         }
       },

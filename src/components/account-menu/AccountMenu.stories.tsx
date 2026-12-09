@@ -184,10 +184,11 @@ const open = (theme: 'light' | 'dark'): Story => ({
     const want = {
       fill: tokenColour('surface-elevated'),
       label: tokenColour('text-primary'),
-      hover: tokenColour('neutral-tonal-surface-default'),
+      hover: tokenColour('action-secondary-surface-hover'),
       divider: tokenColour('stroke-subtle'),
       glyph: tokenColour('text-secondary'),
-      iconHover: tokenColour('neutral-tonal-surface-default'),
+      glyphHover: tokenColour('text-primary'),
+      iconHover: tokenColour('action-secondary-surface-hover'),
       none: 'rgba(0, 0, 0, 0)',
     };
     const canvas = within(canvasElement);
@@ -204,7 +205,7 @@ const open = (theme: 'light' | 'dark'): Story => ({
       () => {
         // Panel: surface.elevated fill (Menu / Dropdown's surface).
         expect(getComputedStyle(menu).backgroundColor).toBe(want.fill);
-        // Items: text.primary labels, all Type=Default (Logout too). Settings on hover: neutral.tonal.surface.default.
+        // Items: text.primary labels, all Type=Default (Logout too). Settings on hover: action.secondary.surface.hover (the brand tint).
         for (const i of items) {
           const style = getComputedStyle(i);
           expect(style.color).toBe(want.label);
@@ -215,11 +216,12 @@ const open = (theme: 'light' | 'dark'): Story => ({
         expect(line.borderTopColor).toBe(want.divider);
         expect(line.borderTopWidth).toBe('1px');
         expect(divider.getBoundingClientRect().height).toBe(1);
-        // The account icon: User glyph in text.secondary (Ghost's); no fill at rest, neutral.tonal on hover.
+        // The account icon: User glyph in text.secondary (Ghost's); no fill at rest. On hover,
+        // action.secondary's hover fill and the glyph in text.primary.
         for (const icon of [trigger, ...closedIcons]) {
           const svg = icon.querySelector('svg')!;
           expect((svg.closest('svg') ?? svg.querySelector('svg'))!.getAttribute('data-icon')).toBe('user');
-          expect(getComputedStyle(svg).color).toBe(want.glyph);
+          expect(getComputedStyle(svg).color).toBe(icon === closedIcons[1] ? want.glyphHover : want.glyph);
         }
         expect(getComputedStyle(closedIcons[0]).backgroundColor).toBe(want.none);
         expect(getComputedStyle(closedIcons[1]).backgroundColor).toBe(want.iconHover);
@@ -227,15 +229,19 @@ const open = (theme: 'light' | 'dark'): Story => ({
       { timeout: 3000 },
     );
 
-    // Auto layout: padding 6, 2 between rows (the divider is a row), items fill the width (at least 256).
+    // Padding 6, no gap between items, the divider 6px from the items around it and 4px in from the
+    // sides; items fill the width (at least 256).
     const box = menu.getBoundingClientRect();
     await expect(box.width).toBeGreaterThanOrEqual(256);
     const rows = [items[0], items[1], items[2], divider, items[3]].map((row) => row.getBoundingClientRect());
     await expect(rows[0].left - box.left).toBeCloseTo(6, 1);
     await expect(rows[0].top - box.top).toBeCloseTo(6, 1);
     await expect(rows[0].width).toBeCloseTo(box.width - 12, 1);
-    await expect(rows[3].width).toBeCloseTo(box.width - 12, 1);
-    for (let r = 1; r < rows.length; r++) await expect(rows[r].top - rows[r - 1].bottom).toBeCloseTo(2, 1);
+    await expect(rows[3].width).toBeCloseTo(box.width - 20, 1);
+    for (let r = 1; r < rows.length; r++) {
+      const gap = r === 3 || r === 4 ? 6 : 0;
+      await expect(rows[r].top - rows[r - 1].bottom).toBeCloseTo(gap, 1);
+    }
     // Below the icon, 4px away, flush with its right edge.
     const t = trigger.getBoundingClientRect();
     await expect(box.top - t.bottom).toBeCloseTo(4, 1);

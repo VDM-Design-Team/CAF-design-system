@@ -3,19 +3,21 @@ import { cva } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
 
 /**
- * Tooltip — built from the CAF Figma library, page "Feedback": `Tooltip`
- * (459:388), a short hint on hover, with an arrow pointing at its target.
+ * Tooltip — a short hint on hover. Built from the CAF Figma library, page
+ * "Feedback": `Tooltip` (459:388); restyled for the new CAF design (Dec 2026;
+ * Components board, "Tooltips"): no arrow, a semibold label, 8px from its
+ * target.
  *
  * Figma → code:
  * - Text      → `text`, the hint. Plain text, never anything interactive: a
  *   tooltip can't be reached on touch and it disappears.
- * - Placement → `placement`: `top` (default; the tooltip above its target,
- *   the arrow below the label) or `bottom` (the reverse).
+ * - Placement → `placement`: `top` (default; the tooltip above its target)
+ *   or `bottom`.
  * - Body      → fill `surface.neutral.stronger`, label `text.inverted.primary`
- *   in Caption/md-medium, radius `radius.6` (Figma: raw 6), padding
- *   `space.6` top and bottom and `space.8` at the sides (Figma: raw 6 / 10).
- * - Arrow     → Figma's 10×6 triangle (the same geometry, as an SVG viewBox),
- *   filled `surface.neutral.stronger`, centred on the body and touching it.
+ *   in Caption/md-semibold (design: 12 / 600), radius `radius.6`, padding
+ *   `space.6` top and bottom and `space.8` at the sides (design: 6 / 10).
+ *   Dark in Light and light in Dark, as the design draws it.
+ * - No arrow (the design has none).
  * - The target is `children`: one focusable element, such as a Button or an
  *   IconButton. It is cloned to carry `aria-describedby`.
  *
@@ -25,33 +27,31 @@ import { cn } from '../../lib/cn';
  *   (`:focus-visible`), so a mouse click doesn't leave it stuck open.
  * - It closes on Escape (focus stays on the target), when the pointer leaves
  *   and when the target loses focus. The pointer can move onto the tooltip
- *   without closing it: the `space.4` gap to the target is the tooltip's own
+ *   without closing it: the `space.8` gap to the target is the tooltip's own
  *   padding, so there is no dead zone (WCAG 1.4.13).
- * - `role="tooltip"`, and the target is described by it. Closed, it is
+ * - `role="tooltip"`, and the target is described by it (unless `describes`
+ *   is false: the text only repeats the target's name, as on an IconButton). Closed, it is
  *   `hidden`: still the target's description, never in the way.
- * - Centred on the target, `space.4` away. It flips to the other side when
+ * - Centred on the target, `space.8` away. It flips to the other side when
  *   there's no room and more on the other side, and it is nudged back inside
- *   the viewport at the sides, with the arrow still on the target.
+ *   the viewport at the sides.
  * - No portal: a parent with `overflow: hidden` or `auto` clips it.
  *
  * Every class is a token utility. Where code departs from Figma, the reason is
  * in docs/figma-sync.md ("Tooltip").
  */
 
-/** The positioner: centred on the target, `space.4` away (as padding, so the pointer can cross it). */
+/** The positioner: centred on the target, `space.8` away (as padding, so the pointer can cross it). */
 const tooltip = cva('absolute left-1/2 z-50 flex w-max max-w-64 -translate-x-1/2 flex-col items-center text-left', {
   variants: {
-    placement: { top: 'bottom-full pb-1', bottom: 'top-full pt-1' },
+    placement: { top: 'bottom-full pb-2', bottom: 'top-full pt-2' },
   },
   defaultVariants: { placement: 'top' },
 });
 
-/* Body: surface.neutral.stronger fill, text.inverted.primary label in Caption/md-medium, radius 6, padding 6 / 8. */
+/* Body: surface.neutral.stronger fill, text.inverted.primary label in Caption/md-semibold, radius 6, padding 6 / 8. */
 const body =
-  'rounded-6 bg-surface-neutral-stronger px-2 py-1.5 text-caption-md-medium text-text-inverted-primary wrap-break-word';
-
-/* Arrow: Figma's 10×6 triangle. The height is space.6; the width follows the viewBox. */
-const ARROW = { top: 'M0 0H10L5 6Z', bottom: 'M5 0L10 6H0Z' } as const;
+  'rounded-6 bg-surface-neutral-stronger px-2 py-1.5 text-caption-md-semibold text-text-inverted-primary wrap-break-word';
 
 /* A pause before hover opens it, so a sweep across a toolbar doesn't flash every tooltip. Focus never waits. */
 const HOVER_DELAY = 300;
@@ -70,6 +70,12 @@ export interface TooltipProps extends Omit<React.HTMLAttributes<HTMLSpanElement>
   /** Uncontrolled starting state: open on first render (screenshots, Storybook). */
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /**
+   * Whether the tooltip describes its target (default). `false` when the text only repeats the
+   * target's accessible name, as on an IconButton: the target then doesn't get `aria-describedby`,
+   * and the tooltip is hidden from screen readers, so its name isn't read twice.
+   */
+  describes?: boolean;
 }
 
 /** Point several refs at one node. */
@@ -90,6 +96,7 @@ export const Tooltip = React.forwardRef<HTMLSpanElement, TooltipProps>(function 
     open,
     defaultOpen = false,
     onOpenChange,
+    describes = true,
     className,
     onMouseEnter,
     onMouseLeave,
@@ -131,24 +138,27 @@ export const Tooltip = React.forwardRef<HTMLSpanElement, TooltipProps>(function 
   /* Escape dismisses it, wherever focus is (a hovered tooltip has none near it). When the key
      comes from its own target, Escape belongs to the tooltip: it doesn't also close the dialog
      or menu behind it. On window, capturing, so it runs before Overlay's and the menus'
-     document listeners, which were added earlier and would otherwise see the key first. */
+     document listeners, which were added earlier and would otherwise see the key first.
+     With `describes={false}` (an IconButton's label) it hides and lets the key through: the
+     tooltip is hidden from screen readers and only repeats the name, so Escape on a dialog's ✕
+     still closes the dialog, as it does without the tooltip. */
   React.useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      if (event.target instanceof Node && wrapperRef.current?.contains(event.target)) event.stopPropagation();
+      if (describes && event.target instanceof Node && wrapperRef.current?.contains(event.target))
+        event.stopPropagation();
       clearTimer();
       setOpen(false);
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [isOpen, setOpen, clearTimer]);
+  }, [isOpen, setOpen, clearTimer, describes]);
 
   /* Flip and nudge. Measured before paint from the target's box and the tooltip's size, so it
      never shows on the wrong side first; re-measured on resize and on any scroll while open.
-     The gap is read from the tooltip's own padding, and it is also the margin kept from the
-     viewport's sides. The arrow moves back by the nudge, as far as the body's straight edge. */
-  const [layout, setLayout] = React.useState({ side: placement, shift: 0, arrow: 0 });
+     The gap to the viewport's sides is space.4 (Edges checks it). */
+  const [layout, setLayout] = React.useState({ side: placement, shift: 0 });
   React.useLayoutEffect(() => {
     if (!isOpen) return;
     const place = () => {
@@ -156,8 +166,7 @@ export const Tooltip = React.forwardRef<HTMLSpanElement, TooltipProps>(function 
       const tip = tipRef.current;
       if (!anchor || !tip) return;
       const box = anchor.getBoundingClientRect();
-      const style = getComputedStyle(tip);
-      const gap = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+      const gap = 4;
       const { width, height } = tip.getBoundingClientRect();
       const viewWidth = document.documentElement.clientWidth;
       const viewHeight = document.documentElement.clientHeight;
@@ -173,15 +182,7 @@ export const Tooltip = React.forwardRef<HTMLSpanElement, TooltipProps>(function 
       const overRight = centre + width / 2 - (viewWidth - gap);
       const shift = overLeft > 0 ? overLeft : overRight > 0 ? -overRight : 0;
 
-      const bubble = tip.querySelector<HTMLElement>('[data-tooltip-body]');
-      const arrowWidth = tip.querySelector('svg')?.getBoundingClientRect().width ?? 0;
-      const radius = bubble ? parseFloat(getComputedStyle(bubble).borderTopLeftRadius) : 0;
-      const limit = Math.max(0, (bubble?.getBoundingClientRect().width ?? width) / 2 - radius - arrowWidth / 2);
-      const arrow = Math.max(-limit, Math.min(limit, -shift));
-
-      setLayout((prev) =>
-        prev.side === side && prev.shift === shift && prev.arrow === arrow ? prev : { side, shift, arrow },
-      );
+      setLayout((prev) => (prev.side === side && prev.shift === shift ? prev : { side, shift }));
     };
     place();
     window.addEventListener('resize', place);
@@ -239,19 +240,9 @@ export const Tooltip = React.forwardRef<HTMLSpanElement, TooltipProps>(function 
   };
 
   const target = React.Children.only(children);
-  const describedBy = [target.props?.['aria-describedby'], tooltipId].filter(Boolean).join(' ');
-
-  const arrow = (
-    <svg
-      viewBox="0 0 10 6"
-      aria-hidden="true"
-      focusable="false"
-      className="relative h-1.5 w-auto shrink-0 fill-surface-neutral-stronger"
-      style={layout.arrow ? { left: layout.arrow } : undefined}
-    >
-      <path d={ARROW[layout.side]} />
-    </svg>
-  );
+  const describedBy = describes
+    ? [target.props?.['aria-describedby'], tooltipId].filter(Boolean).join(' ')
+    : target.props?.['aria-describedby'];
 
   return (
     <span
@@ -267,17 +258,16 @@ export const Tooltip = React.forwardRef<HTMLSpanElement, TooltipProps>(function 
       <span
         ref={tipRef}
         id={tooltipId}
-        role="tooltip"
+        role={describes ? 'tooltip' : undefined}
+        aria-hidden={describes ? undefined : true}
         hidden={!isOpen}
         data-placement={layout.side}
         className={tooltip({ placement: layout.side })}
         style={layout.shift ? { marginLeft: layout.shift } : undefined}
       >
-        {layout.side === 'bottom' && arrow}
         <span data-tooltip-body="" className={body}>
           {text}
         </span>
-        {layout.side === 'top' && arrow}
       </span>
     </span>
   );

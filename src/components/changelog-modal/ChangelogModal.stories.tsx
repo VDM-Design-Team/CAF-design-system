@@ -167,7 +167,7 @@ const opened = (theme: 'light' | 'dark'): Story => ({
       expect(getComputedStyle(view).backgroundColor).toBe(want.primary);
       expect(getComputedStyle(view).color).toBe(want.primaryText);
       expect(getComputedStyle(gotIt).color).toBe(want.outlinedText);
-      expect(view.getBoundingClientRect().height).toBe(36);
+      expect(view.getBoundingClientRect().height).toBe(40);
       expect(view.getBoundingClientRect().width).toBeCloseTo(gotIt.getBoundingClientRect().width, 0);
       expect(getComputedStyle(actions).columnGap).toBe('16px');
       const room = actions.getBoundingClientRect();

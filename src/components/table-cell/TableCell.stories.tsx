@@ -194,9 +194,10 @@ export const ButtonCell: Story = {
     await expect(button).toHaveTextContent('Remove');
     const td = canvasElement.querySelector('td')!;
     await waitFor(() => {
-      // Figma's Cell / Remove: 112 wide, the button 16 in. The column is w-28, so the cell is 112 whatever
-      // width the browser draws the label at.
-      expect(td.getBoundingClientRect().width).toBe(112);
+      // Figma's Cell / Remove: 112 wide, the button 16 in. The column is w-28, so the cell is at least 112;
+      // Small's label is Label/md-semibold now, so the button is wider and the cell hugs it, 16 each side.
+      const width = td.getBoundingClientRect().width;
+      expect(width).toBeCloseTo(Math.max(112, button.getBoundingClientRect().width + 32), 1);
       expect(button.getBoundingClientRect().left - td.getBoundingClientRect().left).toBe(16);
     });
   },
@@ -401,11 +402,11 @@ const custom = (theme: 'light' | 'dark'): Story => ({
         // Vertically centred (the cell hugs its content, 12 above and below it).
         expect(Math.abs(box.top + box.height / 2 - (cell.top + cell.height / 2))).toBeLessThan(1);
       }
-      // A Toggle keeps Figma's 36 × 20, and its cell is 44 tall, as Figma's Type=Custom.
+      // A Toggle is 44 × 24 (the new design's switch), so its cell is 48 tall: 12 above and below.
       const toggleCell = canvasElement.querySelector<HTMLElement>('[data-content-row="Toggle"] td')!;
       const toggle = toggleCell.querySelector('input[role="switch"]')!.getBoundingClientRect();
-      expect([toggle.width, toggle.height]).toEqual([36, 20]);
-      expect(toggleCell.clientHeight).toBe(44);
+      expect([toggle.width, toggle.height]).toEqual([44, 24]);
+      expect(toggleCell.clientHeight).toBe(48);
     });
   },
 });

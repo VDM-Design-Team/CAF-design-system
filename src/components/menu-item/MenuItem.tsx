@@ -1,79 +1,115 @@
 import * as React from 'react';
 import { cva } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
+import { Icon, type IconName } from '../icon';
 
 /**
- * MenuItem — built from the CAF Figma library, page "Menus": `Menu / Item`
- * (Type, with a Label), one action in a Menu / Dropdown. It is a
+ * MenuItem — one action in a Menu / Dropdown. Built from the CAF Figma
+ * library, page "Menus": `Menu / Item` (Type, with a Label); restyled for the
+ * new CAF design (Dec 2026; Components board, "Menus and dialogs"). It is a
  * `<button role="menuitem">`: put it in a MenuDropdown (or a RowActionsMenu),
  * which moves focus between items and closes when one is chosen.
  *
- * Figma → code:
- * - Type=Default           → the item as it is.
- * - Type=Hover             → `:hover` (a state, not a prop):
- *   `neutral.tonal.surface.default` fill, `text.primary` label.
- * - Type=Destructive       → `destructive`: an action that deletes or stops
- *   something. The row actions pattern puts it last.
- * - Type=Destructive Hover → `destructive` on `:hover`: Hover's fill, the
- *   label in `accent.critical.tonal.content.hover`.
- * - Label                  → `children`.
- *
- * An item the keyboard is on (`:focus-visible`) takes the Hover look too, as
- * the weak-fills decision asks, plus the focus ring.
+ * Design → code:
+ * - Row        → at least 36 high (`min-h-9`), padding 8 / 12 (design: 0 / 10),
+ *   radius 8, label Body/sm-regular in `text.primary`.
+ * - Hover      → `:hover`: the brand tint, `action.secondary.surface.hover`
+ *   (`.pressed` on `:active`). The item the keyboard is on (`:focus-visible`)
+ *   takes it too, plus the focus ring.
+ * - Icon       → `icon`, a 20px CAF icon before the label, in `text.tertiary`
+ *   (design: 16–18, muted), 8px from it (design: 10).
+ * - Destructive → `destructive`: an action that deletes or stops something,
+ *   put last, after a MenuSeparator. Label and icon in
+ *   `accent.critical.tonal.content.default`; on hover the
+ *   `accent.critical.tonal.surface.default` tint.
+ * - Disabled   → `disabled`: an action that exists but can't be taken now
+ *   (Retry on an export that is still running). `aria-disabled`, so it stays
+ *   reachable with the arrow keys, as menus do; a click does nothing and
+ *   leaves the menu open. Label in `text.disabled`, no hover. Leave an
+ *   action out instead when the user can never take it.
  *
  * Items aren't in the tab order (`tabIndex={-1}`): the menu moves focus with
- * the arrow keys. Figma has no Disabled item, so there is no `disabled`:
- * leave out an action the user can't take.
- *
- * Every colour and type style is the one the Figma layer is bound to. Where
- * code departs from Figma, the reason is in docs/figma-sync.md ("MenuItem").
+ * the arrow keys.
  */
 const menuItem = cva(
   [
-    /* Auto layout: 8 / 12 padding, radius 6 (raw in Figma), fills the menu's width. Label: Body/sm-regular. */
-    'flex w-full cursor-pointer items-center whitespace-nowrap rounded-6 px-3 py-2 text-left text-body-sm-regular',
+    'flex min-h-9 w-full items-center gap-2 whitespace-nowrap rounded-8 px-3 py-2 text-left text-body-sm-regular',
     'transition-colors',
-    /* Type=Hover and Destructive Hover — neutral.tonal.surface.default fill. The keyboard's item takes it too. */
-    'enabled:hover:bg-neutral-tonal-surface-default focus-visible:bg-neutral-tonal-surface-default',
-    // Figma has no Focus state; the ring is stroke.focused, as on Button.
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focused',
   ],
   {
     variants: {
-      destructive: {
-        /* Type=Default (and Hover) — text.primary label. */
-        false: 'text-text-primary',
-        /* Type=Destructive — accent.critical.tonal.content.default label; Destructive Hover (and the
-           keyboard's item) — accent.critical.tonal.content.hover, which passes on Hover's fill in Dark. */
-        true: [
-          'text-accent-critical-tonal-content-default',
-          'enabled:hover:text-accent-critical-tonal-content-hover focus-visible:text-accent-critical-tonal-content-hover',
-        ],
+      destructive: { false: '', true: '' },
+      disabled: {
+        false: 'cursor-pointer',
+        true: 'cursor-not-allowed text-text-disabled',
       },
     },
-    defaultVariants: { destructive: false },
+    compoundVariants: [
+      {
+        destructive: false,
+        disabled: false,
+        className: [
+          'text-text-primary',
+          'hover:bg-action-secondary-surface-hover focus-visible:bg-action-secondary-surface-hover',
+          'active:bg-action-secondary-surface-pressed',
+        ],
+      },
+      {
+        destructive: true,
+        disabled: false,
+        className: [
+          'text-accent-critical-tonal-content-default',
+          'hover:bg-accent-critical-tonal-surface-default focus-visible:bg-accent-critical-tonal-surface-default',
+          'active:bg-accent-critical-tonal-surface-hover active:text-accent-critical-tonal-content-hover',
+        ],
+      },
+    ],
+    defaultVariants: { destructive: false, disabled: false },
   },
 );
 
 export interface MenuItemProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'role' | 'tabIndex' | 'disabled'> {
-  /** Figma Type=Destructive. */
+  /** An action that deletes or stops something. Put it last, after a MenuSeparator. */
   destructive?: boolean;
+  /** A CAF icon before the label. */
+  icon?: IconName;
+  /** The action can't be taken now. The item stays reachable with the arrow keys; a click does nothing. */
+  disabled?: boolean;
 }
 
 export const MenuItem = React.forwardRef<HTMLButtonElement, MenuItemProps>(
-  ({ className, destructive = false, type = 'button', ...props }, ref) => (
+  ({ className, destructive = false, disabled = false, icon, type = 'button', onClick, children, ...props }, ref) => (
     <button
       type={type}
       {...props}
       ref={ref}
       role="menuitem"
       tabIndex={-1}
-      className={cn(menuItem({ destructive }), className)}
-    />
+      aria-disabled={disabled || undefined}
+      onClick={(event) => {
+        /* preventDefault keeps the menu open (MenuDropdown closes only on a click it isn't told to skip). */
+        if (disabled) {
+          event.preventDefault();
+          return;
+        }
+        onClick?.(event);
+      }}
+      className={cn(menuItem({ destructive, disabled }), className)}
+    >
+      {icon && (
+        <Icon
+          name={icon}
+          size={20}
+          className={destructive || disabled ? undefined : 'text-text-tertiary'}
+        />
+      )}
+      {children}
+    </button>
   ),
 );
 MenuItem.displayName = 'MenuItem';
 
-/** Figma's Type values that are props. Hover and Destructive Hover are `:hover`. */
+/** The item's looks that are props. Hover is `:hover`. */
 export const MENU_ITEM_TYPES = ['default', 'destructive'] as const;

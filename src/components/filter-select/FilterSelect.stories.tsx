@@ -277,14 +277,14 @@ const states = (theme: 'light' | 'dark'): Story => ({
         continue;
       }
 
-      // Menu: Select / Menu — surface.elevated (the overlay surface, since 3 Nov 2026), 1px stroke.subtle inside, radius 8, 6 padding, 2 between options;
+      // Menu: Select / Menu — surface.elevated (the overlay surface, since 3 Nov 2026), 1px stroke.subtle inside, radius 12, 6 padding, 2 between options;
       // space.4 under the field, flush left, as wide as the field (Fill).
       const list = within(cell).getByRole('listbox', { name: 'Status' });
       const l = list.getBoundingClientRect();
       const menu = getComputedStyle(list);
       await expect(menu.backgroundColor).toBe(want.menu);
       await expect(menu.boxShadow).toContain(`${want.menuStroke} 0px 0px 0px 1px inset`);
-      await expect(menu.borderRadius).toBe('8px');
+      await expect(menu.borderRadius).toBe('12px');
       await expect(menu.padding).toBe('6px');
       near(l.top - f.bottom, 4);
       near(l.left, f.left);
