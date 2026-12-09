@@ -290,7 +290,8 @@ function DraggedOver(props: FileUploadZoneProps) {
    placements, Hover and the focus ring code adds. `text`: the title, hint and icon. */
 const ENABLED = { title: 'text-primary', hint: 'text-subtle', icon: 'action-secondary-content-default' } as const;
 /* On the brand tint (hover, drag-over) the hint is text.secondary: text.subtle is below AA there. */
-const ON_TINT = { ...ENABLED, hint: 'text-secondary' } as const;
+/* …and the tile takes the next step (surface.pressed, content.pressed), so it doesn't vanish into the tint. */
+const ON_TINT = { ...ENABLED, hint: 'text-secondary', icon: 'action-secondary-content-pressed' } as const;
 const STATES = [
   { state: 'Default', props: {}, stroke: ['stroke-field', 1], text: ENABLED },
   {
@@ -364,13 +365,20 @@ const grid = (theme: 'light' | 'dark'): Story => ({
       title: tokenColour(text.title),
       hint: tokenColour(text.hint),
       icon: tokenColour(text.icon),
+      tileFill: tokenColour(
+        state === 'Disabled'
+          ? 'surface-neutral-faint'
+          : state === 'Drag-over' || state === 'Hover'
+            ? 'action-secondary-surface-pressed'
+            : 'action-secondary-surface-hover',
+      ),
       // Drag-over takes the brand tint; every other state keeps the faint fill.
       fill: tokenColour(state === 'Drag-over' || state === 'Hover' ? 'action-secondary-surface-hover' : 'surface-neutral-faint'),
     }));
     const zoneAt = (state: string) => zoneOf(canvasElement.querySelector<HTMLInputElement>(`input[data-state="${state}"]`)!);
     await waitFor(
       () => {
-        for (const { state, hinted, stroke, width, title, hint, icon, fill } of want) {
+        for (const { state, hinted, stroke, width, title, hint, icon, fill, tileFill } of want) {
           const zone = zoneAt(state);
           const style = getComputedStyle(zone);
           // The zone: a dashed stroke (1px; Drag-over 2px), radius 12, 24px top, 20px sides, the faint fill.
@@ -393,6 +401,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           const tile = zone.querySelector<HTMLElement>('[data-part="icon"]')!;
           const svg = tile.querySelector('svg')!;
           expect(getComputedStyle(svg).color).toBe(icon);
+          expect(getComputedStyle(tile).backgroundColor).toBe(tileFill);
           expect(svg.getBoundingClientRect().width).toBe(20);
           expect(tile.getBoundingClientRect().width).toBe(40);
           expect(tile.getBoundingClientRect().height).toBe(40);

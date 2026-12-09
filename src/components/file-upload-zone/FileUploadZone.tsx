@@ -19,7 +19,9 @@ import { Icon } from '../icon';
  *   `stroke.field` border (design: 1.5px; GDL's strokes are 1 and 2).
  * - An icon tile on top: 40×40, round, the brand tint
  *   (`action.secondary.surface.hover`) with the CAF `cloud-upload` glyph in
- *   `action.secondary.content.default`.
+ *   `action.secondary.content.default`. On hover and
+ *   drag-over the tile takes the next step, `action.secondary.surface.pressed`
+ *   and `.content.pressed`, so it doesn't vanish into the tinted zone.
  * - Title → `title`: Body/md-semibold (16 / 600; design 15), `text.primary`.
  *   The default is the design's "Drop files here, or browse", with "browse"
  *   underlined in the brand colour (the whole zone opens the dialog).
@@ -167,7 +169,7 @@ export const FileUploadZone = React.forwardRef<HTMLInputElement, FileUploadZoneP
     <div
       className={cn(
         zoneClasses,
-        'group',
+        'group/zone',
         /* Hover: the brand tint and border; an invalid zone keeps its red border. */
         !disabled && 'hover:bg-action-secondary-surface-hover',
         !disabled && !invalid && 'hover:border-action-secondary-border-hover',
@@ -227,7 +229,11 @@ export const FileUploadZone = React.forwardRef<HTMLInputElement, FileUploadZoneP
         data-part="icon"
         className={cn(
           'inline-flex size-10 items-center justify-center rounded-20',
-          disabled ? 'bg-surface-neutral-faint text-text-disabled' : 'bg-action-secondary-surface-hover text-action-secondary-content-default',
+          disabled
+            ? 'bg-surface-neutral-faint text-text-disabled'
+            : dragging
+              ? 'bg-action-secondary-surface-pressed text-action-secondary-content-pressed'
+              : 'bg-action-secondary-surface-hover text-action-secondary-content-default group-hover/zone:bg-action-secondary-surface-pressed group-hover/zone:text-action-secondary-content-pressed',
         )}
       >
         <Icon name="cloud-upload" size={20} />
@@ -253,7 +259,7 @@ export const FileUploadZone = React.forwardRef<HTMLInputElement, FileUploadZoneP
               ? 'text-text-disabled'
               : dragging
                 ? 'text-text-secondary'
-                : 'text-text-subtle group-hover:text-text-secondary',
+                : 'text-text-subtle group-hover/zone:text-text-secondary',
           )}
         >
           {hint}

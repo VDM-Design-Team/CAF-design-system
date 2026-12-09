@@ -137,7 +137,7 @@ export const Uploading: Story = {
   parameters: { controls: { disable: true } },
   play: async ({ canvas }) => {
     const track = tokenColour('neutral-tonal-surface-default');
-    const fill = tokenColour('action-primary-surface-default');
+    const fill = tokenColour('action-tertiary-content-default');
     const bar = canvas.getByRole('progressbar', { name: 'Uploading invoice-september.pdf' });
     await expect(bar).toHaveAttribute('aria-valuenow', '40');
     await expect(getComputedStyle(bar).backgroundColor).toBe(track);

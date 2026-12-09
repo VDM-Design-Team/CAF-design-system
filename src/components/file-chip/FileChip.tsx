@@ -27,7 +27,8 @@ import { IconButton } from '../icon-button';
  *   `accent.critical.outline`, the tile and the Meta in
  *   `accent.critical.tonal`.
  * - `progress` (0–100), a file still uploading: a 4px bar under the name,
- *   the `action.primary` fill on a `neutral.tonal` track, with
+ *   the `action.tertiary.content` fill on a `neutral.tonal` track (as
+ *   Spinner's indicator: `action.primary` is 1.97:1 on it in Dark), with
  *   `role="progressbar"`. Leave it out once the file is in.
  * - `action`: `remove` (default; the × shows when you pass `onRemove`, an
  *   IconButton named "Remove <file name>") or `download` (a small Tonal
@@ -122,7 +123,7 @@ export const FileChip = React.forwardRef<HTMLDivElement, FileChipProps>(function
             className="my-1 h-1 w-full overflow-hidden rounded-full bg-neutral-tonal-surface-default"
           >
             <div
-              className="h-full rounded-full bg-action-primary-surface-default motion-safe:transition-[width]"
+              className="h-full rounded-full bg-action-tertiary-content-default motion-safe:transition-[width]"
               style={{ width: `${percent}%` }}
             />
           </div>
