@@ -111,7 +111,7 @@ function tokenStyle(property: 'color' | 'fontSize', value: string) {
 const tokenColour = (token: string) => tokenStyle('color', `var(--color-${token})`);
 
 /* The utilities' box-shadow (Tailwind inlines a theme shadow, so it's GDL's Light
-   Elevation 4 in both themes; see docs/figma-sync.md, "ModalDialog"). */
+   Elevation 5 in both themes; see docs/figma-sync.md, "ModalDialog"). */
 function utilityShadow(className: string) {
   const probe = document.createElement('div');
   probe.className = className;
@@ -133,25 +133,25 @@ async function checkBindings(size: ModalDialogSize, { description, footer }: { d
     title: tokenColour('text-primary'),
     description: tokenColour('text-subtle'),
     close: tokenColour('text-secondary'),
-    titleSize: tokenStyle('fontSize', 'var(--text-body-lg-semibold)'),
+    titleSize: tokenStyle('fontSize', 'var(--text-heading-md-bold)'),
     descriptionSize: tokenStyle('fontSize', 'var(--text-body-sm-regular)'),
-    shadow: utilityShadow('shadow-elevation-4'),
+    shadow: utilityShadow('shadow-elevation-5'),
   };
   const dialog = await screen.findByRole('dialog', { name: 'Add New Cost Center' });
   await expect(dialog).toHaveAttribute('aria-modal', 'true');
   await expect(getComputedStyle(dialog.parentElement!).backgroundColor).toBe(want.scrim);
 
-  // The panel: surface.base, 1px stroke.subtle, radius 12, Elevation 4, the size's width.
+  // The panel: surface.base, 1px stroke.subtle, radius 16, Elevation 5, the size's width.
   const panel = getComputedStyle(dialog);
   await expect(panel.backgroundColor).toBe(want.surface);
   await expect(panel.borderTopWidth).toBe('1px');
   await expect(panel.borderTopColor).toBe(want.stroke);
-  await expect(panel.borderRadius).toBe('12px');
+  await expect(panel.borderRadius).toBe('16px');
   await expect(panel.boxShadow).toBe(want.shadow);
   await expect(panel.maxWidth).toBe(MAX_WIDTH[size]);
   await expect(dialog.getBoundingClientRect().width).toBeLessThanOrEqual(parseFloat(MAX_WIDTH[size]));
 
-  // Header: 20 / 24 padding, 16 gap, a stroke.subtle line under it.
+  // Header: 20 / 24 padding, 12 gap, top-aligned, a stroke.subtle line under it.
   const header = getComputedStyle(dialog.querySelector('[data-part="header"]')!);
   await expect([header.paddingTop, header.paddingRight, header.paddingBottom, header.paddingLeft]).toEqual([
     '20px',
@@ -159,13 +159,16 @@ async function checkBindings(size: ModalDialogSize, { description, footer }: { d
     '20px',
     '24px',
   ]);
-  await expect(header.columnGap).toBe('16px');
+  await expect(header.columnGap).toBe('12px');
+  await expect(header.alignItems).toBe('flex-start');
   await expect(header.borderBottomColor).toBe(want.stroke);
   await expect(header.borderBottomWidth).toBe('1px');
   const title = within(dialog).getByRole('heading', { level: 2, name: 'Add New Cost Center' });
   await expect(getComputedStyle(title).color).toBe(want.title);
   await expect(getComputedStyle(title).fontSize).toBe(want.titleSize);
-  await expect(getComputedStyle(title).fontWeight).toBe('600');
+  // Heading/md-bold: 20 / 700.
+  await expect(getComputedStyle(title).fontSize).toBe('20px');
+  await expect(getComputedStyle(title).fontWeight).toBe('700');
   const close = within(dialog).getByRole('button', { name: 'Close' });
   await expect(getComputedStyle(close.querySelector('svg')!).color).toBe(want.close);
 
@@ -178,12 +181,12 @@ async function checkBindings(size: ModalDialogSize, { description, footer }: { d
     await expect(dialog).not.toHaveAttribute('aria-describedby');
   }
 
-  // Body: 24 padding, 16 gap.
+  // Body: 20 / 24 padding, 16 gap.
   const body = getComputedStyle(dialog.querySelector('[data-part="body"]')!);
-  await expect(body.padding).toBe('24px');
+  await expect(body.padding).toBe('20px 24px');
   await expect(body.rowGap).toBe('16px');
 
-  // Footer: 16 / 24 padding, 12 gap, actions at the right end, a stroke.subtle line over it.
+  // Footer: 16 / 24 padding, 8 gap, actions at the right end, a stroke.subtle line over it.
   const footerEl = dialog.querySelector<HTMLElement>('[data-part="footer"]');
   if (!footer) {
     await expect(footerEl).toBeNull();
@@ -196,7 +199,7 @@ async function checkBindings(size: ModalDialogSize, { description, footer }: { d
     '16px',
     '24px',
   ]);
-  await expect(foot.columnGap).toBe('12px');
+  await expect(foot.columnGap).toBe('8px');
   await expect(foot.justifyContent).toBe('flex-end');
   await expect(foot.borderTopColor).toBe(want.stroke);
   await expect(foot.borderTopWidth).toBe('1px');

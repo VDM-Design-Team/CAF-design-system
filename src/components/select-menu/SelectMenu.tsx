@@ -15,7 +15,7 @@ import { popoverSurface } from '../popover';
  *   decision menu-surface; Figma's Select / Menu still binds
  *   surface.neutral.faint: docs/figma-sync.md, "SelectMenu")
  * - Stroke  → 1px inside stroke.subtle (an inset ring)
- * - Radius  → radius.8 (Figma: raw 8)
+ * - Radius  → radius.12 (new CAF design, Dec 2026; was 8)
  * - Effect  → Elevation Dark/3 → `shadow-elevation-3`, as on Menu / Dropdown
  * - Padding → space.6 on every side; 2px between options (Figma: raw 6 and 2)
  * - Option instances → SelectOption `children`. Figma's "hide extra rows" is
