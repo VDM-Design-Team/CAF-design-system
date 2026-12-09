@@ -81,7 +81,7 @@ export const FilterTabs = React.forwardRef<HTMLDivElement, FilterTabsProps>(
 );
 FilterTabs.displayName = 'FilterTabs';
 
-export interface FilterTabProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'value' | 'aria-pressed'> {
+export interface FilterTabProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'value' | 'aria-pressed' | 'disabled'> {
   /** Names the tab: the group's `selected` refers to it. */
   value: string;
   /** The number after the label ("Pending 18"). Leave it off for none. */
