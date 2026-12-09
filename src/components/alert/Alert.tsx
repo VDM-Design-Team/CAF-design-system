@@ -1,42 +1,43 @@
 import * as React from 'react';
 import { cva } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
-import { Button } from '../button';
 import { Icon, type IconName } from '../icon';
 import { IconButton } from '../icon-button';
 
 /**
- * Alert — built from the CAF Figma library, page "Feedback": `Alert` (Type ×
- * Size), the inline banner that sits inside a page or dialog, above the
+ * Alert — the inline banner that sits inside a page or dialog, above the
  * content it relates to (Add New User's "Temporary password", Audit Logs'
- * "This cost was deleted"). For the result of an action, use a Toast.
+ * "This cost was deleted"). For the result of an action, use a Toast. First
+ * built from the CAF Figma library ("Feedback"); restyled for the new CAF
+ * design (Components board, "Alerts": `.alert`).
  *
- * Figma → code:
- * - Type         → `type`: info (default), success, warning or error. It sets
- *   the tonal fill, the 1px inside border, the text and icon colour, and the
- *   icon (`info`, `check-circle`, `warning`, `x-circle`).
- * - Size         → `size`: default (title over message, top-aligned) or
- *   compact (one line: the message only; Figma hides the title layer).
- * - Title        → `title` (Body/sm-semibold). Default size only.
- * - Message      → `message` (Caption/md-regular).
- * - Show Action + Action (since 2 Nov 2026) → `showAction` (default false)
- *   and `action`, its label ("Retry"): a Button (Small, Style=Text) after the
- *   text, as Toast places its action. `onAction` runs when it is pressed.
- * - Show Dismiss → `showDismiss` (default false, as in Figma): an IconButton
- *   ("x", Ghost, 32). Pressing it hides the alert and calls `onDismiss`.
+ * - `type`: info (default), success, warning or error. It sets the tonal
+ *   fill, the 1px inside border, and the colour of the icon, the title, the
+ *   message and any link. The icon: `info`, `success-filled`, `warning`,
+ *   `alert-filled`.
+ * - `size`: default (icon, then title over message, top-aligned) or compact
+ *   (one line: the message only).
+ * - `title`: Body/sm-bold, in the type's colour. Default size only.
+ * - `message`: Body/sm-regular, in the type's colour.
+ * - Actions sit on a row under the text (beside it in compact): `actions`
+ *   for your own Buttons (Small), and `action` + `showAction` + `onAction`
+ *   for one link-style action ("Retry", "Assign it to me"), underlined in the
+ *   type's colour.
+ * - `showDismiss`: an IconButton ("close", 32) that hides the alert and
+ *   calls `onDismiss`.
+ *
+ * Radius 12. The design's softer tinted border isn't used: a component border
+ * needs 3:1 (rule 8), so the border stays accent.<type>.outline.border.
  *
  * Error and Warning are `role="alert"`; Info and Success are `role="status"`.
- * The icon is decorative: the role and the text carry the meaning.
- *
- * It fills its container's width: Figma's set is a fixed 464, but every
- * instance on the patterns is stretched to its column. Every colour is the
- * semantic variable the Figma layer is bound to. Where code departs from
- * Figma, the reason is in docs/figma-sync.md ("Alert").
+ * The icon is decorative: the role and the text carry the meaning. It fills
+ * its container's width.
  */
-const alert = cva('flex w-full gap-3 rounded-8 inset-ring', {
+const alert = cva('flex w-full gap-3 rounded-12 inset-ring', {
   variants: {
     type: {
-      /* Each Type: accent.<x>.tonal surface; its content for icon, title and message; accent.<x>.outline.border, 1px inside. */
+      /* Each type: accent.<x>.tonal surface; its content for the icon, title and link;
+         accent.<x>.outline.border, 1px inside. */
       info: 'bg-accent-info-tonal-surface-default text-accent-info-tonal-content-default inset-ring-accent-info-outline-border-default',
       success:
         'bg-accent-success-tonal-surface-default text-accent-success-tonal-content-default inset-ring-accent-success-outline-border-default',
@@ -46,9 +47,9 @@ const alert = cva('flex w-full gap-3 rounded-8 inset-ring', {
         'bg-accent-critical-tonal-surface-default text-accent-critical-tonal-content-default inset-ring-accent-critical-outline-border-default',
     },
     size: {
-      /* Size=Default: padding space.16, gap space.12, top-aligned. */
+      /* Default: padding space.16 (the design's 14 / 16 snaps), gap space.12, top-aligned. */
       default: 'items-start p-4',
-      /* Size=Compact: Figma's raw 10 / 12 padding → space.12 all round; centred. */
+      /* Compact: space.12 all round; centred. */
       compact: 'items-center p-3',
     },
   },
@@ -58,30 +59,32 @@ const alert = cva('flex w-full gap-3 rounded-8 inset-ring', {
 export type AlertType = 'info' | 'success' | 'warning' | 'error';
 export type AlertSize = 'default' | 'compact';
 
-/* Figma's icon per Type (Phosphor, Regular, 20px). */
+/* The design's icon per type (CAF Icons v1.4, 20px): filled for success and error. */
 const ICON: Record<AlertType, IconName> = {
   info: 'info',
-  success: 'check-circle',
+  success: 'success-filled',
   warning: 'warning',
-  error: 'x-circle',
+  error: 'alert-filled',
 };
 
 export interface AlertProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'children' | 'role'> {
-  /** Figma Type: info (default), success, warning or error. */
+  /** info (default), success, warning or error. */
   type?: AlertType;
-  /** Figma Size: default (title + message) or compact (one line, the message only). */
+  /** default (title + message) or compact (one line, the message only). */
   size?: AlertSize;
-  /** Figma Title, in Body/sm-semibold. Shown in the default size only. */
+  /** The title, in Body/sm-bold and the type's colour. Shown in the default size only. */
   title?: React.ReactNode;
-  /** Figma Message, in Caption/md-regular. */
+  /** The message, in Body/sm-regular. */
   message?: React.ReactNode;
-  /** Figma Action: the action button's label ("Retry"). */
+  /** A link-style action's label ("Retry"). Shown with `showAction`. */
   action?: string;
-  /** Figma Show Action. Default false. */
+  /** Show the `action` link. Default false. */
   showAction?: boolean;
-  /** Called when the action button is pressed. */
+  /** Called when the `action` link is pressed. */
   onAction?: () => void;
-  /** Figma Show Dismiss. Default false. */
+  /** Your own actions, e.g. a Small Button ("Try again"), on the row under the text. */
+  actions?: React.ReactNode;
+  /** Show the dismiss button. Default false. */
   showDismiss?: boolean;
   /** Called when the dismiss button is pressed, after the alert hides itself. */
   onDismiss?: () => void;
@@ -99,6 +102,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
       action,
       showAction = false,
       onAction,
+      actions,
       showDismiss = false,
       onDismiss,
       dismissLabel = 'Dismiss',
@@ -110,6 +114,27 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
     const [dismissed, setDismissed] = React.useState(false);
     if (dismissed) return null;
 
+    const link = showAction && action;
+    /* The design's `.alert-actions`: a wrapping row, 8px down and 16px apart (8 when wrapped). */
+    const actionRow = (link || actions) && (
+      <div className={cn('flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2', size === 'default' && 'mt-2')}>
+        {link && (
+          <button
+            type="button"
+            className={cn(
+              /* The design's `.alert-link`: Body/sm-bold, underlined, in the type's colour. */
+              'cursor-pointer rounded-4 text-body-sm-bold underline underline-offset-4 hover:no-underline',
+              'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focused',
+            )}
+            onClick={onAction}
+          >
+            {action}
+          </button>
+        )}
+        {actions}
+      </div>
+    );
+
     return (
       <div
         ref={ref}
@@ -118,23 +143,18 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
         {...props}
       >
         <Icon name={ICON[type]} size={20} />
-        {/* Figma's Text frame: a column, space.2 between title and message. */}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          {size === 'default' && title != null && <p className="text-body-sm-semibold">{title}</p>}
-          {message != null && <p className="text-caption-md-regular">{message}</p>}
+          {size === 'default' && title != null && <p className="text-body-sm-bold">{title}</p>}
+          {message != null && <p className="text-body-sm-regular">{message}</p>}
+          {size === 'default' && actionRow}
         </div>
-        {showAction && action && (
-          /* Figma's Action: Button / Small, Style=Text, between the text and the dismiss button. */
-          <Button variant="text" size="small" className="shrink-0" onClick={onAction}>
-            {action}
-          </Button>
-        )}
+        {size === 'compact' && actionRow}
         {showDismiss && (
           <IconButton
-            icon="x"
+            icon="close"
             label={dismissLabel}
             size={32}
-            /* -m-2: the 32px button takes the 16px slot Figma's bare X has, so the alert keeps Figma's height. */
+            /* -m-2: the 32px button takes a 16px slot, so it doesn't make the alert taller. */
             className="-m-2"
             onClick={() => {
               setDismissed(true);

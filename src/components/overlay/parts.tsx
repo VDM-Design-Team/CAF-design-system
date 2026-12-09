@@ -23,17 +23,19 @@ export interface OverlayHeaderProps {
   onClose: () => void;
 }
 
-/* Header: 20px top and bottom, 24px sides, 16px between the title group and
-   the close button, a 1px stroke.subtle line under it. The title group stacks
-   the title (Body/lg-semibold, text.primary) over the description
-   (Body/sm-regular, text.subtle), 4px apart. Header Actions holds the
+/* Header: 20px top and bottom, 24px sides, 12px between the title group and
+   the close button (top-aligned, so Close stays by the title when it wraps), a
+   1px stroke.subtle line under it. The title group stacks the title
+   (Heading/md-bold, 20 / 700, text.primary: the new CAF design's dialog and
+   drawer title, Dec 2026) over the description (Body/sm-regular,
+   text.subtle), 4px apart. Header Actions holds the
    optional `actions` (Modal / Dialog's Show Actions, since 5 Nov 2026), then
    Close (Button / Icon: an IconButton named "Close"), space.4 apart. */
 export function OverlayHeader({ title, titleId, description, descriptionId, actions, onClose }: OverlayHeaderProps) {
   return (
-    <div data-part="header" className="flex shrink-0 items-center justify-between gap-4 border-b border-stroke-subtle px-6 py-5">
+    <div data-part="header" className="flex shrink-0 items-start justify-between gap-3 border-b border-stroke-subtle px-6 py-5">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h2 id={titleId} className="text-body-lg-semibold text-text-primary">
+        <h2 id={titleId} className="text-heading-md-bold text-text-primary">
           {title}
         </h2>
         {description !== undefined && (
@@ -80,11 +82,11 @@ export function OverlayBody({ children, fill = false, className }: OverlayBodyPr
   );
 }
 
-/* Footer: 16px top and bottom, 24px sides, actions at the right end 12px
-   apart, a 1px stroke.subtle line over it. */
+/* Footer: 16px top and bottom, 24px sides, actions at the right end 8px
+   apart (the new CAF design; was 12), a 1px stroke.subtle line over it. */
 export function OverlayFooter({ children }: { children?: React.ReactNode }) {
   return (
-    <div data-part="footer" className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-stroke-subtle px-6 py-4">
+    <div data-part="footer" className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-stroke-subtle px-6 py-4">
       {children}
     </div>
   );
