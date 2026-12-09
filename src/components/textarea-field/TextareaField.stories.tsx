@@ -97,10 +97,10 @@ export const Controlled: Story = {
   play: async ({ canvas }) => {
     const textarea = canvas.getByRole('textbox', { name: 'Reason (optional)' });
     await expect(textarea).not.toBeRequired();
-    await expect(textarea).toHaveAccessibleDescription('120 characters left.');
+    await expect(textarea).toHaveAccessibleDescription('120 characters left. Up to 120 characters');
     await userEvent.type(textarea, 'Missing invoice.');
     await expect(textarea).toHaveValue('Missing invoice.');
-    await expect(textarea).toHaveAccessibleDescription('104 characters left.');
+    await expect(textarea).toHaveAccessibleDescription('104 characters left. Up to 120 characters');
     await expect(textarea).toHaveAttribute('maxlength', '120');
   },
 };
@@ -152,7 +152,7 @@ export const WithCounter: Story = {
     await expect(status).toHaveAttribute('aria-live', 'polite');
     await expect(status).toHaveTextContent(/^$/);
     // A form reset changes the text without an input event; the count follows it.
-    textarea.form!.reset();
+    (textarea as HTMLTextAreaElement).form!.reset();
     await waitFor(() => expect(canvas.getByText('0/500')).toBeInTheDocument());
   },
 };
