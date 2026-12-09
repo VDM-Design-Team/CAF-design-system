@@ -23,8 +23,7 @@ import { tabItemVariants } from '../tab-item/TabItem';
  *
  * Sizes: the design's 3px track padding and 34px segments snap to GDL's
  * scale (4 and 32), so the control is 40 high, as a Button and Tabs are.
- * The 13px label is Label/sm-semibold (14). (Tabs' segments still draw
- * Label/md-semibold, 16; that is Tabs' to change.)
+ * The 13px label is Label/sm-semibold (14), as on Tabs.
  */
 
 interface SegmentedContextValue {
@@ -88,7 +87,7 @@ export const SegmentedControl = React.forwardRef<HTMLDivElement, SegmentedContro
 SegmentedControl.displayName = 'SegmentedControl';
 
 export interface SegmentedControlItemProps
-  extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'value' | 'aria-pressed'> {
+  extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'value' | 'aria-pressed' | 'disabled'> {
   /** Names the segment: the control's `selected` refers to it. */
   value: string;
 }
@@ -109,13 +108,8 @@ export const SegmentedControlItem = React.forwardRef<HTMLButtonElement, Segmente
           onClick?.(event);
           if (!event.defaultPrevented) control.select(value);
         }}
-        /* The segment is Tabs' segmented tab, with the design's 13px label snapped to 14
-           (Label/sm-semibold). A leading Icon sits 8px from the label. */
-        className={cn(
-          tabItemVariants({ appearance: 'segmented', selected: pressed }),
-          'gap-2 text-label-sm-semibold',
-          className,
-        )}
+        /* The segment is Tabs' segmented tab. A leading Icon sits 8px from the label. */
+        className={cn(tabItemVariants({ appearance: 'segmented', selected: pressed }), 'gap-2', className)}
       />
     );
   },

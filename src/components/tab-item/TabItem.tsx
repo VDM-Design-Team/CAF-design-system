@@ -52,8 +52,8 @@ export const tabItemVariants = cva(
     variants: {
       appearance: {
         /* Segmented (the new CAF design's `.seg button`): a pill, 32 high, 12px sides,
-           Label/md-semibold. The design's 14px sides and 13px label snap to GDL's scale. */
-        segmented: 'h-8 rounded-full px-3 text-label-md-semibold transition-colors',
+           Label/sm-semibold. The design's 14px sides and 13px label snap to GDL's scale. */
+        segmented: 'h-8 rounded-full px-3 text-label-sm-semibold transition-colors',
         /* Style=Form: fills the bar equally, 8 / 16 padding (space/8, space/16), radius/6. */
         form: 'min-w-0 flex-1 rounded-6 px-4 py-2',
       },

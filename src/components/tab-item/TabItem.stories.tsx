@@ -55,9 +55,9 @@ const STATES = ['Selected', 'Default', 'Hover'] as const;
    new CAF design's: a raised pill in neutral.segmented, and Hover only darkens the label. */
 const BOUND = {
   segmented: {
-    Selected: ['neutral-segmented-surface-selected', 'neutral-segmented-content-selected', 'text-label-md-semibold'],
-    Default: [null, 'neutral-segmented-content-default', 'text-label-md-semibold'],
-    Hover: [null, 'neutral-segmented-content-selected', 'text-label-md-semibold'],
+    Selected: ['neutral-segmented-surface-selected', 'neutral-segmented-content-selected', 'text-label-sm-semibold'],
+    Default: [null, 'neutral-segmented-content-default', 'text-label-sm-semibold'],
+    Hover: [null, 'neutral-segmented-content-selected', 'text-label-sm-semibold'],
   },
   form: {
     Selected: ['neutral-tonal-surface-default', 'text-primary', 'text-body-sm-medium'],

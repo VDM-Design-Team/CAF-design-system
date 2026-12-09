@@ -26,7 +26,7 @@ import { Icon } from '../icon';
  * clear button's 3px inset to 4 and its 14px × to 16; the 13–14px text is
  * Label/sm-semibold and Body/sm-bold (14).
  */
-export interface FilterChipProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'value' | 'children'> {
+export interface FilterChipProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'value' | 'children' | 'disabled'> {
   /** The filter's name: "Payment method". */
   label: string;
   /** What is applied ("SEPA", "Oct 1 – Oct 31"). Leave it off for the add-filter pill. */

@@ -30,7 +30,7 @@ interface ChipGroupContextValue {
 
 const ChipGroupContext = React.createContext<ChipGroupContextValue | null>(null);
 
-export interface ChipProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'value' | 'aria-pressed'> {
+export interface ChipProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'value' | 'aria-pressed' | 'disabled'> {
   /** Names the chip inside a ChipGroup: the group's `selected` refers to it. */
   value?: string;
   /** Pressed, for a chip outside a ChipGroup. Inside one, the group decides. */
