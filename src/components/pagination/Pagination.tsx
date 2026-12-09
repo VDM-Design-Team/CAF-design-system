@@ -89,14 +89,18 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
 
     let info: React.ReactNode = pageInfo;
     if (info === undefined && total !== undefined) {
-      const first = total === 0 ? 0 : (page - 1) * pageSize + 1;
+      const fmt = (n: number) => n.toLocaleString('en');
+      const first = (page - 1) * pageSize + 1;
       const last = Math.min(page * pageSize, total);
-      info = (
-        <>
-          Showing <strong className="text-body-sm-semibold text-text-primary">{`${first}–${last}`}</strong> of{' '}
-          <strong className="text-body-sm-semibold text-text-primary">{total.toLocaleString('en')}</strong> {noun}
-        </>
-      );
+      info =
+        total === 0 ? (
+          `No ${noun}`
+        ) : (
+          <>
+            Showing <strong className="text-body-sm-semibold text-text-primary">{`${fmt(first)}–${fmt(last)}`}</strong> of{' '}
+            <strong className="text-body-sm-semibold text-text-primary">{fmt(total)}</strong> {noun}
+          </>
+        );
     }
     /* "Page 2 of 13" on the left already says what the narrow pager would add between the arrows. */
     const infoIsPageOf = showPageInfo && info === undefined;

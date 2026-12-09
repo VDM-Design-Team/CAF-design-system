@@ -133,6 +133,22 @@ export const OnePage: Story = {
   },
 };
 
+/** Over 1,000 rows: the range takes thousands separators, as the total does. */
+export const LargeTotal: Story = {
+  args: { page: 101, pageCount: 601, total: 6003, noun: 'costs' },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('nav p')).toHaveTextContent('Showing 1,001–1,010 of 6,003 costs');
+  },
+};
+
+/** An empty list says so instead of “Showing 0–0 of 0”. */
+export const Empty: Story = {
+  args: { page: 1, pageCount: 1, total: 0, noun: 'costs' },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('nav p')).toHaveTextContent(/^No costs$/);
+  },
+};
+
 /**
  * In a narrow table (here 320 wide): the numbers and the words on the arrows hide, and “Page 3 of 13” sits
  * between them. It follows the pager's own width, not the window's.
