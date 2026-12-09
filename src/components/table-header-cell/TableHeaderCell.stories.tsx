@@ -60,7 +60,7 @@ export const NotSortable: Story = { args: { sortable: false } };
 
 const VARIANTS: { name: string; props: Partial<TableHeaderCellProps>; bound: [string, string | null]; hover?: boolean }[] = [
   { name: 'Sortable=false', props: { sortable: false }, bound: ['text-subtle', null] },
-  { name: 'Sortable=true, Sort=None', props: { sortable: true, sort: 'none' }, bound: ['text-subtle', 'text-tertiary'] },
+  { name: 'Sortable=true, Sort=None', props: { sortable: true, sort: 'none' }, bound: ['text-subtle', 'text-subtle'] },
   {
     name: 'Sortable=true, Sort=None, Hover',
     props: { sortable: true, sort: 'none' },
@@ -109,7 +109,7 @@ const variants = (theme: 'light' | 'dark'): Story => ({
   // Checked in afterEach, not play: pseudo-states applies the forced Hover on STORY_RENDERED, after play.
   afterEach: async ({ canvasElement }) => {
     const colourOf = Object.fromEntries(
-      ['text-primary', 'text-subtle', 'text-tertiary', 'neutral-tonal-surface-default'].map((t) => [t, tokenColour(t)]),
+      ['text-primary', 'text-subtle', 'neutral-tonal-surface-default'].map((t) => [t, tokenColour(t)]),
     );
     await waitFor(
       () => {

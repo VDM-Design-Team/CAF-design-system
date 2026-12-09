@@ -54,7 +54,7 @@ export function nextSort(sort: TableSort = 'none'): TableSort {
 
 const sortButton = [
   // flex, not inline-flex: inline content would sit on the <th>'s line box and add height.
-  'group -ms-2 -my-1 flex h-7 w-fit cursor-pointer items-center gap-1.5 rounded-6 px-2 text-left',
+  'group/sort -ms-2 -my-1 flex h-7 w-fit cursor-pointer items-center gap-1.5 rounded-6 px-2 text-left',
   'transition-colors hover:bg-neutral-tonal-surface-default',
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focused',
 ];
@@ -72,12 +72,12 @@ export const TableHeaderCell = React.forwardRef<HTMLTableCellElement, TableHeade
   ({ className, children, sortable = false, sort = 'none', onSort, scope = 'col', ...th }, ref) => {
     const inHeaderRow = React.useContext(TableHeaderRowContext);
     const sorted = sortable && sort !== 'none';
-    /* Caption/md-bold, upper case. Not sorted: text.subtle label, text.tertiary arrows. Sorted: text.primary for both. */
+    /* Caption/md-bold, upper case. Not sorted: text.subtle label and arrows. Sorted: text.primary for both. */
     const label = (
       <span
         className={cn(
           'block text-caption-md-bold uppercase',
-          sorted ? 'text-text-primary' : 'text-text-subtle group-hover:text-text-primary',
+          sorted ? 'text-text-primary' : 'text-text-subtle group-hover/sort:text-text-primary',
         )}
       >
         {children}
@@ -102,7 +102,7 @@ export const TableHeaderCell = React.forwardRef<HTMLTableCellElement, TableHeade
             <Icon
               name={ARROW[sort]}
               size={16}
-              className={sorted ? 'text-text-primary' : 'text-text-tertiary group-hover:text-text-primary'}
+              className={sorted ? 'text-text-primary' : 'text-text-subtle group-hover/sort:text-text-primary'}
             />
           </button>
         ) : (
