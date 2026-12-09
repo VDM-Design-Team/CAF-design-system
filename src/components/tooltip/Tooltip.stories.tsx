@@ -13,8 +13,8 @@ const meta = {
     docs: {
       description: {
         component:
-          'Built from the CAF Figma library, page **Feedback** (`Tooltip`): a short hint with an arrow pointing at its ' +
-          'target. `text` is Figma’s Text and `placement` its Placement: `top` (default) or `bottom`. The target is ' +
+          'A short hint on hover, from the new CAF design (Components board, **Tooltips**): no arrow, a 12px semibold ' +
+          'label, 8px from its target, dark in Light and light in Dark. `text` is Figma’s Text and `placement` its Placement: `top` (default) or `bottom`. The target is ' +
           '`children`, one focusable element; it gets `aria-describedby`, and the tooltip has `role="tooltip"`. It opens ' +
           'on hover (after a short pause) and at once on keyboard focus, and closes on Escape, on blur and when the pointer ' +
           'leaves. The pointer can move onto it. It flips when the viewport has no room and is nudged back inside at the ' +
@@ -51,9 +51,9 @@ export const Playground: Story = {
 };
 
 /* ── Both placements, in Light and Dark ────────────────────────────────────
-   Figma's bindings: surface.neutral.stronger body and arrow, text.inverted.primary
-   label in Caption/md-medium, radius 6, padding 6 / 8 (Figma: 6 / 10), and the
-   10×6 arrow centred on the target, 4px from it. Checked against the tokens. */
+   surface.neutral.stronger body, text.inverted.primary label in Caption/md-semibold,
+   radius 6, padding 6 / 8 (design: 6 / 10), no arrow, centred on the target and
+   8px from it. Checked against the tokens. */
 
 /* A token's computed value in the current theme. Measure before waitFor, never inside it:
    the probe is a DOM mutation, and waitFor reruns its callback on every mutation. */
@@ -118,27 +118,17 @@ const placements = (theme: 'light' | 'dark'): Story => ({
         '6px',
         '8px',
       ]);
-      // Caption/md-medium: 12 / 16, weight 500.
-      await expect([style.fontSize, style.lineHeight, style.fontWeight]).toEqual(['12px', '16px', '500']);
+      // Caption/md-semibold: 12 / 16, weight 600.
+      await expect([style.fontSize, style.lineHeight, style.fontWeight]).toEqual(['12px', '16px', '600']);
 
-      // The arrow: 10×6, the body's colour, touching the body on the target's side, centred on the target, 4px from it.
-      const arrow = tip.querySelector('svg')!;
-      await expect(getComputedStyle(arrow).fill).toBe(want.fill);
+      // No arrow. The body is centred on the target, 8px from it.
+      await expect(tip.querySelector('svg')).toBeNull();
       // Once settled: after a layout change (Storybook's padding, a font) it re-places a frame later.
       await waitFor(() => {
-        const a = arrow.getBoundingClientRect();
         const b = body.getBoundingClientRect();
         const t = target.getBoundingClientRect();
-        expect(a.width).toBeCloseTo(10, 1);
-        expect(a.height).toBeCloseTo(6, 1);
-        expect(a.left + a.width / 2).toBeCloseTo(t.left + t.width / 2, 0);
-        if (placement === 'top') {
-          expect(a.top).toBeCloseTo(b.bottom, 1);
-          expect(t.top - a.bottom).toBeCloseTo(4, 1);
-        } else {
-          expect(b.top).toBeCloseTo(a.bottom, 1);
-          expect(a.top - t.bottom).toBeCloseTo(4, 1);
-        }
+        expect(b.left + b.width / 2).toBeCloseTo(t.left + t.width / 2, 0);
+        expect(placement === 'top' ? t.top - b.bottom : b.top - t.bottom).toBeCloseTo(8, 1);
       });
     }
   },
@@ -250,7 +240,7 @@ export const Hover: Story = {
 /* ── At the viewport's edges ───────────────────────────────────────────────
    One target in each corner, each asking for its default side. A tooltip with no
    room flips; one that would leave the viewport at the side is nudged back in,
-   4px from the edge, with its arrow still on the target. */
+   4px from the edge, still 8px from its target. */
 
 const CORNERS = [
   { name: 'Top left', at: 'top-4 left-4', asked: 'top', placement: 'bottom' },
@@ -286,9 +276,8 @@ export const Edges: Story = {
         expect(body.right).toBeLessThanOrEqual(width - 3.5);
         expect(body.top).toBeGreaterThanOrEqual(0);
         expect(body.bottom).toBeLessThanOrEqual(height);
-        const a = tip.querySelector('svg')!.getBoundingClientRect();
         const t = target.getBoundingClientRect();
-        expect(a.left + a.width / 2).toBeCloseTo(t.left + t.width / 2, 0);
+        expect(placement === 'top' ? t.top - body.bottom : body.top - t.bottom).toBeCloseTo(8, 1);
       });
     }
   },
