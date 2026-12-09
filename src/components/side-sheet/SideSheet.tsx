@@ -12,8 +12,9 @@ import { OverlayBody, OverlayFooter, OverlayHeader } from '../overlay/parts';
  * - 672 wide, against the right edge of the page Overlay, full height (Figma
  *   draws it 900 tall) → `max-w-2xl` (672) and the viewport's height. On a
  *   narrower screen it takes the full width.
- * - Title → `title`: Body/lg-semibold, `text.primary`, the sheet's
- *   accessible name (`aria-labelledby`).
+ * - Title → `title`: Heading/md-bold (20 / 700, the new CAF design's drawer
+ *   title, Dec 2026; was Body/lg-semibold), `text.primary`, the sheet's
+ *   accessible name (`aria-labelledby`). The footer's actions are 8px apart.
  * - Content (the `_Slot` instance swap) → `children`, in a Body that fills
  *   the height and scrolls.
  * - Show Footer → `showFooter` (default true). The footer's Button instances

@@ -131,7 +131,7 @@ const opened = (theme: 'light' | 'dark'): Story => ({
       stroke: tokenColour('stroke-subtle'),
       scrim: tokenColour('surface-overlay'),
       title: tokenColour('text-primary'),
-      titleSize: tokenStyle('fontSize', 'var(--text-body-lg-semibold)'),
+      titleSize: tokenStyle('fontSize', 'var(--text-heading-md-bold)'),
     };
     const sheet = await screen.findByRole('dialog', { name: 'Edit Recurring Cost #1882' });
     await expect(sheet).toHaveAttribute('aria-modal', 'true');
