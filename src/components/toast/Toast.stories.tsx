@@ -13,10 +13,10 @@ const meta = {
     docs: {
       description: {
         component:
-          'Built from the CAF Figma library, page **Feedback** (`Toast`): the transient notification after Save, Upload ' +
-          'or Export. `type` is Figma’s Type: `info` (default), `success`, `warning` or `error`; it sets the icon and its ' +
-          'colour, on a neutral card. `message` is Message; `action` is Action (default “Undo”) and `showAction` is Show ' +
-          'Action; `onAction` runs when it’s pressed. The X calls `onDismiss`.\n\n' +
+          'The transient notification after Save, Upload or Export, in the new CAF design’s look: radius 12, on ' +
+          'the theme’s base surface (white in Light). `type`: `info` (default), `success`, `warning` or `error`; it sets the icon and its ' +
+          'colour. `action` (default “Undo”) with `showAction` is a pill button; `onAction` runs when it’s pressed. ' +
+          'The X calls `onDismiss`.\n\n' +
           'Raise toasts with `useToast()` under one `ToastProvider` (code only, from pattern 12): they stack at the ' +
           'bottom right in an `aria-live="polite"` region named “Notifications”. Info and Success close after 5 seconds; ' +
           'Warning, Error and any toast with an action stay until dismissed. The timer pauses on hover and while focus is ' +
@@ -42,12 +42,11 @@ export const Playground: Story = {
   },
 };
 
-/* ── Every Type × Show Action, and the X on hover, in Light and Dark ───────
-   The Figma component set. Hover is forced on the X with
-   storybook-addon-pseudo-states. Each toast is checked against the variables
-   its Figma layers are bound to. */
+/* ── Every type × action, and the X on hover, in Light and Dark ───────────
+   Hover is forced on the X and the action with storybook-addon-pseudo-states.
+   The card follows the theme: surface.base, stroke.subtle, text.primary. */
 
-/* Figma's icon binding per Type. The card, message, action and X are the same for every Type. */
+/* The icon colour per type. The card, message, action and X are the same for every type. */
 const ICON_BOUND = {
   info: 'accent-info-tonal-content-default',
   success: 'accent-success-tonal-content-default',
@@ -154,8 +153,10 @@ const grid = (theme: 'light' | 'dark'): Story => ({
       stroke: tokenColour('stroke-subtle'),
       shadow: utilityShadow('shadow-elevation-3 inset-ring inset-ring-stroke-subtle'),
       message: tokenColour('text-primary'),
-      action: tokenColour('text-link-default'),
-      actionHover: tokenColour('text-link-hover'),
+      actionFill: tokenColour('neutral-tonal-surface-default'),
+      actionFillHover: tokenColour('neutral-tonal-surface-hover'),
+      action: tokenColour('neutral-tonal-content-default'),
+      actionHover: tokenColour('neutral-tonal-content-hover'),
       glyph: tokenColour('text-secondary'),
       glyphHover: tokenColour('text-primary'),
       hover: tokenColour('action-secondary-surface-hover'),
@@ -171,17 +172,22 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           // 1px inside stroke.subtle (an inset ring), with Elevation 3 and nothing else.
           expect(style.boxShadow).toContain(`${want.stroke} 0px 0px 0px 1px inset`);
           expect(style.boxShadow).toBe(want.shadow);
-          expect(style.borderRadius).toBe('8px');
+          // It follows the theme: no `dark` scope of its own.
+          expect(el).not.toHaveClass('dark');
+          expect(style.borderRadius).toBe('12px');
           expect(style.padding).toBe('12px 16px');
           const [glyph] = el.querySelectorAll('svg');
           expect(getComputedStyle(glyph).color).toBe(icon[el.dataset.type!]);
           expect(glyph.getBoundingClientRect().width).toBe(20);
           expect(getComputedStyle(el.querySelector('p')!).color).toBe(want.message);
-          // Action: text.link.default; Action State=Hover: text.link.hover.
-          const action = el.querySelector('[data-toast-action]');
+          // Action: a 32px pill in neutral.tonal; Hover takes its hover fill and label.
+          const action = el.querySelector<HTMLElement>('[data-toast-action]');
           expect(action !== null).toBe(el.dataset.column === 'on' || el.dataset.column === 'action-hover');
           if (action) {
-            expect(getComputedStyle(action).color).toBe(el.dataset.pseudo === 'action-hover' ? want.actionHover : want.action);
+            const actionHovered = el.dataset.pseudo === 'action-hover';
+            expect(getComputedStyle(action).color).toBe(actionHovered ? want.actionHover : want.action);
+            expect(getComputedStyle(action).backgroundColor).toBe(actionHovered ? want.actionFillHover : want.actionFill);
+            expect(action.getBoundingClientRect().height).toBe(32);
           }
           const dismiss = el.querySelector<HTMLElement>('[data-toast-dismiss]')!;
           const hovered = el.dataset.pseudo === 'hover';

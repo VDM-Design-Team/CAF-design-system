@@ -2,13 +2,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ReactNode } from 'react';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
 import { cn } from '../../lib/cn';
+import { MenuSeparator } from '../menu-separator';
 import { popoverSurface } from '../popover';
 import { MenuItem } from './MenuItem';
 
 /* A menuitem lives in a menu: the stories put items on Menu / Dropdown's surface, in a role="menu". */
 function Menu({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div role="menu" aria-label={label} className={cn(popoverSurface, 'flex w-64 flex-col gap-0.5')}>
+    <div role="menu" aria-label={label} className={cn(popoverSurface, 'flex w-64 flex-col')}>
       {children}
     </div>
   );
@@ -21,11 +22,12 @@ const meta = {
     docs: {
       description: {
         component:
-          'Built from the CAF Figma library, page **Menus** (`Menu / Item`): one action in a menu. Figma’s Type is ' +
-          'Default, Hover (`:hover`), Destructive (`destructive`) or Destructive Hover; the Label is `children`. The ' +
-          'item the keyboard is on takes the Hover look, plus the focus ring. It is a ' +
-          '`<button role="menuitem">` outside the tab order: use it inside MenuDropdown or RowActionsMenu, which move ' +
-          'focus between items and close when one is chosen. Figma has no Disabled item.',
+          'One action in a menu, from the new CAF design (Components board, **Menus and dialogs**): 36 high, radius 8, ' +
+          'the brand tint on hover. `icon` puts a CAF icon before the label; `destructive` (red, last, after a ' +
+          'MenuSeparator) is for an action that deletes or stops something; `disabled` is for one that can’t be taken ' +
+          'now: it stays reachable with the arrow keys, and a click does nothing. The item the keyboard is on takes the ' +
+          'hover look, plus the focus ring. It is a `<button role="menuitem">` outside the tab order: use it inside ' +
+          'MenuDropdown or RowActionsMenu, which move focus between items and close when one is chosen.',
       },
     },
   },
@@ -48,11 +50,24 @@ export const Playground: Story = {
   },
 };
 
-/* ── Every Type × state, in Light and Dark ─────────────────────────────────
-   Figma's Default, Hover, Destructive and Destructive Hover, plus the item the
-   keyboard is on (`:focus-visible`, Hover's look and the ring), on the menu's
-   surface. Hover and focus are forced with storybook-addon-pseudo-states and
-   checked against Figma's bindings. */
+/** Disabled: announced as unavailable, still focusable, and a click doesn't run the action. */
+export const Disabled: Story = {
+  args: { disabled: true, icon: 'retry', children: 'Retry' },
+  play: async ({ args, canvas }) => {
+    const item = canvas.getByRole('menuitem', { name: 'Retry' });
+    await expect(item).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(item);
+    await expect(args.onClick).not.toHaveBeenCalled();
+    item.focus();
+    await expect(item).toHaveFocus();
+  },
+};
+
+/* ── Every look × state, in Light and Dark ─────────────────────────────────
+   Default, with an icon, Destructive and Disabled, at rest, on hover and with
+   keyboard focus, on the menu's surface, with a separator before the
+   destructive item. Hover and focus are forced with storybook-addon-pseudo-states
+   and checked against the tokens. */
 
 const STATES = [
   { state: 'default', label: 'At rest' },
@@ -92,7 +107,14 @@ const types = (theme: 'light' | 'dark'): Story => ({
             <MenuItem data-pseudo={state} data-type="default" className="transition-none">
               Approve
             </MenuItem>
-            <MenuItem destructive data-pseudo={state} data-type="destructive" className="transition-none">
+            <MenuItem icon="edit" data-pseudo={state} data-type="default" className="transition-none">
+              Edit
+            </MenuItem>
+            <MenuItem icon="retry" disabled data-pseudo={state} data-type="disabled" className="transition-none">
+              Retry
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem icon="delete" destructive data-pseudo={state} data-type="destructive" className="transition-none">
               Delete
             </MenuItem>
           </Menu>
@@ -117,29 +139,42 @@ const types = (theme: 'light' | 'dark'): Story => ({
   afterEach: async ({ canvasElement }) => {
     const want = {
       panel: tokenColour('surface-elevated'),
-      hover: tokenColour('neutral-tonal-surface-default'),
+      hover: tokenColour('action-secondary-surface-hover'),
+      destructiveHover: tokenColour('accent-critical-tonal-surface-default'),
       default: tokenColour('text-primary'),
+      icon: tokenColour('text-tertiary'),
       destructive: tokenColour('accent-critical-tonal-content-default'),
-      destructiveHover: tokenColour('accent-critical-tonal-content-hover'),
+      disabled: tokenColour('text-disabled'),
+      separator: tokenColour('stroke-subtle'),
       ring: tokenColour('stroke-focused'),
       type: utilityType('text-body-sm-regular'),
     };
     await waitFor(
       () => {
         for (const menu of canvasElement.querySelectorAll<HTMLElement>('[role="menu"]')) {
-          expect(getComputedStyle(menu).backgroundColor).toBe(want.panel);
+          const panel = getComputedStyle(menu);
+          expect(panel.backgroundColor).toBe(want.panel);
+          expect(panel.borderRadius).toBe('12px');
+          // No gap between items (the separator brings its own 6px).
+          expect(panel.rowGap).toBe('normal');
+          const sep = getComputedStyle(menu.querySelector<HTMLElement>('[role="separator"]')!);
+          expect([sep.borderTopWidth, sep.borderTopColor]).toEqual(['1px', want.separator]);
+          expect([sep.marginTop, sep.marginLeft]).toEqual(['6px', '4px']);
         }
         const items = canvasElement.querySelectorAll<HTMLElement>('[role="menuitem"]');
-        expect(items).toHaveLength(6);
+        expect(items).toHaveLength(12);
         for (const item of items) {
           const style = getComputedStyle(item);
-          const lifted = item.dataset.pseudo !== 'default';
-          // Type=Hover, Destructive Hover and the keyboard's item: neutral.tonal.surface.default. At rest: no fill.
-          expect(style.backgroundColor).toBe(lifted ? want.hover : 'rgba(0, 0, 0, 0)');
-          // Type=Default (and Hover): text.primary. Destructive: accent.critical.tonal.content.default,
-          // and .hover on the lifted fill.
-          const label = item.dataset.type === 'default' ? want.default : lifted ? want.destructiveHover : want.destructive;
+          const type = item.dataset.type;
+          const lifted = item.dataset.pseudo !== 'default' && type !== 'disabled';
+          // Hover and the keyboard's item: the brand tint (red tint on Destructive). Disabled never lifts.
+          const fill = type === 'destructive' ? want.destructiveHover : want.hover;
+          expect(style.backgroundColor).toBe(lifted ? fill : 'rgba(0, 0, 0, 0)');
+          const label = type === 'default' ? want.default : type === 'destructive' ? want.destructive : want.disabled;
           expect(style.color).toBe(label);
+          // The icon: text.tertiary on a default item; the label's colour on Destructive and Disabled.
+          const icon = item.querySelector('svg');
+          if (icon) expect(getComputedStyle(icon).color).toBe(type === 'default' ? want.icon : label);
           // The focus ring only on the keyboard's item: 2px stroke.focused, 2px out.
           if (item.dataset.pseudo === 'focus-visible') {
             expect([style.outlineStyle, style.outlineWidth, style.outlineColor, style.outlineOffset]).toEqual([
@@ -151,10 +186,12 @@ const types = (theme: 'light' | 'dark'): Story => ({
           } else {
             expect(style.outlineStyle).toBe('none');
           }
-          // Body/sm-regular; 8 / 12 padding; radius 6.
+          // Body/sm-regular; 8 / 12 padding; radius 8; at least 36 high; 8 between icon and label.
           expect({ fontSize: style.fontSize, lineHeight: style.lineHeight, fontWeight: style.fontWeight }).toEqual(want.type);
           expect(style.padding).toBe('8px 12px');
-          expect(style.borderRadius).toBe('6px');
+          expect(style.borderRadius).toBe('8px');
+          expect(item.getBoundingClientRect().height).toBeGreaterThanOrEqual(36);
+          expect(style.columnGap).toBe('8px');
         }
       },
       { timeout: 3000 },

@@ -14,7 +14,7 @@ import { cn } from '../../lib/cn';
  * - Fill    → `surface.elevated` ("Cards, Widgets, Popovers"; since 3 Nov
  *   2026, decision menu-surface: it was `surface.neutral.faint`, the canvas)
  * - Stroke  → 1px inside `stroke.subtle` (an inset ring)
- * - Radius  → `radius.8`
+ * - Radius  → `radius.12` (new CAF design, Dec 2026: menus, popovers and select menus; was 8)
  * - Effect  → `shadow-elevation-3` (Figma: the Elevation Light/3 style, GDL's
  *   Elevation 3). Tailwind compiles the utility to GDL's Light Elevation 3 in
  *   both themes (docs/figma-sync.md, "Popover").
@@ -52,7 +52,7 @@ import { cn } from '../../lib/cn';
 
 /** Menu / Dropdown's surface, for anything that floats: fill, 1px inside stroke, radius, elevation, padding. */
 export const popoverSurface =
-  'rounded-8 bg-surface-elevated p-1.5 text-text-primary shadow-elevation-3 inset-ring inset-ring-stroke-subtle';
+  'rounded-12 bg-surface-elevated p-1.5 text-text-primary shadow-elevation-3 inset-ring inset-ring-stroke-subtle';
 
 const panel = cva(
   [

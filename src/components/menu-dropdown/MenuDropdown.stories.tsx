@@ -4,9 +4,10 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Button } from '../button';
 import { Icon } from '../icon';
 import { MenuItem } from '../menu-item';
+import { MenuSeparator } from '../menu-separator';
 import { MenuDropdown, type MenuDropdownProps } from './MenuDropdown';
 
-/* Figma's example: Approve, Reject, View invoices, Request adjustment, and Delete last, in red. */
+/* Approve, Reject, View invoices, Request adjustment, then a separator and Delete last, in red. */
 const ITEMS = ['Approve', 'Reject', 'View invoices', 'Request adjustment'] as const;
 
 function Example(props: Partial<MenuDropdownProps>) {
@@ -22,7 +23,8 @@ function Example(props: Partial<MenuDropdownProps>) {
             {label}
           </MenuItem>
         ))}
-        <MenuItem destructive onClick={() => setChosen('Delete')}>
+        <MenuSeparator />
+        <MenuItem destructive icon="delete" onClick={() => setChosen('Delete')}>
           Delete
         </MenuItem>
       </MenuDropdown>
@@ -37,8 +39,8 @@ const meta = {
     docs: {
       description: {
         component:
-          'Built from the CAF Figma library, page **Menus** (`Menu / Dropdown`): the action menu a trigger opens, for ' +
-          'row •••, Export and the bulk Change Status. `trigger` is the control (a `Button` or `IconButton`); the ' +
+          'The action menu a trigger opens, for row •••, Export and the bulk Change Status: radius 12, no gap between ' +
+          'items, groups split by MenuSeparator, the destructive item last. It opens upward when there’s no room below. `trigger` is the control (a `Button` or `IconButton`); the ' +
           'MenuItems are `children`. It is a Popover with `role="menu"`, named by its trigger, with the menu button ' +
           'keyboard pattern: Enter, Space or ↓ opens on the first item and ↑ on the last; ↓ / ↑ move and wrap; Home / ' +
           'End; Enter or Space chooses; Escape and Tab close. Choosing an item, a click outside or Escape closes it, and ' +
@@ -183,13 +185,14 @@ const open = (theme: 'light' | 'dark'): Story => ({
     for (const item of items.slice(0, 4)) await expect(getComputedStyle(item).color).toBe(want.label);
     await expect(getComputedStyle(items[4]).color).toBe(want.destructive);
 
-    // Auto layout: 6 padding, 2 between items, items fill the width (at least 256).
+    // 6 padding, radius 12, no gap between items, items fill the width (at least 256).
     const box = menu.getBoundingClientRect();
     await expect(box.width).toBeGreaterThanOrEqual(256);
     const first = items[0].getBoundingClientRect();
     await expect(first.left - box.left).toBeCloseTo(6, 1);
     await expect(first.width).toBeCloseTo(box.width - 12, 1);
-    await expect(items[1].getBoundingClientRect().top - first.bottom).toBeCloseTo(2, 1);
+    await expect(items[1].getBoundingClientRect().top - first.bottom).toBeCloseTo(0, 1);
+    await expect(getComputedStyle(menu).borderRadius).toBe('12px');
     // Below the trigger, 4px away, flush with its left edge.
     const t = trigger.getBoundingClientRect();
     await expect(box.top - t.bottom).toBeCloseTo(4, 1);
