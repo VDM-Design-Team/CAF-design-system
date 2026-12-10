@@ -189,8 +189,11 @@ export const Formats: Story = {
       await expect(shown(field)).toBe(text);
       await expect(spoken(field)).toBe(full);
     }
-    // The widths are Open Sans's: measure once it has loaded. Without it (a fallback face) the fit isn't checked.
-    const face = await document.fonts.load('400 14px "Open Sans"', RANGES.map((r) => r.full).join(' '));
+    // The widths are Open Sans's: measure once it has loaded. Without it (a fallback face, or the font couldn't be
+    // fetched: load() then rejects) the fit isn't checked.
+    const face = await document.fonts
+      .load('400 14px "Open Sans"', RANGES.map((r) => r.full).join(' '))
+      .catch(() => []);
     await document.fonts.ready;
     if (face.length === 0) return;
     for (const [i, { fit }] of RANGES.entries()) {
