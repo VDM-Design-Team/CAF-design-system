@@ -265,7 +265,7 @@ export const StatsFiltersAndPages: Story = {
     await expect(within(first).getByText('admin1@geekee.com')).toBeVisible();
     await expect(within(first).getByText('Completed')).toBeVisible();
 
-    await userEvent.click(canvas.getByRole('button', { name: 'Page 2' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Next page' }));
     await expect(rowIds(table)).toEqual(['6842', '6841', '6840', '6839']);
     await expect(stat(canvasElement, 'Total Exports')).toBe('6003');
 
@@ -273,7 +273,8 @@ export const StatsFiltersAndPages: Story = {
     await chooseFilter(canvasElement, 'Type', 'Excel');
     await expect(canvas.getByRole('combobox', { name: 'Type' })).toHaveFocus();
     await expect(rowIds(table)).toEqual(['6845', '6843', '6841', '6839']);
-    await expect(canvas.getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
+    // One page: the pager shows no controls.
+    await expect(within(canvas.getByRole('navigation', { name: 'Pagination' })).queryByRole('button', { hidden: true })).toBeNull();
     await chooseFilter(canvasElement, 'Status', 'Failed');
     // No failed Excel export: the compact Empty State, inside the table; the filters stay.
     await expect(rowIds(table)).toEqual([]);
@@ -288,7 +289,8 @@ export const StatsFiltersAndPages: Story = {
     await chooseFilter(canvasElement, 'Status', 'All Status');
     await userEvent.type(search, '09-24');
     await expect(rowIds(table)).toEqual(['6846', '6845']);
-    await expect(canvas.getByRole('button', { name: 'Next page' })).toBeDisabled();
+    // One page: no pager controls.
+    await expect(canvas.queryByRole('button', { name: 'Next page' })).toBeNull();
   },
 };
 
@@ -366,7 +368,7 @@ export const RetryAndDelete: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const table = exportsTable(canvasElement);
-    await userEvent.click(canvas.getByRole('button', { name: 'Page 2' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Next page' }));
     const failed = canvas.getByRole('button', { name: `Actions for ${nameOf('6840')}` });
 
     // A failed export: Retry, View Details, Delete (no Download).

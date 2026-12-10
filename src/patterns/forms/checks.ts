@@ -26,7 +26,7 @@ function tokenColour(token: string) {
 
 /**
  * The page's PageHeader (its `heading`) and, 24 under it, a PanelCard
- * (surface.base, a stroke.subtle edge, radius 12, 32 padding) with only the
+ * (surface.base, a stroke.subtle edge, radius 16, 24 padding) with only the
  * form in it. The two share one column, at most 576 wide. Returns the card
  * and the column.
  */
@@ -43,9 +43,11 @@ export async function expectFormInCard(form: HTMLFormElement, heading: HTMLEleme
     expect(style.backgroundColor).toBe(fill);
     expect(style.boxShadow).toContain(stroke);
     expect(style.boxShadow).toContain('inset');
-    expect(parseFloat(style.borderTopLeftRadius)).toBe(12);
-    expect(parseFloat(style.paddingTop)).toBe(32);
-    expect(parseFloat(style.paddingLeft)).toBe(32);
+    // PanelCard: radius 16, padding 24 (16 below the sm breakpoint).
+    const padding = window.matchMedia('(min-width: 40rem)').matches ? 24 : 16;
+    expect(parseFloat(style.borderTopLeftRadius)).toBe(16);
+    expect(parseFloat(style.paddingTop)).toBe(padding);
+    expect(parseFloat(style.paddingLeft)).toBe(padding);
   });
 
   let header = heading;
@@ -58,8 +60,9 @@ export async function expectFormInCard(form: HTMLFormElement, heading: HTMLEleme
   await expect(cardBox.width).toBeCloseTo(columnBox.width, 0);
   await expect(headerBox.width).toBeCloseTo(columnBox.width, 0);
   // The form fills the card inside its padding.
-  await expect(form.getBoundingClientRect().left - cardBox.left).toBeCloseTo(32, 0);
-  await expect(cardBox.right - form.getBoundingClientRect().right).toBeCloseTo(32, 0);
+  const inset = window.matchMedia('(min-width: 40rem)').matches ? 24 : 16;
+  await expect(form.getBoundingClientRect().left - cardBox.left).toBeCloseTo(inset, 0);
+  await expect(cardBox.right - form.getBoundingClientRect().right).toBeCloseTo(inset, 0);
   return { card, column };
 }
 

@@ -11,9 +11,9 @@ const meta = {
     docs: {
       description: {
         component:
-          'Built from the CAF Figma library, page **Layout** (`Card / Panel`): the surface around a form page’s form ' +
-          'and the Settings page’s content. `surface/base`, a 1px `stroke/subtle` border inside, radius 12, 32px ' +
-          'padding; its content (`children`) stacks 20px apart. It takes its container’s width.',
+          'The surface around a form page’s sections and the Settings page’s content, from the new CAF design: ' +
+          '`surface.base`, a 1px `stroke.subtle` border inside, radius 16, 24px padding (16 on a phone); its ' +
+          'content (`children`) stacks 20px apart. It takes its container’s width.',
       },
     },
   },
@@ -67,8 +67,9 @@ const look = (theme: 'light' | 'dark'): Story => ({
       const style = getComputedStyle(card);
       expect(style.backgroundColor).toBe(want.fill);
       expect(style.boxShadow).toContain(insetStroke(want.stroke, 1));
-      expect(style.borderRadius).toBe('12px');
-      expect(style.padding).toBe('32px');
+      expect(style.borderRadius).toBe('16px');
+      // 24, or 16 below the sm breakpoint (640).
+      expect(style.padding).toBe(window.matchMedia('(min-width: 40rem)').matches ? '24px' : '16px');
       expect(style.rowGap).toBe('20px');
       const [first, second] = card.querySelectorAll('p');
       expect(second.getBoundingClientRect().top - first.getBoundingClientRect().bottom).toBe(20);
