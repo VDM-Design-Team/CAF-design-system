@@ -286,7 +286,7 @@ const inRow = (theme: 'light' | 'dark'): Story => ({
       hover: tokenColour('surface-table-row-hover'),
       selected: utilityBackground('bg-action-primary-surface-default/16'),
       text: tokenColour('text-primary'),
-      fill: tokenColour('neutral-tonal-surface-default'),
+      glyph: tokenColour('text-subtle'),
     };
     await waitFor(
       () => {
@@ -297,11 +297,11 @@ const inRow = (theme: 'light' | 'dark'): Story => ({
           expect(bg).toBe(state === 'Hover' ? want.hover : state === 'Selected' ? want.selected : 'rgba(0, 0, 0, 0)');
           // Account Details' lines stay text/primary on every row.
           for (const p of row.querySelectorAll('p')) expect(getComputedStyle(p).color).toBe(want.text);
-          // Expand Button: its fill and glyph, the caret for the state, and the breakdown it controls.
+          // Expand Button: no fill, a text.subtle chevron that points down when open, and the breakdown it controls.
           const button = within(row).getByRole('button', { name: /^Show details/ });
-          expect(getComputedStyle(button).backgroundColor).toBe(want.fill);
-          expect(getComputedStyle(button.querySelector('svg')!).color).toBe(want.text);
-          expect((button.closest('svg') ?? button.querySelector('svg'))!.getAttribute('data-icon')).toBe(expanded ? 'chevron-up' : 'chevron-down');
+          expect(getComputedStyle(button).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+          expect(getComputedStyle(button.querySelector('svg')!).color).toBe(want.glyph);
+          expect(getComputedStyle(button.querySelector('svg')!).rotate).toBe(expanded ? '90deg' : 'none');
           expect(button).toHaveAttribute('aria-expanded', String(expanded));
           const breakdown = canvasElement.querySelector<HTMLElement>(`#${CSS.escape(button.getAttribute('aria-controls')!)}`)!;
           expect(breakdown.hidden).toBe(!expanded);

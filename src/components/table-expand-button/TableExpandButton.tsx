@@ -7,26 +7,25 @@ import { Icon } from '../icon';
  * `Table / Expand Button`, the caret button that opens a cost row to show
  * its breakdown.
  *
- * Figma → code (Expanded × State):
- * - Expanded → `expanded`: CaretDown when false, CaretUp when true
- *   (`Style=Regular, Size=20px`, drawn at 20px), and `aria-expanded`. Point
- *   `aria-controls` at the content it shows.
- * - State → the button's own state: Default; Hover (`:hover`, the fill moves
- *   to `neutral.tonal.surface.hover`); Focus (`:focus-visible`, a 2px
- *   `stroke.focused` ring 2px outside the button, as Figma's Focus Ring).
+ * Restyled for the new CAF design (Dec 2026; Components board, "Tables",
+ * `.xbtn`):
+ * - 32×32, radius 8, no fill; the chevron (CAF `chevron-right`, 20px; design
+ *   18) in `text.subtle`. It sits 6px into the row above and below, so the
+ *   row keeps its height.
+ * - `expanded` → the chevron turns a quarter to point down (150ms, none
+ *   under reduced motion), and `aria-expanded`. Point `aria-controls` at the
+ *   content it shows.
+ * - Hover → the brand tint, `action.secondary.surface.hover`, and a
+ *   `text.primary` chevron. Focus (`:focus-visible`) → the 2px
+ *   `stroke.focused` ring, 2px outside.
  *
  * It has no visible text, so `label` is required: it is the button's
  * accessible name ("Show details for cost 123456"). It stays the same when
- * the row opens; `aria-expanded` says the state. Every colour is the
- * semantic variable the Figma layer is bound to. Where code departs from
- * Figma, the reason is in docs/figma-sync.md ("TableExpandButton").
+ * the row opens; `aria-expanded` says the state.
  */
 const expandButton = [
-  /* 28×28, radius 4 (Figma's remote `radius-2` is 4px; GDL radius.4); space/4 padding around the 20px glyph. */
-  'inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-4 p-1 transition-colors',
-  /* neutral.tonal.surface.default fill, .hover on Hover; text.primary glyph. */
-  'bg-neutral-tonal-surface-default text-text-primary enabled:hover:bg-neutral-tonal-surface-hover',
-  /* Focus: Figma's Focus Ring is a 2px stroke.focused ring 2px outside the button, radius 8 at its outer edge. */
+  'inline-flex size-8 shrink-0 -my-1.5 cursor-pointer items-center justify-center rounded-8 transition-colors',
+  'text-text-subtle enabled:hover:bg-action-secondary-surface-hover enabled:hover:text-text-primary',
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focused',
   'disabled:cursor-not-allowed',
 ];
@@ -34,7 +33,7 @@ const expandButton = [
 export interface TableExpandButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   /** The button's accessible name, e.g. "Show details for cost 123456". Required: the button has no visible text. */
   label: string;
-  /** Figma's Expanded: CaretUp and `aria-expanded="true"`. Default false. */
+  /** The row is open: the chevron points down and `aria-expanded` is true. Default false. */
   expanded?: boolean;
 }
 
@@ -48,7 +47,11 @@ export const TableExpandButton = React.forwardRef<HTMLButtonElement, TableExpand
       className={cn(expandButton, className)}
       {...props}
     >
-      <Icon name={expanded ? 'caret-up' : 'caret-down'} size={20} />
+      <Icon
+        name="chevron-right"
+        size={20}
+        className={cn('motion-safe:transition-transform', expanded && 'rotate-90')}
+      />
     </button>
   ),
 );
