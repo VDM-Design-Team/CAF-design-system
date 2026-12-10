@@ -462,7 +462,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
             const box = chip.getBoundingClientRect();
             expect(box.top - above).toBe(12);
             expect(box.width).toBe(root.getBoundingClientRect().width);
-            expect(box.height).toBe(44);
+            expect(box.height).toBe(54);
             expect(chip.querySelector('button') !== null).toBe(removable);
             above = box.bottom;
           }
