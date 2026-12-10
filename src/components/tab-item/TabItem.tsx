@@ -55,8 +55,8 @@ export const tabItemVariants = cva(
     variants: {
       appearance: {
         /* Segmented (the new CAF design's `.seg button`): a pill, 32 high, 12px sides,
-           Label/md-semibold. The design's 14px sides and 13px label snap to GDL's scale. */
-        segmented: 'h-8 rounded-full px-3 text-label-md-semibold transition-colors',
+           Label/sm-semibold. The design's 14px sides and 13px label snap to GDL's scale. */
+        segmented: 'h-8 rounded-full px-3 text-label-sm-semibold transition-colors',
         /* Underline (the new CAF design's `.tab`): 44 high, 12px sides (the design's 14 snaps),
            Label/sm-semibold, the count 6px after the label. The underline is a 2px bar, radius 2,
            8px in from each side, on the tab's bottom edge. The ring sits inside the tab, so a
