@@ -79,13 +79,18 @@ async function expectFits(canvasElement: HTMLElement, mode: Mode) {
   // is a fixed 112 around an 80-wide button; 112 isn't on GDL's scale, so the column hugs the button instead,
   // and the button's width follows how the browser renders Open Sans; Small's Label/md-semibold makes it
   // about 88 now, so the column stays within 120), Message the rest.
+  // So measure once Open Sans has loaded (Storybook fetches it with display=swap, and a fresh page can still
+  // show the fallback face), as FilterDateRange's story does. Without it (a fallback face, or the font couldn't
+  // be fetched: load() then rejects) the cap isn't checked.
+  const face = await document.fonts.load('600 16px "Open Sans"', 'Remove').catch(() => []);
+  await document.fonts.ready;
   await expect(region.scrollWidth).toBe(1024);
   const [email, date, subject, message, actions] = [...region.querySelectorAll('th')].map((th) => th.getBoundingClientRect().width);
   await expect([email, subject]).toEqual([320, 128]);
   await expect(date).toBeGreaterThanOrEqual(128);
   const button = region.querySelector<HTMLElement>('tbody [data-action="remove"]')!;
   await expect(actions).toBeCloseTo(button.getBoundingClientRect().width + 32, 1);
-  await expect(actions).toBeLessThanOrEqual(120);
+  if (face.length > 0) await expect(actions).toBeLessThanOrEqual(120);
   await expect(message).toBeGreaterThanOrEqual(240);
 }
 
