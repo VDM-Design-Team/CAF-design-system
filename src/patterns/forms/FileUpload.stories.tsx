@@ -132,7 +132,10 @@ export const AttachAndRemove: Story = {
     const input = canvas.getByLabelText<HTMLInputElement>(/^Attach invoice/);
     // Step 1: the zone says what it takes.
     await expect(input).toHaveAccessibleDescription(invoiceRules.hint);
-    await expect(canvas.getByText('Click or drag files to upload')).toBeVisible();
+    // The default title; its "browse" is a span inside, so match the whole line.
+    await expect(
+      canvas.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Drop files here, or browse'),
+    ).toBeVisible();
 
     // Step 2: each file a chip with its size.
     chooseFiles(input, [invoicePdf(), receiptPng()]);

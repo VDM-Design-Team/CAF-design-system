@@ -97,10 +97,10 @@ export const Controlled: Story = {
   play: async ({ canvas }) => {
     const textarea = canvas.getByRole('textbox', { name: 'Reason (optional)' });
     await expect(textarea).not.toBeRequired();
-    await expect(textarea).toHaveAccessibleDescription('120 characters left.');
+    await expect(textarea).toHaveAccessibleDescription('120 characters left. Up to 120 characters');
     await userEvent.type(textarea, 'Missing invoice.');
     await expect(textarea).toHaveValue('Missing invoice.');
-    await expect(textarea).toHaveAccessibleDescription('104 characters left.');
+    await expect(textarea).toHaveAccessibleDescription('104 characters left. Up to 120 characters');
     await expect(textarea).toHaveAttribute('maxlength', '120');
   },
 };
@@ -126,6 +126,65 @@ export const ErrorState: Story = {
 };
 
 /** Disabled: it can’t be focused or typed into, and a disabled textarea isn’t submitted. */
+/** `maxLength` shows a counter at the end of the label row, which follows what you type. */
+export const WithCounter: Story = {
+  args: { label: 'Describe the problem', maxLength: 500, placeholder: 'Include dates, amounts and references.' },
+  // In a form, so the play can reset it.
+  render: (args) => (
+    <form>
+      <TextareaField {...args} />
+    </form>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const textarea = canvas.getByRole('textbox', { name: 'Describe the problem' });
+    const counter = canvas.getByText('0/500');
+    // The visible count is quiet; the textarea is described by the limit in words.
+    await expect(counter).toHaveAttribute('aria-hidden', 'true');
+    await expect(textarea).toHaveAccessibleDescription('Up to 500 characters');
+    await expect(getComputedStyle(counter).color).toBe(tokenColour('text-secondary'));
+    await expect(getComputedStyle(counter).fontVariantNumeric).toBe('tabular-nums');
+    // At the end of the label row, level with the textarea's end.
+    await expect(counter.getBoundingClientRect().right).toBe(textarea.getBoundingClientRect().right);
+    await userEvent.type(textarea, 'Paid twice');
+    await expect(canvas.getByText('10/500')).toBeInTheDocument();
+    // Far from the limit, nothing is announced.
+    const status = canvasElement.querySelector('[data-part="limit-status"]')!;
+    await expect(status).toHaveAttribute('aria-live', 'polite');
+    await expect(status).toHaveTextContent(/^$/);
+    // A form reset changes the text without an input event; the count follows it.
+    (textarea as HTMLTextAreaElement).form!.reset();
+    await waitFor(() => expect(canvas.getByText('0/500')).toBeInTheDocument());
+  },
+};
+
+/** Near the limit (the last fifth, at most 20 characters) what's left is announced in words, then "Limit reached". */
+export const NearTheLimit: Story = {
+  args: { label: 'Reference', maxLength: 30, defaultValue: 'INV-2026-0042' },
+  play: async ({ canvas, canvasElement }) => {
+    const textarea = canvas.getByRole('textbox', { name: 'Reference' });
+    const status = canvasElement.querySelector('[data-part="limit-status"]')!;
+    await expect(status).toHaveTextContent(/^$/);
+    await userEvent.type(textarea, '-SEPT-ABCDE');
+    await expect(canvas.getByText('24/30')).toBeInTheDocument();
+    await expect(status).toHaveTextContent('6 characters left');
+    await userEvent.type(textarea, '-OCT-ABCDEF');
+    await expect(canvas.getByText('30/30')).toBeInTheDocument();
+    await expect(status).toHaveTextContent('Limit reached');
+  },
+};
+
+/** An error also puts an alert icon in the top end corner. */
+export const ErrorIcon: Story = {
+  args: { label: 'Reason', defaultValue: 'x', error: 'Say a bit more, at least 10 characters.' },
+  play: async ({ canvas }) => {
+    const textarea = canvas.getByRole('textbox', { name: 'Reason' });
+    const icon = textarea.parentElement!.querySelector<HTMLElement>('[data-field-status="invalid"]')!;
+    const [box, glyph] = [textarea.getBoundingClientRect(), icon.getBoundingClientRect()];
+    await expect([box.right - glyph.right, glyph.top - box.top]).toEqual([12, 12]);
+    await expect(getComputedStyle(icon).color).toBe(tokenColour('accent-critical-tonal-content-default'));
+  },
+};
+
 export const Disabled: Story = {
   args: {
     disabled: true,
@@ -229,7 +288,7 @@ const STATES = [
     state: 'Error',
     props: { required: true, error: 'Add a reason for the rejection.' },
     value: 'text-subtle',
-    stroke: ['accent-critical-outline-border-default', 1],
+    stroke: ['accent-critical-outline-border-default', 2],
   },
   {
     state: 'Disabled',
@@ -297,7 +356,8 @@ const grid = (theme: 'light' | 'dark'): Story => ({
       () => {
         for (const { state, filled, required, message, error, value, stroke } of want) {
           const textarea = canvasElement.querySelector<HTMLTextAreaElement>(`textarea[data-state="${state}"]`)!;
-          const field = textarea.parentElement!;
+          // The textarea sits in a wrapper that holds the status icon; the field is its parent.
+          const field = textarea.parentElement!.parentElement!;
           const labelNode = field.querySelector('label')!;
           // The label: Body/sm-regular, text.secondary; the marker when Required.
           expect(getComputedStyle(labelNode).color).toBe(label);

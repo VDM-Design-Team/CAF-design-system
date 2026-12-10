@@ -6,7 +6,7 @@ import { TableAccountDetails } from '../../components/table-account-details';
 import { TableCell } from '../../components/table-cell';
 import { TableDetailLabel } from '../../components/table-detail-label';
 import { TableExpandButton } from '../../components/table-expand-button';
-import { TableHeaderCell, type TableSort } from '../../components/table-header-cell';
+import { TableHeaderCell, nextSort, type TableSort } from '../../components/table-header-cell';
 import { TableHeaderRow } from '../../components/table-header-row';
 import { TableList } from '../../components/table-list';
 import { TableRow } from '../../components/table-row';
@@ -88,9 +88,13 @@ export function sortCosts(rows: readonly Cost[], sort: CostSort | null | undefin
   });
 }
 
-/** A click on a column's header: a new column sorts ascending, the sorted one flips. */
-export function nextCostSort(sort: CostSort | null | undefined, column: CostSortColumn): CostSort {
-  return { column, direction: sort?.column === column && sort.direction === 'ascending' ? 'descending' : 'ascending' };
+/**
+ * A click on a column's header: a new column sorts ascending; the sorted one goes ascending → descending → no sort
+ * (the rows' own order), as TableHeaderCell's `nextSort`.
+ */
+export function nextCostSort(sort: CostSort | null | undefined, column: CostSortColumn): CostSort | null {
+  const direction = nextSort(sort?.column === column ? sort.direction : 'none');
+  return direction === 'none' ? null : { column, direction };
 }
 
 /** The Status column: the status's Status Pill (Pending, Approved, Paid, Rejected). */
@@ -150,7 +154,7 @@ export interface CostsTableProps extends Omit<React.TableHTMLAttributes<HTMLTabl
   /** The current sort; the header shows it. */
   sort?: CostSort | null;
   /** Makes the headers sortable; called with the next sort (`nextCostSort`). */
-  onSortChange?: (sort: CostSort) => void;
+  onSortChange?: (sort: CostSort | null) => void;
   /** The row's MenuItems, for its ••• menu. Leave it out for no actions column. */
   rowActions?: (cost: Cost) => React.ReactNode;
   /** Shown across the table when there are no rows (an EmptyState). */

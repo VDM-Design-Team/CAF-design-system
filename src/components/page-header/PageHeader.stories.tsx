@@ -108,7 +108,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
   // The theme is set on <html>, so a Dark grid would flip the whole docs page.
   tags: theme === 'dark' ? ['!autodocs'] : [],
   play: async ({ canvasElement }) => {
-    const want = { title: tokenColour('text-primary'), description: tokenColour('text-secondary'), rule: tokenColour('stroke-subtle') };
+    const want = { title: tokenColour('text-primary'), description: tokenColour('text-subtle'), rule: tokenColour('stroke-subtle') };
     const page = (name: string) => canvasElement.querySelector<HTMLElement>(`[data-page="${name}"]`)!;
     const costs = page('costs');
     const announcements = page('announcements');
@@ -119,7 +119,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
       const title = getComputedStyle(within(announcements).getByRole('heading'));
       expect(title.color).toBe(want.title);
       expect(title.fontWeight).toBe('700');
-      // Description: text.secondary, 4px under the title.
+      // Description: text.subtle, 4px under the title.
       const description = within(announcements).getByText('Manage application announcements and updates');
       expect(getComputedStyle(description).color).toBe(want.description);
       const heading = within(announcements).getByRole('heading').getBoundingClientRect();
@@ -132,9 +132,10 @@ const grid = (theme: 'light' | 'dark'): Story => ({
       const ruleBox = rule.getBoundingClientRect();
       expect(ruleBox.left - within(costs).getByRole('heading').getBoundingClientRect().right).toBe(20);
       expect(tabs.left - ruleBox.right).toBe(20);
-      // Actions: at the right edge, 12px apart, centred on the title block.
+      // Actions: at the right edge, 8px apart, level with the bottom of the title block (by the description).
       const [secondary, primary] = within(announcements).getAllByRole('button');
-      expect(primary.getBoundingClientRect().left - secondary.getBoundingClientRect().right).toBe(12);
+      expect(primary.getBoundingClientRect().left - secondary.getBoundingClientRect().right).toBe(8);
+      expect(Math.round(primary.getBoundingClientRect().bottom)).toBe(Math.round(description.getBoundingClientRect().bottom));
       expect(Math.round(primary.getBoundingClientRect().right)).toBe(Math.round(announcements.getBoundingClientRect().right));
     });
   },

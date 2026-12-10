@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useId, useState } from 'react';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
-import { ICON_ALIASES } from '../icon/icons';
 import { TableExpandButton } from './TableExpandButton';
 
 const meta = {
@@ -11,10 +10,10 @@ const meta = {
     docs: {
       description: {
         component:
-          'Built from the CAF Figma library, page **Table** (`Table / Expand Button`, Expanded × State): the caret ' +
-          'button that opens a cost row to show its breakdown. `expanded` is Figma’s Expanded: it swaps CaretDown for ' +
-          'CaretUp and sets `aria-expanded`. Point `aria-controls` at what it shows. State is the button’s own: Hover ' +
-          'moves the fill to `neutral/tonal/surface/hover`, Focus shows a 2px `stroke/focused` ring 2px outside it. ' +
+          'The button that opens a cost row to show its breakdown, from the new CAF design (Dec 2026): 32×32, radius ' +
+          '8, no fill, a chevron in `text.subtle`. `expanded` turns the chevron to point down and sets `aria-expanded`. ' +
+          'Point `aria-controls` at what it shows. Hover takes the brand tint (`action.secondary.surface.hover`) and a ' +
+          '`text.primary` chevron; Focus shows a 2px `stroke.focused` ring 2px outside it. ' +
           '`label` is required: it is the accessible name, and it stays the same in both Expanded states.',
       },
     },
@@ -40,8 +39,8 @@ export const Playground: Story = {
    variables its Figma layers are bound to. */
 
 const EXPANDED = [
-  { expanded: false, glyph: 'caret-down' },
-  { expanded: true, glyph: 'caret-up' },
+  { expanded: false, rotate: 'none' },
+  { expanded: true, rotate: '90deg' },
 ] as const;
 
 const STATES = ['Default', 'Hover', 'Focus'] as const;
@@ -113,31 +112,32 @@ const grid = (theme: 'light' | 'dark'): Story => ({
   // Focus on STORY_RENDERED, which comes after play (see Button's stories).
   afterEach: async ({ canvasElement }) => {
     const want = {
-      fill: tokenColour('neutral-tonal-surface-default'),
-      hover: tokenColour('neutral-tonal-surface-hover'),
-      glyph: tokenColour('text-primary'),
+      hover: tokenColour('action-secondary-surface-hover'),
+      glyph: tokenColour('text-subtle'),
+      glyphHover: tokenColour('text-primary'),
       focused: tokenColour('stroke-focused'),
     };
     await waitFor(
       () => {
-        for (const { expanded, glyph } of EXPANDED) {
+        for (const { expanded, rotate } of EXPANDED) {
           for (const state of STATES) {
             const button = canvasElement.querySelector<HTMLElement>(
               `[aria-expanded="${expanded}"][data-state="${state}"]`,
             )!;
             const svg = button.querySelector('svg')!;
             const style = getComputedStyle(button);
-            // Figma: neutral.tonal.surface.default fill (.hover on Hover), text.primary glyph, radius 4, 28×28.
-            expect(style.backgroundColor).toBe(state === 'Hover' ? want.hover : want.fill);
-            expect(getComputedStyle(svg).color).toBe(want.glyph);
-            expect(style.borderTopLeftRadius).toBe('4px');
+            // No fill (the brand tint on Hover), a text.subtle chevron (text.primary on Hover), radius 8, 32×32.
+            expect(style.backgroundColor).toBe(state === 'Hover' ? want.hover : 'rgba(0, 0, 0, 0)');
+            expect(getComputedStyle(svg).color).toBe(state === 'Hover' ? want.glyphHover : want.glyph);
+            expect(style.borderTopLeftRadius).toBe('8px');
             const box = button.getBoundingClientRect();
-            expect([box.width, box.height]).toEqual([28, 28]);
-            // The 20px glyph in space/4 padding: 4px from each edge.
+            expect([box.width, box.height]).toEqual([32, 32]);
+            // The 20px chevron, centred: 6px from each edge.
             const g = svg.getBoundingClientRect();
-            expect([g.width, g.left - box.left, g.top - box.top]).toEqual([20, 4, 4]);
-            // CaretDown when collapsed, CaretUp when expanded.
-            expect((svg.closest('svg') ?? svg.querySelector('svg'))!.getAttribute('data-icon')).toBe(ICON_ALIASES[glyph]);
+            expect([g.width, g.left - box.left, g.top - box.top]).toEqual([20, 6, 6]);
+            // The chevron points right when collapsed and turns a quarter to point down when expanded.
+            expect(svg.getAttribute('data-icon')).toBe('chevron-right');
+            expect(getComputedStyle(svg).rotate).toBe(rotate);
             // Focus: a 2px stroke.focused ring 2px outside the button, as Figma's Focus Ring (36×36 at −4, −4).
             if (state === 'Focus') {
               expect(style.outlineStyle).toBe('solid');
@@ -180,23 +180,23 @@ function Disclosure() {
   );
 }
 
-/** Click, Enter or Space opens and closes what it controls; the caret and `aria-expanded` follow. */
+/** Click, Enter or Space opens and closes what it controls; the chevron and `aria-expanded` follow. */
 export const Toggles: Story = {
   render: () => <Disclosure />,
   parameters: { controls: { disable: true } },
   play: async ({ canvas, canvasElement }) => {
     const button = canvas.getByRole('button', { name: 'Show details for cost 123456' });
     const panel = canvasElement.querySelector<HTMLElement>(`#${CSS.escape(button.getAttribute('aria-controls')!)}`)!;
-    const glyph = () => (button.closest('svg') ?? button.querySelector('svg'))!.getAttribute('data-icon');
+    const turn = () => getComputedStyle(button.querySelector('svg')!).rotate;
 
     await expect(button).toHaveAttribute('aria-expanded', 'false');
     await expect(panel).not.toBeVisible();
-    await expect(glyph()).toBe('chevron-down');
+    await expect(turn()).toBe('none');
 
     await userEvent.click(button);
     await expect(button).toHaveAttribute('aria-expanded', 'true');
     await expect(panel).toBeVisible();
-    await expect(glyph()).toBe('chevron-up');
+    await waitFor(() => expect(turn()).toBe('90deg'));
 
     // Keyboard: the button is in the tab order, shows the focus ring, and Enter / Space toggle it.
     button.blur();

@@ -26,10 +26,12 @@ export interface AmountInputProps extends Omit<TextInputProps, 'type' | 'classNa
   currency: string;
   /** Merged onto the wrapper with `cn()`. */
   className?: string;
+  /** Merged onto the `<input>` with `cn()`: AmountField keeps the text clear of its status icon with it. */
+  inputClassName?: string;
 }
 
 export const AmountInput = React.forwardRef<HTMLInputElement, AmountInputProps>(function AmountInput(
-  { currency, className, inputMode = 'decimal', ...props },
+  { currency, className, inputClassName, inputMode = 'decimal', ...props },
   ref,
 ) {
   const currencyId = `${React.useId()}-currency`;
@@ -52,7 +54,7 @@ export const AmountInput = React.forwardRef<HTMLInputElement, AmountInputProps>(
         type="text"
         inputMode={inputMode}
         aria-describedby={joinIds(currencyId, props['aria-describedby'])}
-        className="pl-12 tabular-nums"
+        className={cn('pl-12 tabular-nums', inputClassName)}
       />
     </div>
   );

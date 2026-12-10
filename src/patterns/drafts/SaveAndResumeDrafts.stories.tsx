@@ -370,7 +370,7 @@ const deleteOnlyOnLastPage: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const pagination = canvas.getByRole('navigation', { name: 'Pagination' });
-    await userEvent.click(within(pagination).getByRole('button', { name: 'Page 2' }));
+    await userEvent.click(within(pagination).getByRole('button', { name: 'Next page' }));
     const table = canvas.getByRole('table', { name: 'Drafts' });
     await expect(within(table).getAllByRole('row').slice(1).map((r) => r.dataset.id)).toEqual(['34941']);
 

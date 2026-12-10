@@ -105,10 +105,11 @@ export const Default: Story = {
     // Before them, the (visually hidden) Details header and the select-all checkbox; after them, Actions.
     await expect(headers).toEqual(['Details', '', 'Account', 'Invoice #', 'Amount', 'Payment Method', 'Status', 'Date Submitted', 'Actions']);
     await expect(within(table).getByRole('checkbox', { name: 'Select all costs' })).toBeVisible();
-    // Table / Header Row: each label sits 16 in, at the x of the cell content under it (Account Details, the amount).
+    // Table / Header Row: each label's text sits 16 in, at the x of the cell content under it (Account Details, the
+    // amount); its sort button reaches 8px further left.
     const first = rowOf(table, SCREEN_IDS[0]);
     for (const [name, column] of [['Account', 3], ['Amount', 5]] as const) {
-      const label = within(table).getByRole('button', { name }).getBoundingClientRect().left;
+      const label = within(table).getByRole('button', { name }).querySelector('span')!.getBoundingClientRect().left;
       const content = first.querySelector(`td:nth-child(${column}) > div > *`)!.getBoundingClientRect().left;
       await expect(label).toBe(content);
     }

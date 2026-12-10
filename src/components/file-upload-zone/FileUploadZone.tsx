@@ -12,20 +12,31 @@ import { Icon } from '../icon';
  * uploading, the file list and validation are the caller's (FileUploadField
  * adds the list).
  *
- * Figma → code:
- * - Title → `title`: Body/sm-regular, text/secondary. Figma's default,
- *   "Click or drag files to upload", is the default here.
- * - Hint  → `hint`: the accepted types and size limit, Caption/md-regular,
- *   text/subtle (e.g. "DOC, DOCX, PDF, PNG, JPG, JPEG accepted (Max 10.0MB)").
- * - Icon / Upload → Phosphor FileArrowUp, 24px, in text/subtle.
- * - State=Default   → a 1px dashed stroke/field stroke, as the inputs' 3:1 border.
- * - State=Drag-over → a file held over the zone: the dashed stroke 2px, in
- *   stroke/focused (the inputs' Focus is 2px too), so it stands out from Default.
- * - State=Error     → the input is `aria-invalid` (FormField sets it): the
- *   dashed stroke in accent/critical/outline/border/default.
- * - State=Disabled  → `disabled`: the title, the hint and the icon in
- *   text/disabled; the stroke stroke/subtle. The zone is `aria-disabled`,
- *   so its text reads as an inactive control's (WCAG 1.4.3 exempts it).
+ * Restyled for the new CAF design (Dec 2026; Components board, "File
+ * upload", `.drop`):
+ * - The zone: radius 12 (was 8), 24px above and below and 20 at the sides,
+ *   6px between its lines, the `surface.neutral.faint` fill, a 1px dashed
+ *   `stroke.field` border (design: 1.5px; GDL's strokes are 1 and 2).
+ * - An icon tile on top: 40×40, round, the brand tint
+ *   (`action.secondary.surface.hover`) with the CAF `cloud-upload` glyph in
+ *   `action.secondary.content.default`. On hover and
+ *   drag-over the tile takes the next step, `action.secondary.surface.pressed`
+ *   and `.content.pressed`, so it doesn't vanish into the tinted zone.
+ * - Title → `title`: Body/md-semibold (16 / 600; design 15), `text.primary`.
+ *   The default is the design's "Drop files here, or browse", with "browse"
+ *   underlined in the brand colour (the whole zone opens the dialog).
+ * - Hint → `hint`: the accepted types and size limit, Body/sm-regular
+ *   (design 13), `text.subtle` (e.g. "PDF, JPG or PNG, up to 10 MB each").
+ * - Hover → the brand tint fill and an `action.secondary.border.hover`
+ *   border; an invalid zone keeps its red border.
+ * - Drag-over (a file held over it) → the hover fill and a 2px
+ *   `stroke.focused` border, so the target stands out.
+ * - Error → the input is `aria-invalid` (FormField sets it): the dashed
+ *   border in `accent.critical.outline.border.default`.
+ * - Disabled → `disabled`: no fill change, the text and glyph in
+ *   `text.disabled`, the border `stroke.subtle`. The zone is
+ *   `aria-disabled`, so its text reads as an inactive control's (WCAG 1.4.3
+ *   exempts it).
  *
  * It is a native `<input type="file">`, visually hidden but real: Tab
  * reaches it and Enter or Space opens the browse dialog, clicking anywhere
@@ -36,28 +47,34 @@ import { Icon } from '../icon';
  * `fileMatchesAccept`), `required`, `disabled`, `onChange`. `className`
  * styles the zone.
  *
- * Figma has no Focus state: keyboard focus shows the focus ring (in
- * docs/figma-sync.md).
+ * Keyboard focus shows the focus ring around the zone.
  *
  * Inside a FormField (FileUploadField is one) the input takes the field's
  * id, message, error and required (`useFormFieldControl`), and the Hint is
  * added to its description. Outside a field it is named by its Title, unless
  * you pass `aria-label` or `aria-labelledby`.
  *
- * Every colour is the semantic variable the Figma layer is bound to. Where
- * code departs from Figma, the reason is in docs/figma-sync.md
- * ("FileUploadZone").
+ * Up to 1.2.0 it followed the CAF Figma library; where it departed, the
+ * reason is in docs/figma-sync.md ("FileUploadZone").
  */
 const zoneClasses = [
-  /* The zone: a centred column, 24px padding, 8px gap, radius 8, no fill.
+  /* The zone: a centred column, 24 / 20 padding, 6px gap, radius 12, the faint fill.
      `relative` keeps the hidden input inside it. */
-  'relative flex w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-2 rounded-8 p-6 text-center',
-  /* State=Default: the 1px dashed stroke/field stroke (Figma: inside, dash 6 gap 4, in the
-     layout). CSS can't set the dash pattern; the browser draws its own. */
-  'border border-dashed border-stroke-field transition-colors',
+  'relative flex w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-12 px-5 py-6 text-center',
+  'bg-surface-neutral-faint transition-colors',
+  /* The 1px dashed stroke.field border. CSS can't set the dash pattern; the browser draws its own. */
+  'border border-dashed border-stroke-field',
   /* Keyboard focus is on the hidden input; the zone shows the ring, as Button's. */
   'has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-stroke-focused',
 ];
+
+/* The design's title: "browse" in the brand colour, underlined, 3px under the text. */
+const DEFAULT_TITLE = (
+  <>
+    Drop files here, or{' '}
+    <span className="text-action-secondary-content-default underline underline-offset-3">browse</span>
+  </>
+);
 
 /** Does `file` match an `accept` list (".pdf,image/*,text/csv")? An empty list accepts everything. */
 export function fileMatchesAccept(file: File, accept?: string) {
@@ -92,7 +109,7 @@ const carriesFiles = (event: React.DragEvent) => Array.from(event.dataTransfer?.
 
 export interface FileUploadZoneProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'title' | 'className' | 'children'> {
-  /** Figma Title: what to do. Default "Click or drag files to upload". */
+  /** What to do. Default "Drop files here, or browse". */
   title?: React.ReactNode;
   /** Figma Hint: the accepted types and the size limit. Added to the input's description. */
   hint?: React.ReactNode;
@@ -108,7 +125,7 @@ export const FileUploadZone = React.forwardRef<HTMLInputElement, FileUploadZoneP
 ) {
   const field = useFormField();
   const {
-    title = 'Click or drag files to upload',
+    title = DEFAULT_TITLE,
     hint,
     onFilesChange,
     className,
@@ -152,12 +169,16 @@ export const FileUploadZone = React.forwardRef<HTMLInputElement, FileUploadZoneP
     <div
       className={cn(
         zoneClasses,
-        /* State=Error: the input is aria-invalid. */
+        'group/zone',
+        /* Hover: the brand tint and border; an invalid zone keeps its red border. */
+        !disabled && 'hover:bg-action-secondary-surface-hover',
+        !disabled && !invalid && 'hover:border-action-secondary-border-hover',
+        /* Error: the input is aria-invalid. */
         invalid && 'border-accent-critical-outline-border-default',
-        /* State=Drag-over: a file is held over the zone, 2px stroke.focused. It wins over Error,
-           so the target shows. Figma counts the stroke in the layout, so the zone is 2px taller. */
-        dragging && 'border-2 border-stroke-focused',
-        /* State=Disabled: stroke.subtle (no drag-over while disabled). */
+        /* Drag-over: a file is held over the zone, 2px stroke.focused on the tint. It wins over Error,
+           so the target shows. */
+        dragging && 'border-2 border-stroke-focused bg-action-secondary-surface-hover',
+        /* Disabled: stroke.subtle (no hover or drag-over while disabled). */
         disabled && 'cursor-not-allowed border-stroke-subtle',
         className,
       )}
@@ -202,20 +223,44 @@ export const FileUploadZone = React.forwardRef<HTMLInputElement, FileUploadZoneP
         }}
         {...input}
       />
-      {/* Icon / Upload: FileArrowUp 24px, text/subtle; text/disabled while disabled. */}
-      <Icon name="file-arrow-up" size={24} className={disabled ? 'text-text-disabled' : 'text-text-subtle'} />
-      {/* Title: Body/sm-regular, text/secondary; text/disabled while disabled. */}
+      {/* The icon tile: 40, round, the brand tint, cloud-upload 20px; text.disabled while disabled. */}
+      <span
+        aria-hidden="true"
+        data-part="icon"
+        className={cn(
+          'inline-flex size-10 items-center justify-center rounded-20',
+          disabled
+            ? 'bg-surface-neutral-faint text-text-disabled'
+            : dragging
+              ? 'bg-action-secondary-surface-pressed text-action-secondary-content-pressed'
+              : 'bg-action-secondary-surface-hover text-action-secondary-content-default group-hover/zone:bg-action-secondary-surface-pressed group-hover/zone:text-action-secondary-content-pressed',
+        )}
+      >
+        <Icon name="cloud-upload" size={20} />
+      </span>
+      {/* Title: Body/md-semibold, text.primary; text.disabled (and "browse" too) while disabled. */}
       <p
         id={titleId}
-        className={cn('text-body-sm-regular', disabled ? 'text-text-disabled' : 'text-text-secondary')}
+        className={cn(
+          'text-body-md-semibold',
+          disabled ? 'text-text-disabled *:text-text-disabled' : 'text-text-primary',
+        )}
       >
         {title}
       </p>
-      {/* Hint: Caption/md-regular, text/subtle; text/disabled while disabled. */}
+      {/* Hint: Body/sm-regular, text.subtle; text.disabled while disabled. On the brand tint (hover and
+          drag-over) text.subtle is below AA, so the hint takes text.secondary there. */}
       {hintId && (
         <p
           id={hintId}
-          className={cn('text-caption-md-regular', disabled ? 'text-text-disabled' : 'text-text-subtle')}
+          className={cn(
+            'text-body-sm-regular',
+            disabled
+              ? 'text-text-disabled'
+              : dragging
+                ? 'text-text-secondary'
+                : 'text-text-subtle group-hover/zone:text-text-secondary',
+          )}
         >
           {hint}
         </p>
