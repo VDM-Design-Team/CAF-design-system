@@ -1,2 +1,2 @@
-export { TabItem, tabItemVariants } from './TabItem';
+export { TabItem, tabItemVariants, tabCountClasses } from './TabItem';
 export type { TabItemProps } from './TabItem';
