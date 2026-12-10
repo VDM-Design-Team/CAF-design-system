@@ -118,7 +118,7 @@ export const ErrorState: Story = {
     await expect(textarea).toBeInvalid();
     await expect(textarea).toHaveAccessibleDescription('Add at least 20 characters.');
     const critical = tokenColour('accent-critical-outline-border-default');
-    await expect(getComputedStyle(textarea).boxShadow).toContain(insetStroke(critical, 1));
+    await expect(getComputedStyle(textarea).boxShadow).toContain(insetStroke(critical, 2));
     await userEvent.click(textarea);
     await waitFor(() => expect(getComputedStyle(textarea).boxShadow).toContain(insetStroke(critical, 2)));
   },
@@ -181,7 +181,7 @@ const STATES = [
     },
     value: 'text-primary',
     fill: 'surface-elevated-secondary',
-    stroke: ['accent-critical-outline-border-default', 1],
+    stroke: ['accent-critical-outline-border-default', 2],
   },
   {
     state: 'Error + Focus',
@@ -238,6 +238,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
   // Checked in afterEach, not play: pseudo-states applies the forced Focus on
   // STORY_RENDERED, which comes after play (see Button's stories).
   afterEach: async ({ canvasElement }) => {
+    const ring = tokenColour('stroke-focused');
     const want = STATES.map(({ state, props, value, fill, stroke: [token, width] }) => ({
       state,
       filled: 'defaultValue' in props,
@@ -254,6 +255,12 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           // Disabled is its own tokens now, not Default at 50% opacity.
           expect(style.opacity).toBe('1');
           expect(style.boxShadow).toContain(stroke);
+          // Focused while invalid, the red border stays and the focus ring sits outside it.
+          if (state === 'Error + Focus') {
+            expect(style.outlineStyle).toBe('solid');
+            expect(style.outlineColor).toBe(ring);
+            expect(style.outlineOffset).toBe('2px');
+          } else expect(style.outlineStyle).toBe('none');
           expect(style.borderRadius).toBe('8px');
           expect(style.padding).toBe('8px 12px');
           expect(style.fontSize).toBe('14px');

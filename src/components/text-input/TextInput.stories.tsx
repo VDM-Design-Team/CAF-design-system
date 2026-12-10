@@ -91,7 +91,7 @@ export const ErrorState: Story = {
     await expect(input).toBeInvalid();
     await expect(input).toHaveAccessibleDescription('This reference is already in use.');
     const critical = tokenColour('accent-critical-outline-border-default');
-    await expect(getComputedStyle(input).boxShadow).toContain(insetStroke(critical, 1));
+    await expect(getComputedStyle(input).boxShadow).toContain(insetStroke(critical, 2));
     await userEvent.click(input);
     await waitFor(() => expect(getComputedStyle(input).boxShadow).toContain(insetStroke(critical, 2)));
   },
@@ -141,7 +141,7 @@ const STATES = [
     props: { defaultValue: 'Acme Ltd', 'aria-invalid': true },
     value: 'text-primary',
     fill: 'surface-elevated-secondary',
-    stroke: ['accent-critical-outline-border-default', 1],
+    stroke: ['accent-critical-outline-border-default', 2],
   },
   {
     state: 'Error + Focus',
@@ -195,6 +195,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
   // Checked in afterEach, not play: pseudo-states applies the forced Focus on
   // STORY_RENDERED, which comes after play (see Button's stories).
   afterEach: async ({ canvasElement }) => {
+    const ring = tokenColour('stroke-focused');
     const want = STATES.map(({ state, props, value, fill, stroke: [token, width] }) => ({
       state,
       filled: 'defaultValue' in props,
@@ -209,6 +210,12 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           const style = getComputedStyle(input);
           expect(style.backgroundColor).toBe(fill);
           expect(style.boxShadow).toContain(stroke);
+          // Focused while invalid, the red border stays and the focus ring sits outside it.
+          if (state === 'Error + Focus') {
+            expect(style.outlineStyle).toBe('solid');
+            expect(style.outlineColor).toBe(ring);
+            expect(style.outlineOffset).toBe('2px');
+          } else expect(style.outlineStyle).toBe('none');
           // Disabled is its own tokens now, not Default at 50% opacity.
           expect(style.opacity).toBe('1');
           // The text a cell shows: its value, or else its placeholder.

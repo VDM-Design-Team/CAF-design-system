@@ -141,7 +141,7 @@ export const ErrorState: Story = {
     await expect(trigger).toBeInvalid();
     await expect(trigger).toHaveAccessibleDescription('Monthly costs need an end date.');
     const critical = tokenColour('accent-critical-outline-border-default');
-    await expect(getComputedStyle(trigger).boxShadow).toContain(insetStroke(critical, 1));
+    await expect(getComputedStyle(trigger).boxShadow).toContain(insetStroke(critical, 2));
     await userEvent.tab();
     await expect(trigger).toHaveFocus();
     await waitFor(() => expect(getComputedStyle(trigger).boxShadow).toContain(insetStroke(critical, 2)));
@@ -198,7 +198,7 @@ const STATES = [
     text: 'text-primary',
     fill: FIELD,
     caret: 'text-subtle',
-    stroke: ['accent-critical-outline-border-default', 1],
+    stroke: ['accent-critical-outline-border-default', 2],
   },
   {
     state: 'Error + Focus',
@@ -271,6 +271,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
   // Checked in afterEach, not play: pseudo-states applies the forced Focus on
   // STORY_RENDERED, which comes after play (see Button's stories).
   afterEach: async ({ canvasElement }) => {
+    const ring = tokenColour('stroke-focused');
     const want = STATES.map(({ state, text, fill, caret, stroke: [token, width] }) => ({
       state,
       text: tokenColour(text),
@@ -285,6 +286,12 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           const style = getComputedStyle(trigger);
           expect(style.backgroundColor).toBe(fill);
           expect(style.boxShadow).toContain(stroke);
+          // Focused while invalid, the red border stays and the focus ring sits outside it.
+          if (state === 'Error + Focus') {
+            expect(style.outlineStyle).toBe('solid');
+            expect(style.outlineColor).toBe(ring);
+            expect(style.outlineOffset).toBe('2px');
+          } else expect(style.outlineStyle).toBe('none');
           expect(style.opacity).toBe('1');
           expect(getComputedStyle(trigger.querySelector('span')!).color).toBe(text);
           const svg = trigger.querySelector('svg')!;
