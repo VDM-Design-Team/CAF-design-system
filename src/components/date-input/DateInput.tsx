@@ -54,7 +54,7 @@ import { Popover } from '../popover';
  */
 const triggerClasses = [
   'flex h-10 w-full min-w-0 cursor-pointer items-center gap-2 rounded-8 bg-surface-elevated-secondary px-3 text-left',
-  'text-body-sm-regular tabular-nums text-text-primary inset-ring inset-ring-stroke-field transition-shadow',
+  'text-body-sm-regular tabular-nums text-text-primary inset-ring inset-ring-stroke-field',
   'hover:inset-ring-stroke-strong',
   'outline-hidden focus-visible:inset-ring-2 focus-visible:inset-ring-stroke-focused',
   'aria-expanded:inset-ring-2 aria-expanded:inset-ring-stroke-focused',
