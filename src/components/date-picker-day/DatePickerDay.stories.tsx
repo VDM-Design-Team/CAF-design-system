@@ -187,13 +187,15 @@ export const StatesDark = grid('dark');
 export const Hover: Story = {
   render: () => (
     <div className="flex w-fit gap-4 rounded-16 bg-surface-elevated p-4">
-      <DatePickerDay data-state="Default">12</DatePickerDay>
-      <DatePickerDay unavailable data-state="Unavailable">
+      <DatePickerDay data-state="Default" data-pseudo="hover">
+        12
+      </DatePickerDay>
+      <DatePickerDay unavailable data-state="Unavailable" data-pseudo="hover">
         13
       </DatePickerDay>
     </div>
   ),
-  parameters: { controls: { disable: true }, pseudo: { rootSelector: 'body', hover: true } },
+  parameters: { controls: { disable: true }, pseudo: { rootSelector: 'body', hover: ['[data-pseudo="hover"]'] } },
   afterEach: async ({ canvasElement }) => {
     const tint = tokenColour('action-secondary-surface-hover');
     await waitFor(() => {
