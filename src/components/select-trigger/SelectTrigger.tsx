@@ -19,7 +19,8 @@ import { Icon } from '../icon';
  * - State=Disabled → the native `disabled` attribute: the disabled fill and stroke, the text in text/disabled.
  * - State=Open     → `open`, which sets `aria-expanded`: Focus's 2px stroke.
  * - Value          → `value`, the chosen option's label; `placeholder` while empty.
- * - Icon / Caret   → Icon `caret-down`, 20px, text/subtle (text/disabled when disabled).
+ * - Icon / Caret   → Icon `chevron-down`, 20px, text/subtle (text/disabled when disabled);
+ *   it turns to point up while the list is open.
  *
  * It is a `<button role="combobox" aria-haspopup="listbox">`, the trigger of a
  * select-only combobox, so Select can hand it `aria-controls` and its keys.
@@ -100,8 +101,18 @@ export const SelectTrigger = React.forwardRef<HTMLButtonElement, SelectTriggerPr
       {...props}
     >
       <span className="min-w-0 truncate">{empty ? placeholder : value}</span>
-      {/* Icon / Caret: CaretDown 20, text.subtle; text.disabled in State=Disabled. */}
-      <Icon name="caret-down" size={20} className={props.disabled ? 'text-text-disabled' : 'text-text-subtle'} />
+      {/* Icon / Caret: chevron-down 20, text.subtle; text.disabled in State=Disabled. It turns to
+          point up while the list is open (new CAF design, Dec 2026), and doesn't animate under
+          reduced motion. */}
+      <Icon
+        name="chevron-down"
+        size={20}
+        className={cn(
+          'shrink-0 transition-transform motion-reduce:transition-none',
+          open && 'rotate-180',
+          props.disabled ? 'text-text-disabled' : 'text-text-subtle',
+        )}
+      />
     </button>
   );
 });

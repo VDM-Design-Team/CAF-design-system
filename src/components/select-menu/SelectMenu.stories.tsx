@@ -70,7 +70,6 @@ const menu = (theme: 'light' | 'dark'): Story => ({
     const want = {
       fill: tokenColour('surface-elevated'),
       stroke: tokenColour('stroke-subtle'),
-      selected: tokenColour('neutral-tonal-surface-default'),
       label: tokenColour('text-primary'),
       elevation: utilityShadow('shadow-elevation-3'),
     };
@@ -85,18 +84,18 @@ const menu = (theme: 'light' | 'dark'): Story => ({
     await expect(style.borderRadius).toBe('12px');
     await expect(style.boxShadow).toContain(`${want.stroke} 0px 0px 0px 1px inset`);
     for (const layer of want.elevation.split(/,(?![^(]*\))/)) await expect(style.boxShadow).toContain(layer.trim());
-    // Auto layout: 6 padding, 2 between options, options fill the width.
+    // 6 padding, options touch and fill the width.
     await expect(style.padding).toBe('6px');
     const box = list.getBoundingClientRect();
     const first = options[0].getBoundingClientRect();
     await expect(first.left - box.left).toBeCloseTo(6, 1);
     await expect(first.width).toBeCloseTo(box.width - 12, 1);
-    await expect(options[1].getBoundingClientRect().top - first.bottom).toBeCloseTo(2, 1);
-    // Five 36px options: 6 + 5 × 36 + 4 × 2 + 6 = 200, the height Figma's menu would have.
-    await expect(box.height).toBeCloseTo(200, 1);
-    // Selected: neutral.tonal.surface.default; the rest have no fill. Every label: text.primary.
-    await expect(getComputedStyle(options[0]).backgroundColor).toBe(want.selected);
-    for (const option of options.slice(1)) await expect(getComputedStyle(option).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    await expect(options[1].getBoundingClientRect().top - first.bottom).toBeCloseTo(0, 1);
+    // Five 40px options: 6 + 5 × 40 + 6 = 212.
+    await expect(box.height).toBeCloseTo(212, 1);
+    // No option is tinted (that's for the pointer and the keys); the selected one is semibold.
+    for (const option of options) await expect(getComputedStyle(option).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    await expect(getComputedStyle(options[0]).fontWeight).toBe('600');
     for (const option of options) await expect(getComputedStyle(option).color).toBe(want.label);
   },
 });

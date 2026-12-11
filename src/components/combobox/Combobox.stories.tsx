@@ -613,9 +613,9 @@ const open = (theme: 'light' | 'dark'): Story => ({
     const want = {
       fill: tokenColour('surface-elevated'),
       stroke: tokenColour('stroke-subtle'),
-      selected: tokenColour('neutral-tonal-surface-default'),
+      tint: tokenColour('action-secondary-surface-hover'),
       label: tokenColour('text-primary'),
-      check: tokenColour('text-primary'),
+      check: tokenColour('action-secondary-content-default'),
       focused: tokenColour('stroke-focused'),
     };
     const canvas = within(canvasElement);
@@ -637,14 +637,16 @@ const open = (theme: 'light' | 'dark'): Story => ({
     await expect(style.boxShadow).toContain(insetStroke(want.stroke, 1));
     await expect(style.borderRadius).toBe('12px');
     await expect(style.padding).toBe('6px');
-    // Select / Option: Selected is neutral.tonal.surface.default with the text.primary check; the rest have no fill.
+    // Select / Option: only the option the keys are on (data-active) has the brand tint; the selected one is semibold with the brand check.
+    const fill = (o: HTMLElement) => (o.hasAttribute('data-active') ? want.tint : 'rgba(0, 0, 0, 0)');
     const [chosen, ...rest] = options;
     await expect(chosen).toHaveAttribute('aria-selected', 'true');
-    await expect(getComputedStyle(chosen).backgroundColor).toBe(want.selected);
+    await expect(getComputedStyle(chosen).backgroundColor).toBe(fill(chosen));
+    await expect(getComputedStyle(chosen).fontWeight).toBe('600');
     await expect(getComputedStyle(chosen.querySelector('svg')!).color).toBe(want.check);
     for (const o of rest) {
       await expect(o).toHaveAttribute('aria-selected', 'false');
-      await expect(getComputedStyle(o).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+      await expect(getComputedStyle(o).backgroundColor).toBe(fill(o));
     }
     for (const o of options) await expect(getComputedStyle(o).color).toBe(want.label);
 
@@ -667,7 +669,7 @@ const filtered = (theme: 'light' | 'dark'): Story => ({
   tags: theme === 'dark' ? ['!autodocs'] : [],
   play: async ({ canvasElement }) => {
     const want = {
-      active: tokenColour('neutral-tonal-surface-default'),
+      active: tokenColour('action-secondary-surface-hover'),
       focused: tokenColour('stroke-focused'),
       typed: tokenColour('text-primary'),
     };
@@ -680,7 +682,7 @@ const filtered = (theme: 'light' | 'dark'): Story => ({
     await expect(input).toHaveFocus();
     await expect(getComputedStyle(input).color).toBe(want.typed);
     await expect(getComputedStyle(input).boxShadow).toContain(insetStroke(want.focused, 2));
-    // The first match is State=Active: Hover's neutral.tonal fill (it fades in) and the 2px stroke.focused ring.
+    // The first match is State=Active: Hover's brand tint (it fades in) and the 2px stroke.focused ring.
     await expect(input).toHaveAttribute('aria-activedescendant', first.id);
     await waitFor(() => expect(getComputedStyle(first).backgroundColor).toBe(want.active));
     await expect(getComputedStyle(first).outlineColor).toBe(want.focused);
