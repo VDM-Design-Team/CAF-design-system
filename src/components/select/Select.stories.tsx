@@ -367,9 +367,9 @@ const open = (theme: 'light' | 'dark'): Story => ({
     const want = {
       fill: tokenColour('surface-elevated'),
       stroke: tokenColour('stroke-subtle'),
-      selected: tokenColour('neutral-tonal-surface-default'),
+      tint: tokenColour('action-secondary-surface-hover'),
       label: tokenColour('text-primary'),
-      check: tokenColour('text-primary'),
+      check: tokenColour('action-secondary-content-default'),
       focused: tokenColour('stroke-focused'),
     };
     const canvas = within(canvasElement);
@@ -390,25 +390,33 @@ const open = (theme: 'light' | 'dark'): Story => ({
     await expect(style.boxShadow).toContain(`${want.stroke} 0px 0px 0px 1px inset`);
     await expect(style.borderRadius).toBe('12px');
     await expect(style.padding).toBe('6px');
-    // Select / Option: Selected is neutral.tonal.surface.default with the text.primary check; the rest have no fill.
+    // Select / Option: only the option the keys are on (data-active) has the brand tint; the selected one is semibold with the brand check, the rest hide theirs.
+    const fill = (o: HTMLElement) => (o.hasAttribute('data-active') ? want.tint : 'rgba(0, 0, 0, 0)');
     const [chosen, ...rest] = options;
     await expect(chosen).toHaveAttribute('aria-selected', 'true');
-    await expect(getComputedStyle(chosen).backgroundColor).toBe(want.selected);
+    await expect(getComputedStyle(chosen).backgroundColor).toBe(fill(chosen));
+    await expect(getComputedStyle(chosen).fontWeight).toBe('600');
     await expect(getComputedStyle(chosen.querySelector('svg')!).color).toBe(want.check);
+    await expect(getComputedStyle(chosen.querySelector('svg')!).visibility).toBe('visible');
     for (const o of rest) {
       await expect(o).toHaveAttribute('aria-selected', 'false');
-      await expect(getComputedStyle(o).backgroundColor).toBe('rgba(0, 0, 0, 0)');
-      await expect(o.querySelector('svg')).toBeNull();
+      await expect(getComputedStyle(o).backgroundColor).toBe(fill(o));
+      await expect(getComputedStyle(o).fontWeight).toBe('400');
+      await expect(getComputedStyle(o.querySelector('svg')!).visibility).toBe('hidden');
     }
     for (const o of options) await expect(getComputedStyle(o).color).toBe(want.label);
 
-    // Under the trigger, space.4 away, flush left, as wide as the trigger; 2 between options.
+    // The caret turns to point up while the list is open.
+    await expect(getComputedStyle(trigger.querySelector('svg')!).rotate).toBe('180deg');
+
+    // Under the trigger, space.4 away, flush left, as wide as the trigger; options touch, 40 high.
     const t = trigger.getBoundingClientRect();
     const box = list.getBoundingClientRect();
     await expect(box.top - t.bottom).toBeCloseTo(4, 1);
     await expect(box.left).toBeCloseTo(t.left, 1);
     await expect(box.width).toBeCloseTo(t.width, 1);
-    await expect(options[1].getBoundingClientRect().top - options[0].getBoundingClientRect().bottom).toBeCloseTo(2, 1);
+    await expect(options[1].getBoundingClientRect().top - options[0].getBoundingClientRect().bottom).toBeCloseTo(0, 1);
+    for (const o of options) await expect(o.getBoundingClientRect().height).toBeCloseTo(40, 1);
   },
 });
 

@@ -115,11 +115,12 @@ const states = (theme: 'light' | 'dark'): Story => ({
   afterEach: async ({ canvasElement }) => {
     const want = {
       menu: tokenColour('surface-elevated'),
-      filled: tokenColour('neutral-tonal-surface-default'),
+      tint: tokenColour('action-secondary-surface-hover'),
       label: tokenColour('text-primary'),
-      check: tokenColour('text-primary'),
+      check: tokenColour('action-secondary-content-default'),
       ring: tokenColour('stroke-focused'),
       type: utilityType('text-body-sm-regular'),
+      selectedType: utilityType('text-body-sm-semibold'),
     };
     await waitFor(
       () => {
@@ -131,27 +132,25 @@ const states = (theme: 'light' | 'dark'): Story => ({
         for (const option of options) {
           const s = STATES.find((x) => x.id === option.dataset.state)!;
           const style = getComputedStyle(option);
-          // Default: no fill. Hover, Active and Selected: neutral.tonal.surface.default.
-          const filled = s.hover || s.selected || s.active;
-          expect(style.backgroundColor).toBe(filled ? want.filled : 'rgba(0, 0, 0, 0)');
-          // Label: text.primary, Body/sm-regular, in every state.
+          // Hover and Active: the brand tint. Default and Selected: no fill.
+          expect(style.backgroundColor).toBe(s.hover || s.active ? want.tint : 'rgba(0, 0, 0, 0)');
+          // Label: text.primary; Body/sm-regular, or Body/sm-semibold when selected.
           expect(style.color).toBe(want.label);
-          expect({ fontSize: style.fontSize, lineHeight: style.lineHeight, fontWeight: style.fontWeight }).toEqual(want.type);
-          // Auto layout: 8 / 12 padding, radius 6, 36 high.
+          expect({ fontSize: style.fontSize, lineHeight: style.lineHeight, fontWeight: style.fontWeight }).toEqual(
+            s.selected ? want.selectedType : want.type,
+          );
+          // 8 / 12 padding, radius 8, 40 high.
           expect(style.padding).toBe('8px 12px');
-          expect(style.borderRadius).toBe('6px');
-          expect(option.getBoundingClientRect().height).toBeCloseTo(36, 1);
-          // Selected: aria-selected and a 16px check in text.primary, the label's colour.
+          expect(style.borderRadius).toBe('8px');
+          expect(option.getBoundingClientRect().height).toBeCloseTo(40, 1);
+          // Selected: aria-selected and a 16px check in the brand colour. Otherwise the check
+          // keeps its place but is hidden.
           expect(option).toHaveAttribute('aria-selected', String(s.selected));
-          const check = option.querySelector('svg');
-          if (s.selected) {
-            expect(check).not.toBeNull();
-            expect(getComputedStyle(check!).color).toBe(want.check);
-            expect(check!.getBoundingClientRect().width).toBeCloseTo(16, 1);
-          } else {
-            expect(check).toBeNull();
-          }
-          // Active from the keyboard: Figma's Focus Ring, 2px stroke.focused, 2px out.
+          const check = option.querySelector('svg')!;
+          expect(check.getBoundingClientRect().width).toBeCloseTo(16, 1);
+          expect(getComputedStyle(check).visibility).toBe(s.selected ? 'visible' : 'hidden');
+          if (s.selected) expect(getComputedStyle(check).color).toBe(want.check);
+          // Active from the keyboard: the 2px stroke.focused ring, 2px out.
           if (s.keys) {
             expect(style.outlineStyle).toBe('solid');
             expect(style.outlineWidth).toBe('2px');

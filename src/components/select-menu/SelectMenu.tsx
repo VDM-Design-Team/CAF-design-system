@@ -17,19 +17,20 @@ import { popoverSurface } from '../popover';
  * - Stroke  → 1px inside stroke.subtle (an inset ring)
  * - Radius  → radius.12 (new CAF design, Dec 2026; was 8)
  * - Effect  → Elevation Dark/3 → `shadow-elevation-3`, as on Menu / Dropdown
- * - Padding → space.6 on every side; 2px between options (Figma: raw 6 and 2)
+ * - Padding → space.6 on every side; options touch (new CAF design, Dec 2026;
+ *   Figma had 2px between them). Only the active option is tinted now.
  * - Option instances → SelectOption `children`. Figma's "hide extra rows" is
  *   leaving them out.
  *
- * Code adds a height limit Figma doesn't have: past space.256 (about six
+ * Code adds a height limit Figma doesn't have: past space.256 (six 40px
  * options) the list scrolls, so a long list (currencies, countries) stays on
  * the screen. Name it: `aria-label`, or `aria-labelledby` pointing at the
  * field's label. Where code departs from Figma, the reason is in
  * docs/figma-sync.md ("SelectMenu").
  */
 
-/** Select / Menu's layout: a column of options, 2px apart, scrolling past space.256. */
-export const selectMenuLayout = 'flex max-h-64 flex-col gap-0.5 overflow-y-auto';
+/** Select / Menu's layout: a column of options, scrolling past space.256. */
+export const selectMenuLayout = 'flex max-h-64 flex-col overflow-y-auto';
 
 export type SelectMenuProps = Omit<React.HTMLAttributes<HTMLDivElement>, 'role'>;
 

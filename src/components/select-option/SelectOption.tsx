@@ -11,33 +11,34 @@ import { Icon } from '../icon';
  * the option the arrow keys are on with `aria-activedescendant`, so options
  * are never focused themselves.
  *
- * Figma → code:
- * - State=Default  → the option as it is: no fill.
- * - State=Hover    → `:hover` (a state, not a prop): neutral/tonal/surface/default.
+ * Figma → code (restyled to the new CAF design, Dec 2026):
+ * - State=Default  → the option as it is: no fill, Body/sm-regular in text/primary.
+ * - State=Hover    → `:hover` (a state, not a prop): the brand tint,
+ *   action.secondary.surface.hover, as on MenuItem.
  * - State=Active   → the option the arrow keys are on. Select marks it with
- *   `data-active` (Hover's fill, so the pointer and the keys look the same)
- *   and, when the keyboard put it there, `data-focus-visible`: Figma's Focus
- *   Ring, 2px stroke/focused, 2px out from the row.
- * - State=Selected → `selected`, which sets `aria-selected`:
- *   neutral/tonal/surface/default and a 16px Check (Phosphor `check`) in
- *   text/primary, the label's colour.
+ *   `data-active` (Hover's tint, so the pointer and the keys look the same)
+ *   and, when the keyboard put it there, `data-focus-visible`: the 2px
+ *   stroke/focused ring, 2px out from the row.
+ * - State=Selected → `selected`, which sets `aria-selected`: the label in
+ *   Body/sm-semibold and a 16px check in the brand colour
+ *   (action.secondary.content.default). No fill: the tint is for the
+ *   pointer and the keys only.
  * - Label          → `children`.
  *
  * Figma has no Disabled option, so there is none.
  *
- * Every colour and type style is the one the Figma layer is bound to. Where
- * code departs from Figma, the reason is in docs/figma-sync.md ("SelectOption").
+ * Where code departs from Figma, the reason is in docs/figma-sync.md ("SelectOption").
  */
 const selectOption = cva([
-  /* Auto layout: 8 / 12 padding, 8 gap, radius 6 (raw in Figma), fills the menu's width.
-     Label: Body/sm-regular in text/primary, in every state. 8 + 20 + 8 = Figma's fixed 36. */
-  'flex w-full cursor-pointer items-center gap-2 rounded-6 px-3 py-2 text-left text-body-sm-regular text-text-primary',
+  /* At least 40 high, 8 / 12 padding (the design's 10px sides snap to 12, as on MenuItem),
+     12px between the label and the check, radius 8. Label: Body/sm-regular in text/primary. */
+  'flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-8 px-3 py-2 text-left text-body-sm-regular text-text-primary',
   'select-none transition-colors',
-  /* State=Hover, and State=Active (the option the arrow keys are on) — neutral.tonal.surface.default fill. */
-  'hover:bg-neutral-tonal-surface-default data-active:bg-neutral-tonal-surface-default',
-  /* State=Selected — neutral.tonal.surface.default fill (the check is the child below). */
-  'aria-selected:bg-neutral-tonal-surface-default',
-  /* State=Active's Focus Ring, when the keyboard put the option there: 2px stroke.focused, 2px out. */
+  /* State=Hover, and State=Active (the option the arrow keys are on): the brand tint. */
+  'hover:bg-action-secondary-surface-hover data-active:bg-action-secondary-surface-hover',
+  /* State=Selected: the label in semibold (the check is the child below). */
+  'aria-selected:text-body-sm-semibold',
+  /* State=Active's focus ring, when the keyboard put the option there: 2px stroke.focused, 2px out. */
   'data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-stroke-focused',
 ]);
 
@@ -57,9 +58,14 @@ export const SelectOption = React.forwardRef<HTMLDivElement, SelectOptionProps>(
     >
       {/* Label: fills the row, so the check sits at the right edge. */}
       <span className="min-w-0 flex-1 truncate">{children}</span>
-      {/* Icon / Check: Phosphor Check, 16px, its vector bound to text/primary.
+      {/* Icon / Check: 16px, in the brand colour. Always there, and hidden unless selected, so the
+          list (as wide as its widest option) doesn't change width as the choice moves.
           Hidden from assistive tech: aria-selected says the same. */}
-      {selected && <Icon name="check" size={16} className="text-text-primary" />}
+      <Icon
+        name="check"
+        size={16}
+        className={cn('shrink-0 text-action-secondary-content-default', !selected && 'invisible')}
+      />
     </div>
   ),
 );
