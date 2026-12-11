@@ -35,8 +35,13 @@ import {
 export const calendarSurface =
   'rounded-16 bg-surface-elevated p-3 text-text-primary shadow-elevation-3 inset-ring inset-ring-stroke-subtle';
 
-/** The footer under a calendar: a 1px stroke.subtle line with 12px either side (the design's 10 snaps to 12). */
-export const calendarFooter = 'mt-3 flex items-center justify-between gap-2 border-t border-stroke-subtle pt-3';
+/**
+ * The footer under a calendar: a 1px stroke.subtle line with 12px either side (the design's 10 snaps to 12).
+ * It takes the panel's width and never sets it (`w-0 min-w-full`): the days set the width, and a long
+ * hint wraps instead of widening the panel (fonts differ by platform).
+ */
+export const calendarFooter =
+  'mt-3 flex w-0 min-w-full items-center justify-between gap-2 border-t border-stroke-subtle pt-3';
 
 /* ── Keyboard: one tab stop per calendar, arrows move the focus ─────────────── */
 

@@ -257,8 +257,8 @@ export const DateInput = React.forwardRef<HTMLButtonElement, DateInputProps>(fun
           max={maxDay}
           footer={
             <>
-              <span className="text-caption-md-regular text-text-subtle">{hint}</span>
-              <span className="flex gap-1">
+              <span className="min-w-0 text-caption-md-regular text-text-subtle">{hint}</span>
+              <span className="flex shrink-0 gap-1">
                 {clearable && (
                   <button type="button" className={cn(footerLink)} onClick={() => choose('')}>
                     Clear
