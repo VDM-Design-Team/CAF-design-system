@@ -357,3 +357,77 @@ const grid = (theme: 'light' | 'dark'): Story => ({
 
 export const StatesLight = grid('light');
 export const StatesDark = grid('dark');
+
+/* ── Pills and cards (new design, Dec 2026) ──────────────────────────────── */
+
+const METHODS = ['Wire transfer', 'YourSafe', 'SEPA', 'ACH', 'Credit card'];
+
+/** `variant="pill"`: Create cost's payment method. Pills wrap in a row 8px apart; the keyboard is the same. */
+export const Pills: Story = {
+  args: { variant: 'pill', label: 'Payment method', options: METHODS, defaultValue: 'SEPA', helper: undefined, name: 'method' },
+  play: async ({ args, canvas }) => {
+    const group = canvas.getByRole('radiogroup', { name: 'Payment method' });
+    const pills = [...group.querySelectorAll('label')];
+    await expect(pills).toHaveLength(5);
+    await expect(pills[1].getBoundingClientRect().left - pills[0].getBoundingClientRect().right).toBe(8);
+    await userEvent.click(canvas.getByText('ACH'));
+    await expect(canvas.getByRole('radio', { name: 'ACH' })).toBeChecked();
+    await expect(args.onValueChange).toHaveBeenCalledWith('ACH');
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(canvas.getByRole('radio', { name: 'Credit card' })).toBeChecked();
+  },
+};
+
+const REASONS = [
+  { value: 'missing', label: 'Payment hasn’t arrived', description: 'It shows as paid, but the money isn’t in your account.' },
+  { value: 'amount', label: 'Paid the wrong amount', description: 'You received more or less than the invoice.' },
+  { value: 'declined', label: 'Cost wasn’t approved', description: 'You think it was declined by mistake.' },
+  {
+    value: 'details',
+    label: 'Payment details are wrong',
+    description: 'The bank account or name we use is out of date.',
+    badge: 'Suggested',
+  },
+  { value: 'other', label: 'Something else', description: 'Anything else about this cost.' },
+];
+
+/**
+ * `variant="card"`: a partner's "What’s wrong?". Two columns once the group is 512px wide, one below, 12px apart.
+ * With `error`, every card takes the critical stroke until one is chosen.
+ */
+export const Cards: Story = {
+  args: {
+    variant: 'card',
+    label: 'What’s wrong?',
+    options: REASONS,
+    helper: undefined,
+    required: true,
+    error: 'Choose what’s wrong.',
+    name: 'reason',
+  },
+  render: (args) => (
+    <div className="flex flex-col gap-8">
+      <div className="max-w-2xl" data-testid="wide">
+        <RadioGroup {...args} />
+      </div>
+      <div className="max-w-xs" data-testid="narrow">
+        <RadioGroup {...args} name="reason-narrow" />
+      </div>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const rows = (id: string) => {
+      const cards = [...canvas.getByTestId(id).querySelectorAll('label')];
+      return new Set(cards.map((card) => Math.round(card.getBoundingClientRect().left))).size;
+    };
+    await expect(rows('wide')).toBe(2);
+    await expect(rows('narrow')).toBe(1);
+    const [first, second] = [...canvas.getByTestId('wide').querySelectorAll('label')];
+    await expect(second.getBoundingClientRect().left - first.getBoundingClientRect().right).toBe(12);
+    const radio = canvas.getAllByRole('radio', { name: 'Payment details are wrong' })[0];
+    await expect(radio).toHaveAttribute('aria-invalid', 'true');
+    await expect(radio).toHaveAccessibleDescription('The bank account or name we use is out of date. Suggested');
+    await userEvent.click(radio);
+    await expect(radio).toBeChecked();
+  },
+};
