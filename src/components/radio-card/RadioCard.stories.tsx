@@ -76,7 +76,7 @@ const insetStroke = (colour: string, width: 1 | 2) => `${colour} 0px 0px 0px ${w
 const grid = (theme: 'light' | 'dark'): Story => ({
   name: `States — ${theme === 'light' ? 'Light' : 'Dark'}`,
   render: () => (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid w-full max-w-2xl grid-cols-2 gap-3">
       {STATES.map(({ state, props }) => (
         <RadioCard
           key={state}
@@ -113,7 +113,9 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           const card = canvasElement.querySelector(`[data-state="${state}"]`)!.closest('label')!;
           const style = getComputedStyle(card);
           const [stroke, fill, title] = expected[state];
-          const [titleEl, descEl] = card.querySelectorAll<HTMLElement>('span[id]');
+          const input = card.querySelector('input')!;
+          const titleEl = document.getElementById(input.getAttribute('aria-labelledby')!)!;
+          const descEl = document.getElementById(input.getAttribute('aria-describedby')!.split(' ')[0])!;
           expect([state, style.boxShadow.includes(stroke), style.backgroundColor]).toEqual([state, true, fill]);
           expect(getComputedStyle(titleEl).color).toBe(title);
           expect(getComputedStyle(titleEl).fontWeight).toBe('600');
@@ -121,7 +123,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           // Radius 12, 16px across and 12px down; the radio 12px before the text.
           expect(style.borderRadius).toBe('12px');
           expect([style.paddingLeft, style.paddingTop]).toEqual(['16px', '12px']);
-          const radio = card.querySelector('input')!.parentElement!;
+          const radio = input.parentElement!;
           expect(titleEl.getBoundingClientRect().left - radio.getBoundingClientRect().right).toBe(12);
         }
       },
@@ -132,3 +134,16 @@ const grid = (theme: 'light' | 'dark'): Story => ({
 
 export const StatesLight = grid('light');
 export const StatesDark = grid('dark');
+
+/** On a narrow card the badge drops under the title instead of squeezing the text. */
+export const NarrowWithBadge: Story = {
+  decorators: [(Story) => <div className="w-64">{Story()}</div>],
+  play: async ({ canvas }) => {
+    const title = canvas.getByText('Payment details are wrong');
+    const badge = canvas.getByText('Suggested');
+    const description = canvas.getByText('The bank account or name we use is out of date.');
+    // The description keeps the card's text width: wider than the title's line minus the badge.
+    await expect(description.getBoundingClientRect().width).toBeGreaterThan(160);
+    await expect(badge.getBoundingClientRect().top).toBeGreaterThanOrEqual(title.getBoundingClientRect().top);
+  },
+};

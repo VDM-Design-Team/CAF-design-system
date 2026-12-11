@@ -18,8 +18,9 @@ import { Tag } from '../tag';
  *   the radio (`aria-labelledby`).
  * - `description` → Caption/md-regular in text.secondary, 2px under the
  *   title. It describes the radio (`aria-describedby`).
- * - `badge` → a Tag (info) at the card's end, such as "Suggested". It is
- *   read with the description.
+ * - `badge` → a Tag (info) at the end of the title's line, such as
+ *   "Suggested"; on a narrow card it drops under the title. It is read with
+ *   the description.
  * - The card: surface.elevated, radius 12, 16px across and 12px down (the
  *   design's 14 snaps to 12), a 1px neutral.outline.border.default stroke
  *   inside the edge.
@@ -84,8 +85,16 @@ export const RadioCard = React.forwardRef<HTMLInputElement, RadioCardProps>(
           {...radio}
         />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span id={labelId} className={cn('text-body-sm-semibold text-text-primary', disabledText)}>
-            {label}
+          {/* The title, with the badge at the row's end; the badge drops under the title when the card is narrow. */}
+          <span className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+            <span id={labelId} className={cn('min-w-0 text-body-sm-semibold text-text-primary', disabledText)}>
+              {label}
+            </span>
+            {badgeId && (
+              <Tag id={badgeId} status="info">
+                {badge}
+              </Tag>
+            )}
           </span>
           {descriptionId && (
             <span id={descriptionId} className={cn('text-caption-md-regular text-text-secondary', disabledText)}>
@@ -93,11 +102,6 @@ export const RadioCard = React.forwardRef<HTMLInputElement, RadioCardProps>(
             </span>
           )}
         </span>
-        {badgeId && (
-          <Tag id={badgeId} status="info">
-            {badge}
-          </Tag>
-        )}
       </label>
     );
   },
