@@ -3,61 +3,60 @@ import { cva } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
 
 /**
- * DatePickerDay — built from the CAF Figma library, page "Form":
- * `Date Picker / Day` (State, with a Day label), one 36×36 day in a
- * calendar. Use it through Calendar or RangeCalendar, which lay out the
- * month, work out each day's state and move focus with the keyboard.
+ * DatePickerDay — one day in a calendar, from `Date Picker / Day` restyled to
+ * the new CAF design (Dec 2026). It is 36 high and 40 wide, so seven fill
+ * the calendar's 280px row with no gap, and a range's tint runs unbroken
+ * from start to end. Use it through Calendar or RangeCalendar, which lay out
+ * the month, work out each day's state and move focus with the keyboard.
  *
- * Figma → code:
- * - State=Default       → the button as it is.
- * - State=Today         → `today`: a 1px inside `stroke.focused` ring, and
- *   `aria-current="date"`. It adds to Default and In Range.
- * - State=Selected      → `selected`: the `action.primary` fill and its
- *   content colour.
- * - State=Today + Selected → `today` and `selected`: Selected's look plus the
- *   Today Mark, a 1px ring inset 2px (radius 4) in the selected content
- *   colour `action.primary.content.default`, where Today's stroke.focused
- *   ring would vanish on the fill.
- * - State=In Range      → `inRange`: a `neutral.tonal.surface.default` fill,
- *   the days between a range's Selected ends.
- * - State=Outside Month → `outsideMonth`: a neighbouring month's day, drawn
- *   for context in `text.disabled`. It isn't a target, so the button is
+ * States:
+ * - Default       → no fill, Body/sm-regular in text.primary, tabular
+ *   figures. Hover: the brand tint (action.secondary.surface.hover), as on
+ *   MenuItem and SelectOption.
+ * - Today         → `today`: semibold, with a 1px stroke.brand.medium ring
+ *   inside the edge, and `aria-current="date"`.
+ * - Selected      → `selected`: the action.primary fill, its content colour,
+ *   semibold. A selected day shows no Today ring.
+ * - In Range      → `inRange`: the days between a range's ends, in
+ *   action.secondary.surface.selected (the brand tint) with square corners.
+ *   `rangeStart` / `rangeEnd` square the inner side of a range's selected
+ *   ends, so the tint and the ends join up.
+ * - Outside Month → `outsideMonth`: a neighbouring month's day, drawn for
+ *   context in text.disabled. It isn't a target, so the button is
  *   `disabled`. It wins over the other states.
- * - Day                 → `children`.
+ * - Unavailable   → `unavailable`: a day before the calendar's `min` or
+ *   after its `max`, in text.disabled with no hover. It is `aria-disabled`,
+ *   not `disabled`, so the arrow keys can still land on it (and say so);
+ *   the calendar ignores a click on it.
+ * - Day           → `children`.
  *
- * Every colour is the semantic variable the Figma layer is bound to. Where
- * code departs from Figma, the reason is in docs/figma-sync.md
+ * Where code departs from Figma, the reason is in docs/figma-sync.md
  * ("DatePickerDay").
  */
 export const datePickerDayVariants = cva(
-  // Figma: 36×36, radius 6 (raw), the label centred, Body/sm-regular.
-  'inline-flex size-9 shrink-0 items-center justify-center rounded-6 text-body-sm-regular',
+  /* 36 high, 40 wide, radius 8, the label centred, Body/sm-regular with tabular figures. */
+  'inline-flex h-9 w-10 shrink-0 items-center justify-center rounded-8 text-body-sm-regular tabular-nums transition-colors',
   {
     variants: {
       state: {
-        /* State=Default: no fill, text.primary. */
-        default: 'text-text-primary',
-        /* State=Selected: action.primary fill and its content colour. */
-        selected: 'bg-action-primary-surface-default text-action-primary-content-default',
-        /* State=In Range: neutral.tonal.surface.default fill, text.primary. */
-        'in-range': 'bg-neutral-tonal-surface-default text-text-primary',
-        /* State=Outside Month: no fill, text.disabled. */
+        /* No fill, text.primary; the brand tint on hover. */
+        default: 'text-text-primary enabled:not-aria-disabled:hover:bg-action-secondary-surface-hover',
+        /* action.primary fill and its content colour, semibold. */
+        selected: 'bg-action-primary-surface-default text-body-sm-semibold text-action-primary-content-default',
+        /* The brand tint, square corners, text.primary. */
+        'in-range': 'rounded-none bg-action-secondary-surface-selected text-text-primary',
+        /* No fill, text.disabled. */
         'outside-month': 'text-text-disabled',
       },
-      /* State=Today: drawn per state, below. */
+      /* Today: drawn per state, below. */
       today: { false: '', true: '' },
     },
     compoundVariants: [
-      /* State=Today: 1px inside stroke.focused, over the day's fill. */
-      { state: ['default', 'in-range'], today: true, class: 'inset-ring inset-ring-stroke-focused' },
-      /* State=Today + Selected: the Today Mark instead, a 1px action.primary.content.default
-         ring inset 2px, radius 4. A pseudo-element, so the focus ring (the outline) still
-         shows around the day. */
+      /* Today: semibold, a 1px stroke.brand.medium ring inside the edge, over the day's fill. */
       {
-        state: 'selected',
+        state: ['default', 'in-range'],
         today: true,
-        class:
-          'relative before:pointer-events-none before:absolute before:inset-0.5 before:rounded-4 before:border before:border-action-primary-content-default',
+        class: 'text-body-sm-semibold inset-ring inset-ring-stroke-brand-medium',
       },
     ],
     defaultVariants: { state: 'default', today: false },
@@ -66,24 +65,44 @@ export const datePickerDayVariants = cva(
 
 const interactive = [
   'cursor-pointer disabled:cursor-default',
-  // Figma has no Hover or Focus state; the ring is stroke.focused, as on Button.
+  /* Unavailable (outside min / max): text.disabled and the not-allowed cursor. */
+  'aria-disabled:cursor-not-allowed aria-disabled:text-text-disabled',
+  /* Keyboard focus: the 2px stroke.focused ring, 2px out, as on Button. */
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focused',
 ];
 
 export interface DatePickerDayProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  /** Figma State=Today: today's date. Adds the ring to Default and In Range, the Today Mark to Selected (Today + Selected). */
+  /** Today's date: semibold with a ring (none when selected), and `aria-current="date"`. */
   today?: boolean;
-  /** Figma State=Selected: the chosen date, or either end of a range. */
+  /** The chosen date, or either end of a range. */
   selected?: boolean;
-  /** Figma State=In Range: a day between a range's ends. */
+  /** A day between a range's ends. */
   inRange?: boolean;
-  /** Figma State=Outside Month: a neighbouring month's day. Inactive (`disabled`). */
+  /** A selected range start with days after it: its right side is square, to join the tint. */
+  rangeStart?: boolean;
+  /** A selected range end with days before it: its left side is square, to join the tint. */
+  rangeEnd?: boolean;
+  /** A neighbouring month's day. Inactive (`disabled`). */
   outsideMonth?: boolean;
+  /** Before the calendar's `min` or after its `max`: `aria-disabled`, still reachable with the arrow keys. */
+  unavailable?: boolean;
 }
 
 export const DatePickerDay = React.forwardRef<HTMLButtonElement, DatePickerDayProps>(
   (
-    { className, today = false, selected = false, inRange = false, outsideMonth = false, disabled, type = 'button', ...props },
+    {
+      className,
+      today = false,
+      selected = false,
+      inRange = false,
+      rangeStart = false,
+      rangeEnd = false,
+      outsideMonth = false,
+      unavailable = false,
+      disabled,
+      type = 'button',
+      ...props
+    },
     ref,
   ) => {
     const state = outsideMonth ? 'outside-month' : selected ? 'selected' : inRange ? 'in-range' : 'default';
@@ -94,7 +113,14 @@ export const DatePickerDay = React.forwardRef<HTMLButtonElement, DatePickerDayPr
         type={type}
         disabled={outsideMonth || disabled}
         aria-current={isToday ? 'date' : undefined}
-        className={cn(datePickerDayVariants({ state, today: isToday }), interactive, className)}
+        aria-disabled={!outsideMonth && unavailable ? true : undefined}
+        className={cn(
+          datePickerDayVariants({ state, today: isToday }),
+          interactive,
+          selected && rangeStart && 'rounded-r-none',
+          selected && rangeEnd && 'rounded-l-none',
+          className,
+        )}
         {...props}
       />
     );

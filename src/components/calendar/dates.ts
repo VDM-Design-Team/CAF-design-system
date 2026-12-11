@@ -91,3 +91,9 @@ export function monthWeeks(month: Date): Date[][] {
   const start = addDays(first, -weekday(first));
   return Array.from({ length: 6 }, (_, w) => Array.from({ length: 7 }, (_, d) => addDays(start, w * 7 + d)));
 }
+
+/** The written date the new CAF design shows: "Nov 23, 2026". */
+export const shortDate = (d: Date) => `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}, ${d.getFullYear()}`;
+
+/** The last day of `d`'s month. */
+export const endOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth() + 1, 0);

@@ -338,7 +338,7 @@ export const AdminPublishes: Story = {
     await waitFor(() => expect(title).toHaveFocus());
     await expect(title).toHaveAccessibleDescription('Enter a title.');
     await expect(within(dialog).getByRole('textbox', { name: 'Version' })).toHaveAccessibleDescription('Enter a version, like 2.5.6.');
-    await expect(within(dialog).getByRole('combobox', { name: 'Release Date' })).toHaveAccessibleDescription('Choose a release date.');
+    await expect(within(dialog).getByRole('combobox', { name: /^Release Date/ })).toHaveAccessibleDescription('Choose a release date.');
     // Features: RepeatableField's error state, the empty row marked and the message under it.
     const feature = within(dialog).getByRole('textbox', { name: 'Features 1' });
     await expect(feature).toHaveAttribute('aria-invalid', 'true');
@@ -352,9 +352,9 @@ export const AdminPublishes: Story = {
     await expect(version).toHaveAttribute('aria-invalid', 'true');
     await userEvent.type(version, '.0');
     await expect(version).not.toHaveAttribute('aria-invalid', 'true');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Choose date' }));
+    await userEvent.click(within(dialog).getByRole('combobox', { name: /^Release Date/ }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Monday 2 November 2026' }));
-    await expect(within(dialog).getByRole('combobox', { name: 'Release Date' })).toHaveValue('2026-11-02');
+    await expect(within(dialog).getByRole('combobox', { name: /^Release Date/ })).toHaveTextContent('Nov 2, 2026');
     await userEvent.click(within(dialog).getByRole('radio', { name: 'User' }));
     await userEvent.type(feature, 'Upload a sheet of recurring costs');
     await expect(feature).not.toHaveAttribute('aria-invalid');

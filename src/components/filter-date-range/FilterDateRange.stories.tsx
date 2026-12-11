@@ -63,7 +63,7 @@ function tokenColour(token: string) {
 }
 
 /**
- * Step 4 of pattern 02 with the pointer: the field opens the picker on October and November with focus on today;
+ * Step 4 of pattern 02 with the pointer: the field opens the picker on October with focus on today;
  * the first day is the start, the second the end; then it closes, focus is back on the field, and the field shows
  * “12–24 Oct” (today is in 2026) while a screen reader hears “12–24 Oct 2026”.
  */
@@ -78,7 +78,6 @@ export const Playground: Story = {
     await expect(field).toHaveAttribute('aria-expanded', 'true');
     await expect(field).toHaveAttribute('aria-controls', picker.id);
     await expect(within(picker).getByRole('grid', { name: 'October 2026' })).toBeVisible();
-    await expect(within(picker).getByRole('grid', { name: 'November 2026' })).toBeVisible();
     await waitFor(() => expect(day(canvas, 'Saturday 24 October 2026')).toHaveFocus());
 
     await userEvent.click(day(canvas, 'Saturday 24 October 2026'));
@@ -276,15 +275,16 @@ const states = (theme: 'light' | 'dark'): Story => ({
       // Open: Date Picker / Range on its own surface, space.4 from the field, flush left. A short preview flips
       // it above the field, so either side counts. defaultOpen doesn't take focus.
       const picker = within(cell).getByRole('dialog', { name: 'Release date' });
-      const panel = within(picker).getByRole('group');
+      const panel = picker.querySelector<HTMLElement>('[role="group"]')!;
       const p = panel.getBoundingClientRect();
       await expect(getComputedStyle(panel).backgroundColor).toBe(want.panel);
-      await expect(getComputedStyle(panel).borderRadius).toBe('12px');
+      await expect(getComputedStyle(panel).borderRadius).toBe('16px');
       await expect(getComputedStyle(picker).backgroundColor).toBe('rgba(0, 0, 0, 0)');
       await expect(Math.abs(p.top - f.bottom - 4) < 0.6 || Math.abs(f.top - p.bottom - 4) < 0.6).toBe(true);
       near(p.left, f.left);
       await expect(field).not.toHaveFocus();
-      await expect(within(picker).getAllByRole('grid')).toHaveLength(2);
+      await expect(within(picker).getAllByRole('grid')).toHaveLength(1);
+      await expect(within(picker).getByRole('group', { name: 'Presets' })).toBeVisible();
       await expect(within(picker).getByRole('grid', { name: 'October 2026' })).toBeVisible();
     }
   },

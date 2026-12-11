@@ -32,14 +32,15 @@ import { RangeCalendar, type DateRange } from '../range-calendar';
  *   to the right edge, when there's no room.
  *
  * Picking: opening moves focus to the calendar (the range's start, else
- * today). The first day picked is the start and the second the end, in
- * either order; then the picker closes, focus comes back to the field, and
+ * today). A preset (Last 7 days…) picks a range at once; otherwise the first
+ * day picked is the start and the second the end, in either order. Then the
+ * picker closes, focus comes back to the field, and
  * `onValueChange` gets `{ start, end }` (local midnight, start first).
  * Escape, a click outside or Tab past the calendar close it without changing
  * the range (a half-picked one is dropped).
  *
  * It is a `<button role="combobox" aria-haspopup="dialog">` (a range is picked,
- * not typed; DateInput is the typed one):
+ * not typed):
  * named by `label` ("Period"), with the range (or the placeholder) as its
  * value. ↓ or ↑ open the picker, or go into it when it is open. The picker is
  * a non-modal dialog with the same name.
@@ -202,7 +203,7 @@ export const FilterDateRange = React.forwardRef<HTMLButtonElement, FilterDateRan
       panelRole="dialog"
       panelRef={panelRef}
       label={label}
-      /* RangeCalendar draws its own surface (Date Picker / Range: radius 12, padding 8, Elevation 3). */
+      /* RangeCalendar draws its own surface (radius 16, padding 12, Elevation 3). */
       surface={false}
     >
       <RangeCalendar value={range} today={today} onChange={choose} />

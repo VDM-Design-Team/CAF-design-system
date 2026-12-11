@@ -25,14 +25,23 @@ import {
  */
 
 /**
- * `Date Picker / Calendar`'s and `/ Range`'s panel:
- * - Fill   → `surface.elevated` (since 3 Nov 2026, decision menu-surface: every popover)
+ * The calendar panel (new CAF design, Dec 2026):
+ * - Fill   → `surface.elevated`, the overlay surface, as every popover
  * - Stroke → 1px inside `stroke.subtle` (an inset ring)
- * - Radius → `radius.12` (Figma: raw 12)
- * - Effect → `shadow-elevation-3` (Figma: the Elevation Dark/3 style), as on Popover
+ * - Radius → `radius.16` (was 12)
+ * - Effect → `shadow-elevation-3`, as on Popover (the design's softer shadow waits on GDL issue #13)
+ * - Padding → 12 (`p-3`): seven 40px days make a 304px panel
  */
 export const calendarSurface =
-  'rounded-12 bg-surface-elevated text-text-primary shadow-elevation-3 inset-ring inset-ring-stroke-subtle';
+  'rounded-16 bg-surface-elevated p-3 text-text-primary shadow-elevation-3 inset-ring inset-ring-stroke-subtle';
+
+/**
+ * The footer under a calendar: a 1px stroke.subtle line with 12px either side (the design's 10 snaps to 12).
+ * It takes the panel's width and never sets it (`w-0 min-w-full`): the days set the width, and a long
+ * hint wraps instead of widening the panel (fonts differ by platform).
+ */
+export const calendarFooter =
+  'mt-3 flex w-0 min-w-full items-center justify-between gap-2 border-t border-stroke-subtle pt-3';
 
 /* ── Keyboard: one tab stop per calendar, arrows move the focus ─────────────── */
 
@@ -144,8 +153,7 @@ export function useCalendarGrid({
 
 /* ── One month: header, weekdays, six weeks of days ─────────────────────────── */
 
-/* Figma's Icon / Previous Month and Icon / Next Month: a 20px caret in
-   text.secondary, no frame. In code it's a button the size of the glyph. */
+/* ‹ and ›: 32 × 32, radius 8, a 20px chevron in text.subtle; the brand tint and text.primary on hover. */
 function MonthButton({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
   return (
     <button
@@ -153,8 +161,8 @@ function MonthButton({ icon, label, onClick }: { icon: IconName; label: string; 
       aria-label={label}
       onClick={onClick}
       className={cn(
-        'inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-4 text-text-secondary',
-        // Figma has no Focus state; the ring is stroke.focused, as on Button.
+        'inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-8 text-text-subtle transition-colors',
+        'hover:bg-action-secondary-surface-hover hover:text-text-primary',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focused',
       )}
     >
@@ -166,6 +174,12 @@ function MonthButton({ icon, label, onClick }: { icon: IconName; label: string; 
 export interface DayState {
   selected?: boolean;
   inRange?: boolean;
+  /** A range's first day, with days after it. */
+  rangeStart?: boolean;
+  /** A range's last day, with days before it. */
+  rangeEnd?: boolean;
+  /** Outside the calendar's `min` / `max`: can't be picked. */
+  unavailable?: boolean;
 }
 
 export interface CalendarMonthProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -173,7 +187,7 @@ export interface CalendarMonthProps extends React.HTMLAttributes<HTMLDivElement>
   month: Date;
   today: Date;
   grid: CalendarGrid;
-  /** Selected and In Range, for a day of this month. */
+  /** Selected, In Range, the range's ends and Unavailable, for a day of this month. */
   dayState: (day: Date) => DayState;
   onPick: (day: Date) => void;
   /** Shows the ‹ button. */
@@ -183,17 +197,18 @@ export interface CalendarMonthProps extends React.HTMLAttributes<HTMLDivElement>
 }
 
 /**
- * The inside of `Date Picker / Calendar`: vertical auto layout, padding 16,
- * gap 12 (raw) → `p-4 gap-3`.
- * - Month Header: ‹, Month (Body/sm-semibold, `text.primary`) and ›, space
- *   between. The month is a polite live region, so paging is announced.
- * - Weekdays: Mo … Su, 36×24 each, 4 apart, Caption/md-medium in `text.subtle`.
- * - Days: six weeks of DatePickerDays, 4 apart both ways.
+ * One month: the header, then the grid, 6px apart.
+ * - Header: ‹, the month (Body/md-semibold, `text.primary`; the design's
+ *   15px Poppins snaps to 16, and Poppins waits on GDL issue #14) and ›,
+ *   space between. The month is a polite live region, so paging is announced.
+ * - Weekdays: Mo … Su, 28 high, Caption/md-bold in `text.subtle`.
+ * - Days: six weeks of 40 × 36 DatePickerDays, no gap across, 2px between weeks.
  *
  * It's an ARIA grid, labelled by the month: the weekdays are its column
  * headers (read as "Monday"…), each day a gridcell holding its button.
  * `aria-selected` marks the selection; neighbouring months' days are
- * disabled.
+ * disabled; days outside min / max are `aria-disabled` and a click on one
+ * does nothing.
  */
 export const CalendarMonth = React.forwardRef<HTMLDivElement, CalendarMonthProps>(function CalendarMonth(
   { month, today, grid, dayState, onPick, onPrevious, onNext, className, ...props },
@@ -201,34 +216,40 @@ export const CalendarMonth = React.forwardRef<HTMLDivElement, CalendarMonthProps
 ) {
   const headingId = React.useId();
   return (
-    <div ref={ref} className={cn('flex w-fit flex-col gap-3 p-4', className)} {...props}>
-      <div className="flex items-center justify-between">
-        {onPrevious && <MonthButton icon="caret-left" label="Previous month" onClick={onPrevious} />}
-        <span id={headingId} aria-live="polite" className="text-body-sm-semibold text-text-primary">
+    <div ref={ref} className={cn('flex w-fit flex-col gap-1.5', className)} {...props}>
+      <div className="flex items-center justify-between gap-2">
+        {onPrevious ? <MonthButton icon="chevron-left" label="Previous month" onClick={onPrevious} /> : <span className="size-8" />}
+        <span id={headingId} aria-live="polite" className="text-body-md-semibold text-text-primary">
           {monthLabel(month)}
         </span>
-        {onNext && <MonthButton icon="caret-right" label="Next month" onClick={onNext} />}
+        {onNext ? <MonthButton icon="chevron-right" label="Next month" onClick={onNext} /> : <span className="size-8" />}
       </div>
-      <div role="grid" aria-labelledby={headingId} className="flex flex-col gap-3" onKeyDown={grid.onKeyDown}>
-        <div role="row" className="flex gap-1">
+      <div role="grid" aria-labelledby={headingId} className="flex flex-col gap-0.5" onKeyDown={grid.onKeyDown}>
+        <div role="row" className="flex">
           {WEEKDAYS.map(({ short, long }) => (
             <div
               key={short}
               role="columnheader"
-              className="flex h-6 w-9 items-center justify-center text-caption-md-medium text-text-subtle"
+              className="flex h-7 w-10 items-center justify-center text-caption-md-bold text-text-subtle"
             >
               <span aria-hidden="true">{short}</span>
               <span className="sr-only">{long}</span>
             </div>
           ))}
         </div>
-        <div role="rowgroup" className="flex flex-col gap-1">
+        <div role="rowgroup" className="flex flex-col gap-0.5">
           {monthWeeks(month).map((week) => (
-            <div key={dayKey(week[0])} role="row" className="flex gap-1">
+            <div key={dayKey(week[0])} role="row" className="flex">
               {week.map((day) => {
                 const key = dayKey(day);
                 const inMonth = sameMonth(day, month);
-                const { selected = false, inRange = false } = inMonth ? dayState(day) : {};
+                const {
+                  selected = false,
+                  inRange = false,
+                  rangeStart = false,
+                  rangeEnd = false,
+                  unavailable = false,
+                } = inMonth ? dayState(day) : {};
                 return (
                   <div
                     key={key}
@@ -241,11 +262,16 @@ export const CalendarMonth = React.forwardRef<HTMLDivElement, CalendarMonthProps
                       data-date={inMonth ? key : undefined}
                       tabIndex={inMonth && key === grid.tabStop ? 0 : -1}
                       outsideMonth={!inMonth}
+                      unavailable={unavailable}
                       today={sameDay(day, today)}
                       selected={selected}
                       inRange={inRange}
+                      rangeStart={rangeStart}
+                      rangeEnd={rangeEnd}
                       aria-label={dayLabel(day)}
-                      onClick={() => onPick(day)}
+                      onClick={() => {
+                        if (!unavailable) onPick(day);
+                      }}
                       onFocus={() => grid.onDayFocus(day)}
                     >
                       {day.getDate()}

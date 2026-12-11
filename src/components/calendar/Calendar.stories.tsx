@@ -15,11 +15,12 @@ const meta = {
     docs: {
       description: {
         component:
-          'Built from the CAF Figma library, page **Form** (`Date Picker / Calendar`): one month for picking a date, ' +
-          'weeks from Monday, always six rows. The chosen `value` is Selected, `today` is Today, and the neighbouring ' +
-          'months’ days are Outside Month. ‹ / › page the month (`onMonthChange`); choosing a day calls `onChange`. ' +
-          'The days are one tab stop: arrows move by day and week, Home / End to the week’s ends, Page Up / Page Down ' +
-          'by month (Shift: year). The panel only; a Date field will put it in a Popover.',
+          'One month for picking a date, restyled to the new CAF design (Dec 2026): 304 wide, radius 16, padding 12, ' +
+          'weeks from Monday, always six rows. The chosen `value` is Selected, `today` is ringed, the neighbouring ' +
+          'months’ days are Outside Month, and days before `min` or after `max` are unavailable. ‹ / › page the ' +
+          'month (`onMonthChange`); choosing a day calls `onChange`. `footer` sits under the days, past a line ' +
+          '(DateInput’s Today and Clear). The days are one tab stop: arrows move by day and week, Home / End to the ' +
+          'week’s ends, Page Up / Page Down by month (Shift: year). The panel only; DateInput puts it in a Popover.',
       },
     },
   },
@@ -43,9 +44,9 @@ export const Playground: Story = {
   },
 };
 
-/* ── Figma's frame, in Light and Dark ──────────────────────────────────────
-   Every layer checked against the variable it's bound to: the panel, the
-   month, the carets, the weekdays and each Day state, plus Figma's sizes. */
+/* ── The design's frame, in Light and Dark ─────────────────────────────────
+   Every layer checked against its token: the panel, the month, the arrows,
+   the weekdays and each day state, plus the design's sizes. */
 
 /* A token's computed colour in the current theme. Measure before waitFor, never inside it:
    the probe is a DOM mutation, and waitFor reruns its callback on every mutation. */
@@ -81,12 +82,11 @@ const frame = (theme: 'light' | 'dark'): Story => ({
       stroke: tokenColour('stroke-subtle'),
       shadow: utilityShadow('shadow-elevation-3 inset-ring inset-ring-stroke-subtle'),
       primary: tokenColour('text-primary'),
-      secondary: tokenColour('text-secondary'),
       subtle: tokenColour('text-subtle'),
       disabled: tokenColour('text-disabled'),
       selectedFill: tokenColour('action-primary-surface-default'),
       selectedText: tokenColour('action-primary-content-default'),
-      today: `${tokenColour('stroke-focused')} 0px 0px 0px 1px inset`,
+      today: `${tokenColour('stroke-brand-medium')} 0px 0px 0px 1px inset`,
     };
     const panel = canvas.getByRole('group');
     const month = canvas.getByText('September 2026');
@@ -102,12 +102,13 @@ const frame = (theme: 'light' | 'dark'): Story => ({
       expect(p.backgroundColor).toBe(want.panel);
       expect(p.boxShadow).toContain(`${want.stroke} 0px 0px 0px 1px inset`);
       expect(p.boxShadow).toBe(want.shadow);
-      expect(p.borderRadius).toBe('12px');
-      expect(p.padding).toBe('16px');
+      expect(p.borderRadius).toBe('16px');
+      expect(p.padding).toBe('12px');
       expect(getComputedStyle(month).color).toBe(want.primary);
       expect(getComputedStyle(month).fontWeight).toBe('600');
-      expect(getComputedStyle(previous).color).toBe(want.secondary);
-      expect(getComputedStyle(next).color).toBe(want.secondary);
+      expect(getComputedStyle(previous).color).toBe(want.subtle);
+      expect(getComputedStyle(next).color).toBe(want.subtle);
+      expect(getComputedStyle(monday).fontWeight).toBe('700');
       expect(getComputedStyle(monday).color).toBe(want.subtle);
       expect(getComputedStyle(outside).color).toBe(want.disabled);
       expect(getComputedStyle(plain).color).toBe(want.primary);
@@ -118,11 +119,11 @@ const frame = (theme: 'light' | 'dark'): Story => ({
       expect(getComputedStyle(today).color).toBe(want.primary);
     });
 
-    /* Figma's layout: 16 padding, a 20 header, 12 gaps, 36×24 weekdays, six weeks of 36 days 4 apart. */
+    /* The design's layout: 12 padding, a 32 header, 6 under it, 40×28 weekdays, six weeks of 40×36 days 2 apart. */
     const box = panel.getBoundingClientRect();
-    await expect([box.width, box.height]).toEqual([308, 336]);
-    await expect(monday.getBoundingClientRect().height).toBe(24);
-    await expect(next.getBoundingClientRect().width).toBe(20);
+    await expect([box.width, box.height]).toEqual([304, 318]);
+    await expect(monday.getBoundingClientRect().height).toBe(28);
+    await expect(next.getBoundingClientRect().width).toBe(32);
     await expect(plain.getBoundingClientRect().left - outside.getBoundingClientRect().left).toBe(40);
     await expect(canvas.getAllByRole('row')).toHaveLength(7);
     await expect(canvas.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(
@@ -243,5 +244,59 @@ export const KeyboardClampsToTheMonth: Story = {
     await userEvent.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}');
     await waitFor(() => expect(day(canvas, 'Monday 29 December 2025')).toHaveFocus());
     await expect(canvas.getByText('December 2025')).toBeInTheDocument();
+  },
+};
+
+/**
+ * `min` and `max`: days outside them are unavailable. They show in
+ * text.disabled and say so (`aria-disabled`), the arrow keys still reach
+ * them, and choosing one does nothing. "Can't be in the future" is
+ * `max={today}`.
+ */
+export const MinAndMax: Story = {
+  args: { defaultValue: null, min: new Date(2026, 8, 7), max: SEP_24 },
+  play: async ({ args, canvas }) => {
+    const future = day(canvas, 'Friday 25 September 2026');
+    const past = day(canvas, 'Sunday 6 September 2026');
+    const disabled = tokenColour('text-disabled');
+    await expect(future).toHaveAttribute('aria-disabled', 'true');
+    await expect(past).toHaveAttribute('aria-disabled', 'true');
+    await expect(day(canvas, 'Thursday 24 September 2026')).not.toHaveAttribute('aria-disabled');
+    await waitFor(() => expect(getComputedStyle(future).color).toBe(disabled));
+    await userEvent.click(future);
+    await expect(args.onChange).not.toHaveBeenCalled();
+    await expect(cell(canvas, 'Friday 25 September 2026')).toHaveAttribute('aria-selected', 'false');
+    // The keyboard still reaches it.
+    day(canvas, 'Thursday 24 September 2026').focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(future).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onChange).not.toHaveBeenCalled();
+  },
+};
+
+/** `footer` sits under the days: a 1px stroke.subtle line with 12px either side. */
+export const WithFooter: Story = {
+  args: {
+    footer: (
+      <>
+        <span className="text-caption-md-regular text-text-subtle">Can’t be in the future</span>
+        <button type="button" className="text-label-sm-bold text-action-secondary-content-default">
+          Today
+        </button>
+      </>
+    ),
+  },
+  play: async ({ canvas }) => {
+    const footer = canvas.getByText('Can’t be in the future').parentElement!;
+    const line = tokenColour('stroke-subtle');
+    await waitFor(() => {
+      const f = getComputedStyle(footer);
+      expect(f.borderTopWidth).toBe('1px');
+      expect(f.borderTopColor).toBe(line);
+      expect([f.marginTop, f.paddingTop]).toEqual(['12px', '12px']);
+      expect(f.justifyContent).toBe('space-between');
+    });
+    await expect(canvas.getByRole('group').getBoundingClientRect().width).toBe(304);
   },
 };

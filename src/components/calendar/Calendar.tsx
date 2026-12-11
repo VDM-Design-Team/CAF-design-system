@@ -1,24 +1,24 @@
 import * as React from 'react';
 import { cn } from '../../lib/cn';
-import { CalendarMonth, calendarSurface, useCalendarGrid } from './CalendarMonth';
-import { addMonths, sameDay, startOfDay, startOfMonth } from './dates';
+import { CalendarMonth, calendarFooter, calendarSurface, useCalendarGrid } from './CalendarMonth';
+import { addMonths, compareDays, sameDay, startOfDay, startOfMonth } from './dates';
 
 /**
- * Calendar — built from the CAF Figma library, page "Form":
- * `Date Picker / Calendar`, one month for picking a single date. Weeks start
- * on Monday, as in Figma and the app. It's the panel only: a later Date
- * field puts it in a Popover under its input.
+ * Calendar — one month for picking a single date, restyled to the new CAF
+ * design (Dec 2026). Weeks start on Monday. It's the panel only: DateInput
+ * puts it in a Popover under its button, with a Today / Clear footer.
  *
- * Figma → code:
- * - The panel → `surface.elevated` fill, 1px inside `stroke.subtle`,
- *   radius 12, Elevation 3, padding 16, 12 between header, weekdays and
- *   days.
- * - Month (text property, "September 2026") → the visible month, from
- *   `month` / `defaultMonth` (default: the selected date's month, else
- *   today's). ‹ and › page it and call `onMonthChange` with its 1st.
- * - The Day instances' states → worked out per day: the chosen `value` is
- *   Selected, `today` is Today, the neighbouring months' days are Outside
- *   Month. It always shows six weeks, as Figma does.
+ * - The panel → `surface.elevated`, 1px inside `stroke.subtle`, radius 16,
+ *   Elevation 3, padding 12: 304 wide.
+ * - The month → `month` / `defaultMonth` (default: the selected date's
+ *   month, else today's). ‹ and › page it and call `onMonthChange` with its
+ *   1st. It always shows six weeks.
+ * - The days → the chosen `value` is Selected, `today` is Today, the
+ *   neighbouring months' days are Outside Month, and days before `min` or
+ *   after `max` are Unavailable (they can't be chosen: "can't be in the
+ *   future" is `max={today}`).
+ * - `footer` → shown under the days, past a line (DateInput's Today and
+ *   Clear).
  *
  * Choosing a day (click, Enter or Space) calls `onChange` with that day at
  * local midnight. `value` controls the selection; without it the calendar
@@ -27,7 +27,8 @@ import { addMonths, sameDay, startOfDay, startOfMonth } from './dates';
  * Keyboard: the days are one tab stop (the selected day, else today, else
  * the 1st). ← → ↑ ↓ move by day and week, Home / End to the week's Monday /
  * Sunday, Page Up / Page Down by month (Shift: by year). The view follows
- * the focus into another month.
+ * the focus into another month. Unavailable days can be reached, and say
+ * they are unavailable, but not chosen.
  *
  * Where code departs from Figma, the reason is in docs/figma-sync.md
  * ("Calendar").
@@ -47,7 +48,17 @@ export interface CalendarProps extends Omit<React.HTMLAttributes<HTMLDivElement>
   onMonthChange?: (month: Date) => void;
   /** The day drawn as Today. Default: the real today; stories pin it. */
   today?: Date;
+  /** The earliest day that can be chosen. */
+  min?: Date | null;
+  /** The latest day that can be chosen (`today` for "can't be in the future"). */
+  max?: Date | null;
+  /** Shown under the days, past a line. */
+  footer?: React.ReactNode;
 }
+
+/** True when `day` is before `min` or after `max`. */
+export const outOfRange = (day: Date, min?: Date | null, max?: Date | null) =>
+  (min != null && compareDays(day, min) < 0) || (max != null && compareDays(day, max) > 0);
 
 export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calendar(
   {
@@ -58,6 +69,9 @@ export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function
     defaultMonth,
     onMonthChange,
     today: todayProp,
+    min,
+    max,
+    footer,
     className,
     ...props
   },
@@ -83,19 +97,18 @@ export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function
   };
 
   return (
-    <CalendarMonth
-      ref={ref}
-      role="group"
-      month={month}
-      today={today}
-      grid={grid}
-      dayState={(day) => ({ selected: sameDay(day, value) })}
-      onPick={pick}
-      onPrevious={() => setMonth(addMonths(month, -1))}
-      onNext={() => setMonth(addMonths(month, 1))}
-      className={cn(calendarSurface, className)}
-      {...props}
-    />
+    <div ref={ref} role="group" className={cn(calendarSurface, 'w-fit', className)} {...props}>
+      <CalendarMonth
+        month={month}
+        today={today}
+        grid={grid}
+        dayState={(day) => ({ selected: sameDay(day, value), unavailable: outOfRange(day, min, max) })}
+        onPick={pick}
+        onPrevious={() => setMonth(addMonths(month, -1))}
+        onNext={() => setMonth(addMonths(month, 1))}
+      />
+      {footer && <div className={calendarFooter}>{footer}</div>}
+    </div>
   );
 });
 Calendar.displayName = 'Calendar';
