@@ -9,12 +9,12 @@ const meta = {
     docs: {
       description: {
         component:
-          'Built from the CAF Figma library, page **Form** (`Date Picker / Day`): one 36×36 day in a calendar. ' +
-          'Figma’s State: Today is `today` (a `stroke.focused` ring, `aria-current="date"`), Selected is `selected`, ' +
-          'Today + Selected is both (the Today Mark: a 1px ring inset 2px in the selected content colour), ' +
-          'In Range is `inRange` (a neutral/tonal fill), Outside Month is `outsideMonth` (inactive, so `disabled`). ' +
-          'Day is `children`. ' +
-          'Use it through Calendar or RangeCalendar.',
+          'One day in a calendar, 40 wide and 36 high, radius 8, restyled to the new CAF design (Dec 2026). ' +
+          'Today is `today` (semibold, a 1px `stroke.brand.medium` ring, `aria-current="date"`), Selected is ' +
+          '`selected` (the `action.primary` fill, semibold; no Today ring), In Range is `inRange` (the brand tint, ' +
+          'square), `rangeStart` / `rangeEnd` square a selected end’s inner side, Unavailable is `unavailable` ' +
+          '(outside min / max: `aria-disabled`, `text.disabled`), Outside Month is `outsideMonth` (inactive, so ' +
+          '`disabled`). Hover is the brand tint. Use it through Calendar or RangeCalendar.',
       },
     },
   },
@@ -31,23 +31,28 @@ export const Playground: Story = {
   },
 };
 
-/* ── Every State, in Light and Dark ────────────────────────────────────────
-   Figma's six states on the calendar's surface (surface.neutral.faint), plus
-   Today on an In Range day (code's: Today adds its ring there too), each
-   checked against the variables its layers are bound to: the label colour,
-   the fill, Today's 1px inside stroke and Today + Selected's Today Mark. */
+/* ── Every state, in Light and Dark ────────────────────────────────────────
+   Each day on the calendar's surface, checked against its tokens: the label
+   colour and weight, the fill, Today's ring and the corners. */
 
+const R8 = '8px';
 const STATES = [
-  { state: 'Default', props: {}, bound: { text: 'text-primary', fill: null, ring: null, mark: null } },
+  { state: 'Default', props: {}, bound: { text: 'text-primary', fill: null, ring: null, weight: '400', radius: [R8, R8] } },
   {
     state: 'Today',
     props: { today: true },
-    bound: { text: 'text-primary', fill: null, ring: 'stroke-focused', mark: null },
+    bound: { text: 'text-primary', fill: null, ring: 'stroke-brand-medium', weight: '600', radius: [R8, R8] },
   },
   {
     state: 'Selected',
     props: { selected: true },
-    bound: { text: 'action-primary-content-default', fill: 'action-primary-surface-default', ring: null, mark: null },
+    bound: {
+      text: 'action-primary-content-default',
+      fill: 'action-primary-surface-default',
+      ring: null,
+      weight: '600',
+      radius: [R8, R8],
+    },
   },
   {
     state: 'Today + Selected',
@@ -56,23 +61,57 @@ const STATES = [
       text: 'action-primary-content-default',
       fill: 'action-primary-surface-default',
       ring: null,
-      mark: 'action-primary-content-default',
+      weight: '600',
+      radius: [R8, R8],
+    },
+  },
+  {
+    state: 'Range start',
+    props: { selected: true, rangeStart: true },
+    bound: {
+      text: 'action-primary-content-default',
+      fill: 'action-primary-surface-default',
+      ring: null,
+      weight: '600',
+      radius: [R8, '0px'],
     },
   },
   {
     state: 'In Range',
     props: { inRange: true },
-    bound: { text: 'text-primary', fill: 'neutral-tonal-surface-default', ring: null, mark: null },
+    bound: { text: 'text-primary', fill: 'action-secondary-surface-selected', ring: null, weight: '400', radius: ['0px', '0px'] },
   },
   {
     state: 'Today, in range',
     props: { today: true, inRange: true },
-    bound: { text: 'text-primary', fill: 'neutral-tonal-surface-default', ring: 'stroke-focused', mark: null },
+    bound: {
+      text: 'text-primary',
+      fill: 'action-secondary-surface-selected',
+      ring: 'stroke-brand-medium',
+      weight: '600',
+      radius: ['0px', '0px'],
+    },
+  },
+  {
+    state: 'Range end',
+    props: { selected: true, rangeEnd: true },
+    bound: {
+      text: 'action-primary-content-default',
+      fill: 'action-primary-surface-default',
+      ring: null,
+      weight: '600',
+      radius: ['0px', R8],
+    },
+  },
+  {
+    state: 'Unavailable',
+    props: { unavailable: true },
+    bound: { text: 'text-disabled', fill: null, ring: null, weight: '400', radius: [R8, R8] },
   },
   {
     state: 'Outside Month',
     props: { outsideMonth: true },
-    bound: { text: 'text-disabled', fill: null, ring: null, mark: null },
+    bound: { text: 'text-disabled', fill: null, ring: null, weight: '400', radius: [R8, R8] },
   },
 ] as const;
 
@@ -90,7 +129,7 @@ function tokenColour(token: string) {
 const grid = (theme: 'light' | 'dark'): Story => ({
   name: `States — ${theme === 'light' ? 'Light' : 'Dark'}`,
   render: () => (
-    <div className="flex w-fit items-end gap-6 rounded-12 bg-surface-neutral-faint p-4">
+    <div className="flex w-fit items-end gap-4 rounded-16 bg-surface-elevated p-4">
       {STATES.map(({ state, props }) => (
         <div key={state} className="flex flex-col items-center gap-2">
           <span className="text-caption-md-medium text-text-secondary">{state}</span>
@@ -111,40 +150,56 @@ const grid = (theme: 'light' | 'dark'): Story => ({
       text: tokenColour(bound.text),
       fill: bound.fill ? tokenColour(bound.fill) : 'rgba(0, 0, 0, 0)',
       ring: bound.ring ? `${tokenColour(bound.ring)} 0px 0px 0px 1px inset` : null,
-      mark: bound.mark ? tokenColour(bound.mark) : null,
+      weight: bound.weight,
+      radius: bound.radius,
     }));
     await waitFor(() => {
-      for (const { state, text, fill, ring, mark } of want) {
+      for (const { state, text, fill, ring, weight, radius } of want) {
         const day = canvasElement.querySelector<HTMLElement>(`[data-state="${state}"]`)!;
         const style = getComputedStyle(day);
         expect(style.color).toBe(text);
         expect(style.backgroundColor).toBe(fill);
+        expect(style.fontWeight).toBe(weight);
+        expect(style.fontVariantNumeric).toBe('tabular-nums');
         if (ring) expect(style.boxShadow).toContain(ring);
         else expect(style.boxShadow).not.toContain('inset');
-        // Today Mark: a 1px ring, inset 2px (32×32), radius 4, in action.primary.content.default.
-        const before = getComputedStyle(day, '::before');
-        if (mark) {
-          expect(before.position).toBe('absolute');
-          expect([before.top, before.right, before.bottom, before.left]).toEqual(['2px', '2px', '2px', '2px']);
-          expect(before.borderTopWidth).toBe('1px');
-          expect(before.borderTopStyle).toBe('solid');
-          expect(before.borderTopColor).toBe(mark);
-          expect(before.borderRadius).toBe('4px');
-        } else {
-          expect(before.content).toBe('none');
-        }
-        expect(style.borderRadius).toBe('6px');
+        // [left corners, right corners]
+        expect([style.borderTopLeftRadius, style.borderTopRightRadius]).toEqual(radius);
+        expect([style.borderBottomLeftRadius, style.borderBottomRightRadius]).toEqual(radius);
         const box = day.getBoundingClientRect();
-        expect([box.width, box.height]).toEqual([36, 36]);
+        expect([box.width, box.height]).toEqual([40, 36]);
       }
     });
     const at = (state: string) => canvasElement.querySelector<HTMLElement>(`[data-state="${state}"]`)!;
     await expect(at('Today')).toHaveAttribute('aria-current', 'date');
     await expect(at('Today + Selected')).toHaveAttribute('aria-current', 'date');
     await expect(at('Outside Month')).toBeDisabled();
+    await expect(at('Unavailable')).toBeEnabled();
+    await expect(at('Unavailable')).toHaveAttribute('aria-disabled', 'true');
     await expect(at('Default')).toBeEnabled();
   },
 });
 
 export const StatesLight = grid('light');
 export const StatesDark = grid('dark');
+
+/* Hover on an available day is the brand tint; an unavailable day keeps no fill. */
+export const Hover: Story = {
+  render: () => (
+    <div className="flex w-fit gap-4 rounded-16 bg-surface-elevated p-4">
+      <DatePickerDay data-state="Default">12</DatePickerDay>
+      <DatePickerDay unavailable data-state="Unavailable">
+        13
+      </DatePickerDay>
+    </div>
+  ),
+  parameters: { controls: { disable: true }, pseudo: { rootSelector: 'body', hover: true } },
+  afterEach: async ({ canvasElement }) => {
+    const tint = tokenColour('action-secondary-surface-hover');
+    await waitFor(() => {
+      const at = (s: string) => getComputedStyle(canvasElement.querySelector<HTMLElement>(`[data-state="${s}"]`)!);
+      expect(at('Default').backgroundColor).toBe(tint);
+      expect(at('Unavailable').backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    });
+  },
+};
