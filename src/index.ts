@@ -24,6 +24,7 @@ export * from './components/date-picker-day';
 export * from './components/description-list';
 export * from './components/divider';
 export * from './components/empty-state';
+export * from './components/error-summary';
 export * from './components/file-chip';
 export * from './components/file-upload-field';
 export * from './components/file-upload-zone';
