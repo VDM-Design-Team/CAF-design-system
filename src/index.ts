@@ -43,6 +43,7 @@ export * from './components/form-section-header';
 export * from './components/form-tab-navigation';
 export * from './components/icon';
 export * from './components/icon-button';
+export * from './components/load-error';
 export * from './components/logo';
 export * from './components/menu-dropdown';
 export * from './components/menu-item';
