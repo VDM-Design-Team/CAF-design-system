@@ -369,7 +369,7 @@ const open = (theme: 'light' | 'dark'): Story => ({
       stroke: tokenColour('stroke-subtle'),
       tint: tokenColour('action-secondary-surface-hover'),
       label: tokenColour('text-primary'),
-      check: tokenColour('action-secondary-content-default'),
+      check: tokenColour('text-brand-medium'),
       focused: tokenColour('stroke-focused'),
     };
     const canvas = within(canvasElement);

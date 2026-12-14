@@ -346,6 +346,9 @@ export const CaretButton: Story = {
     await expect(input).toHaveFocus();
     await expect(input).toHaveAttribute('aria-expanded', 'true');
     await expect(caret).toHaveAttribute('aria-expanded', 'true');
+    // The caret turns to point up while the list is open (after its turn, under motion).
+    const turn = () => getComputedStyle(caret.querySelector('svg')!).rotate;
+    await waitFor(() => expect(turn()).toBe('180deg'));
     await expect(input).toHaveAttribute('aria-activedescendant', canvas.getByRole('option', { name: 'Romania' }).id);
     await userEvent.keyboard('{ArrowDown}{Enter}');
     await expect(input).toHaveValue('Hungary');
@@ -357,6 +360,7 @@ export const CaretButton: Story = {
     await userEvent.click(caret);
     await expect(canvas.queryByRole('listbox')).not.toBeInTheDocument();
     await expect(caret).toHaveAttribute('aria-expanded', 'false');
+    await waitFor(() => expect(turn()).toBe('none'));
     await expect(input).toHaveFocus();
     await expect(input).toHaveValue('Hungary');
 
@@ -615,7 +619,7 @@ const open = (theme: 'light' | 'dark'): Story => ({
       stroke: tokenColour('stroke-subtle'),
       tint: tokenColour('action-secondary-surface-hover'),
       label: tokenColour('text-primary'),
-      check: tokenColour('action-secondary-content-default'),
+      check: tokenColour('text-brand-medium'),
       focused: tokenColour('stroke-focused'),
     };
     const canvas = within(canvasElement);

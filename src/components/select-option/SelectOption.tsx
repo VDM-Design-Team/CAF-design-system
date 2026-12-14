@@ -20,8 +20,8 @@ import { Icon } from '../icon';
  *   and, when the keyboard put it there, `data-focus-visible`: the 2px
  *   stroke/focused ring, 2px out from the row.
  * - State=Selected → `selected`, which sets `aria-selected`: the label in
- *   Body/sm-semibold and a 16px check in the brand colour
- *   (action.secondary.content.default). No fill: the tint is for the
+ *   Body/sm-semibold and a 16px check in the brand colour (text.brand.medium,
+ *   the brand lavender in Dark). No fill: the tint is for the
  *   pointer and the keys only.
  * - Label          → `children`.
  *
@@ -64,7 +64,7 @@ export const SelectOption = React.forwardRef<HTMLDivElement, SelectOptionProps>(
       <Icon
         name="check"
         size={16}
-        className={cn('shrink-0 text-action-secondary-content-default', !selected && 'invisible')}
+        className={cn('shrink-0 text-text-brand-medium', !selected && 'invisible')}
       />
     </div>
   ),

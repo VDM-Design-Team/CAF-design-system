@@ -117,7 +117,7 @@ const states = (theme: 'light' | 'dark'): Story => ({
       menu: tokenColour('surface-elevated'),
       tint: tokenColour('action-secondary-surface-hover'),
       label: tokenColour('text-primary'),
-      check: tokenColour('action-secondary-content-default'),
+      check: tokenColour('text-brand-medium'),
       ring: tokenColour('stroke-focused'),
       type: utilityType('text-body-sm-regular'),
       selectedType: utilityType('text-body-sm-semibold'),

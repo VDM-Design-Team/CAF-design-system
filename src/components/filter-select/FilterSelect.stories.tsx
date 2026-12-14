@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { FilterSelect, type FilterSelectProps } from './FilterSelect';
 
 /* Figma's example (765:15875): the Costs bar's status filter. */
@@ -65,10 +65,14 @@ export const Playground: Story = {
     await expect(field.textContent).toBe('All Status');
     await expect(field).toHaveAttribute('aria-haspopup', 'listbox');
     await expect(field).toHaveAttribute('aria-expanded', 'false');
+    // The caret (FilterField's last glyph) points down while closed, and up while open.
+    const turn = () => getComputedStyle([...field.querySelectorAll('svg')].at(-1)!).rotate;
+    await expect(turn()).toBe('none');
 
     await userEvent.click(field);
     const list = canvas.getByRole('listbox', { name: 'Status' });
     await expect(field).toHaveAttribute('aria-expanded', 'true');
+    await waitFor(() => expect(turn()).toBe('180deg'));
     await expect(field).toHaveAttribute('aria-controls', list.id);
     const options = within(list).getAllByRole('option');
     await expect(options.map((o) => o.textContent)).toEqual(['All Status', 'Pending', 'Approved', 'Paid', 'Rejected']);
@@ -78,6 +82,7 @@ export const Playground: Story = {
     await expect(args.onValueChange).toHaveBeenLastCalledWith('pending');
     await expect(canvas.queryByRole('listbox')).not.toBeInTheDocument();
     await expect(field).toHaveTextContent('Pending');
+    await waitFor(() => expect(turn()).toBe('none'));
     await expect(field).toHaveFocus();
 
     await userEvent.click(field);
@@ -246,7 +251,7 @@ const states = (theme: 'light' | 'dark'): Story => ({
       menu: tokenColour('surface-elevated'),
       menuStroke: tokenColour('stroke-subtle'),
       tint: tokenColour('action-secondary-surface-hover'),
-      check: tokenColour('action-secondary-content-default'),
+      check: tokenColour('text-brand-medium'),
     };
     const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThan(0.6);
 
