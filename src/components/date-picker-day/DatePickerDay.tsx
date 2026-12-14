@@ -13,10 +13,12 @@ import { cn } from '../../lib/cn';
  * - Default       → no fill, Body/sm-regular in text.primary, tabular
  *   figures. Hover: the brand tint (action.secondary.surface.hover), as on
  *   MenuItem and SelectOption.
- * - Today         → `today`: semibold, with a 1px stroke.brand.medium ring
+ * - Today         → `today`: semibold, with a 1px stroke.focused ring
  *   inside the edge, and `aria-current="date"`.
  * - Selected      → `selected`: the action.primary fill, its content colour,
- *   semibold. A selected day shows no Today ring.
+ *   semibold. Selected and Today: the Today Mark instead of the ring, a 1px
+ *   ring inset 2px (radius 4) in the fill's content colour, so today still
+ *   shows on the fill.
  * - In Range      → `inRange`: the days between a range's ends, in
  *   action.secondary.surface.selected (the brand tint) with square corners.
  *   `rangeStart` / `rangeEnd` square the inner side of a range's selected
@@ -52,11 +54,19 @@ export const datePickerDayVariants = cva(
       today: { false: '', true: '' },
     },
     compoundVariants: [
-      /* Today: semibold, a 1px stroke.brand.medium ring inside the edge, over the day's fill. */
+      /* Today: semibold, a 1px stroke.focused ring inside the edge, over the day's fill. */
       {
         state: ['default', 'in-range'],
         today: true,
-        class: 'text-body-sm-semibold inset-ring inset-ring-stroke-brand-medium',
+        class: 'text-body-sm-semibold inset-ring inset-ring-stroke-focused',
+      },
+      /* Today + Selected: the Today Mark instead, a 1px action.primary.content.default ring
+         inset 2px, radius 4. A pseudo-element, so the focus ring (the outline) still shows. */
+      {
+        state: 'selected',
+        today: true,
+        class:
+          'relative before:pointer-events-none before:absolute before:inset-0.5 before:rounded-4 before:border before:border-action-primary-content-default',
       },
     ],
     defaultVariants: { state: 'default', today: false },
@@ -72,7 +82,7 @@ const interactive = [
 ];
 
 export interface DatePickerDayProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  /** Today's date: semibold with a ring (none when selected), and `aria-current="date"`. */
+  /** Today's date: semibold with a ring (the Today Mark when selected), and `aria-current="date"`. */
   today?: boolean;
   /** The chosen date, or either end of a range. */
   selected?: boolean;

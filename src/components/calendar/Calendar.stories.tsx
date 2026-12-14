@@ -86,7 +86,7 @@ const frame = (theme: 'light' | 'dark'): Story => ({
       disabled: tokenColour('text-disabled'),
       selectedFill: tokenColour('action-primary-surface-default'),
       selectedText: tokenColour('action-primary-content-default'),
-      today: `${tokenColour('stroke-brand-medium')} 0px 0px 0px 1px inset`,
+      today: `${tokenColour('stroke-focused')} 0px 0px 0px 1px inset`,
     };
     const panel = canvas.getByRole('group');
     const month = canvas.getByText('September 2026');

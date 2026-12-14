@@ -10,8 +10,8 @@ const meta = {
       description: {
         component:
           'One day in a calendar, 40 wide and 36 high, radius 8, restyled to the new CAF design (Dec 2026). ' +
-          'Today is `today` (semibold, a 1px `stroke.brand.medium` ring, `aria-current="date"`), Selected is ' +
-          '`selected` (the `action.primary` fill, semibold; no Today ring), In Range is `inRange` (the brand tint, ' +
+          'Today is `today` (semibold, a 1px `stroke.focused` ring, `aria-current="date"`), Selected is ' +
+          '`selected` (the `action.primary` fill, semibold; with `today`, the Today Mark), In Range is `inRange` (the brand tint, ' +
           'square), `rangeStart` / `rangeEnd` square a selected end’s inner side, Unavailable is `unavailable` ' +
           '(outside min / max: `aria-disabled`, `text.disabled`), Outside Month is `outsideMonth` (inactive, so ' +
           '`disabled`). Hover is the brand tint. Use it through Calendar or RangeCalendar.',
@@ -41,7 +41,7 @@ const STATES = [
   {
     state: 'Today',
     props: { today: true },
-    bound: { text: 'text-primary', fill: null, ring: 'stroke-brand-medium', weight: '600', radius: [R8, R8] },
+    bound: { text: 'text-primary', fill: null, ring: 'stroke-focused', weight: '600', radius: [R8, R8] },
   },
   {
     state: 'Selected',
@@ -87,7 +87,7 @@ const STATES = [
     bound: {
       text: 'text-primary',
       fill: 'action-secondary-surface-selected',
-      ring: 'stroke-brand-medium',
+      ring: 'stroke-focused',
       weight: '600',
       radius: ['0px', '0px'],
     },
@@ -173,6 +173,11 @@ const grid = (theme: 'light' | 'dark'): Story => ({
     const at = (state: string) => canvasElement.querySelector<HTMLElement>(`[data-state="${state}"]`)!;
     await expect(at('Today')).toHaveAttribute('aria-current', 'date');
     await expect(at('Today + Selected')).toHaveAttribute('aria-current', 'date');
+    // The Today Mark: a 1px ring inset 2px, radius 4, in action.primary.content.default; only on Today + Selected.
+    const mark = getComputedStyle(at('Today + Selected'), '::before');
+    await expect([mark.position, mark.top, mark.left, mark.borderTopWidth, mark.borderRadius]).toEqual(['absolute', '2px', '2px', '1px', '4px']);
+    await expect(mark.borderTopColor).toBe(tokenColour('action-primary-content-default'));
+    await expect(getComputedStyle(at('Selected'), '::before').content).toBe('none');
     await expect(at('Outside Month')).toBeDisabled();
     await expect(at('Unavailable')).toBeEnabled();
     await expect(at('Unavailable')).toHaveAttribute('aria-disabled', 'true');

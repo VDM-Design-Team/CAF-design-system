@@ -6,7 +6,7 @@ import { addMonths, compareDays, sameDay, startOfDay, startOfMonth } from './dat
 /**
  * Calendar — one month for picking a single date, restyled to the new CAF
  * design (Dec 2026). Weeks start on Monday. It's the panel only: DateInput
- * puts it in a Popover under its button, with a Today / Clear footer.
+ * puts it in a Popover under its field, with a hint and Today in the footer.
  *
  * - The panel → `surface.elevated`, 1px inside `stroke.subtle`, radius 16,
  *   Elevation 3, padding 12: 304 wide.
@@ -17,8 +17,8 @@ import { addMonths, compareDays, sameDay, startOfDay, startOfMonth } from './dat
  *   neighbouring months' days are Outside Month, and days before `min` or
  *   after `max` are Unavailable (they can't be chosen: "can't be in the
  *   future" is `max={today}`).
- * - `footer` → shown under the days, past a line (DateInput's Today and
- *   Clear).
+ * - `footer` → shown under the days, past a line (DateInput's hint and
+ *   Today).
  *
  * Choosing a day (click, Enter or Space) calls `onChange` with that day at
  * local midnight. `value` controls the selection; without it the calendar

@@ -26,8 +26,9 @@ import {
  *   This month, Last month (`presets`; `presets={[]}` hides the column).
  *   Each is 32 high (the design's 34 snaps), Label/sm-semibold in
  *   text.primary (13 snaps to 14), with the brand tint on hover. The one
- *   matching the range is pressed (`aria-pressed`): the brand tint and the
- *   brand label. Pressing one sets the range at once and shows its month.
+ *   matching the range is pressed (`aria-pressed`): the brand tint and its
+ *   label colour (action.secondary.content.selected). Pressing one sets the
+ *   range at once and shows its month.
  * - The month → `month` (default: the range start's month, else today's).
  *   ‹ and › page it and call `onMonthChange` with its 1st.
  * - The days → the range's ends are Selected, the days between are In
@@ -116,7 +117,7 @@ export function rangeText({ start, end }: DateRange) {
 const presetButton = [
   'flex h-8 w-full cursor-pointer items-center rounded-8 px-3 text-left text-label-sm-semibold text-text-primary transition-colors',
   'hover:bg-action-secondary-surface-hover',
-  'aria-pressed:bg-action-secondary-surface-selected aria-pressed:text-action-secondary-content-default',
+  'aria-pressed:bg-action-secondary-surface-selected aria-pressed:text-action-secondary-content-selected',
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focused',
 ];
 

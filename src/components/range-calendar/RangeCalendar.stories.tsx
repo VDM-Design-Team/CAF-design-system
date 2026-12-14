@@ -153,7 +153,7 @@ const frame = (theme: 'light' | 'dark'): Story => ({
       selectedFill: tokenColour('action-primary-surface-default'),
       selectedText: tokenColour('action-primary-content-default'),
       tint: tokenColour('action-secondary-surface-selected'),
-      brand: tokenColour('action-secondary-content-default'),
+      brand: tokenColour('action-secondary-content-selected'),
     };
     const panel = canvasElement.querySelector<HTMLElement>('[role="group"]')!;
     const presets = canvas.getByRole('group', { name: 'Presets' });
