@@ -56,6 +56,8 @@ export * from './components/modal-header';
 export * from './components/modal-header-icon';
 export * from './components/nav-bar';
 export * from './components/nav-link';
+export * from './components/number-stepper';
+export * from './components/number-stepper-field';
 export * from './components/overlay';
 export * from './components/page-header';
 export * from './components/pagination';
