@@ -145,11 +145,11 @@ export const NumberStepper = React.forwardRef<HTMLInputElement, NumberStepperPro
         stepBy(-step * 10);
         break;
       case 'Home':
-        if (min === undefined) return;
+        if (min === undefined || readOnly) return;
         change(min);
         break;
       case 'End':
-        if (max === undefined) return;
+        if (max === undefined || readOnly) return;
         change(max);
         break;
       case 'Enter':

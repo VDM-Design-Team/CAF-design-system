@@ -184,6 +184,21 @@ export const Disabled: Story = {
   },
 };
 
+/** Read-only: the number can be focused and read, but no key or button changes it. */
+export const ReadOnly: Story = {
+  args: { readOnly: true },
+  play: async ({ args, canvas }) => {
+    const input = field(canvas);
+    await expect(minus(canvas)).toBeDisabled();
+    await expect(plus(canvas)).toBeDisabled();
+    await userEvent.tab();
+    await expect(input).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}{PageDown}{Home}{End}');
+    await expect(input).toHaveValue('3');
+    await expect(args.onValueChange).not.toHaveBeenCalled();
+  },
+};
+
 /** With a `name`, a form submits the number as text. */
 export const SubmitsWithForm: Story = {
   render: function Render(args) {
