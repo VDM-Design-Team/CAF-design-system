@@ -106,6 +106,7 @@ export * from './components/text-field';
 export * from './components/text-input';
 export * from './components/textarea';
 export * from './components/textarea-field';
+export * from './components/theme-options';
 export * from './components/theme-toggle';
 export * from './components/toast';
 export * from './components/toggle';
