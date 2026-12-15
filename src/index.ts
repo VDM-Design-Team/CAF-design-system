@@ -64,6 +64,7 @@ export * from './components/pagination';
 export * from './components/pagination-item';
 export * from './components/panel-card';
 export * from './components/payment-row';
+export * from './components/pending-changes-bar';
 export * from './components/payment-schedules';
 export * from './components/popover';
 export * from './components/radio';
