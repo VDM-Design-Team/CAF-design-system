@@ -230,8 +230,8 @@ came from. Storybook is the reference now. A component that a second brand needs
 | `FileUploadField` | Form → `Form / Field – File Upload`, with pattern 10's File Chips | Components/FileUploadField |
 | `RepeatableField` | Form → `Form / Repeatable Field` | Components/RepeatableField |
 | `RepeatableFieldRow` | Form → `Form / Repeatable Field Row` | Components/RepeatableField |
-| `StatCard` | Cards → `Card / Stat` (with its `_Stat Icon`) | Components/StatCard |
-| `StatRow` | Cards → `Card / Stat Row – Exports`, `– Announcements` (as one generic row) | Components/StatRow |
+| `StatCard` (deprecated: use `Stat` in `Stats`) | Cards → `Card / Stat` (with its `_Stat Icon`) | Components/StatCard |
+| `StatRow` (deprecated: use `Stats`) | Cards → `Card / Stat Row – Exports`, `– Announcements` (as one generic row) | Components/StatRow |
 | `DescriptionList`, `DescriptionListItem` | Cards → `Description List`, `Description List / Item` | Components/DescriptionList |
 | `FilterSummary` | Filters → `Filter / Summary` (with its `Filter / Summary Line`s) | Components/FilterSummary |
 | `BreakdownItem` | Cards → `Card / Breakdown Item` | Components/BreakdownItem |
@@ -488,7 +488,7 @@ toast({ type: 'error', message: 'Upload failed.', showAction: true, action: 'Ret
   helper="You can add up to 5 features." error={errors.features} />   // Show Helper; State=Error marks the empty rows
 <FormHint role="status">This will recur every 3 weeks</FormHint>    // _Form Hint, space.8 under its field
 
-<StatRow>                                                                  // Card / Stat Row – Exports
+<StatRow>                                                                  // Card / Stat Row – Exports (deprecated: use <Stats> with <Stat>s)
   <StatCard label="Total Exports" value="5981" icon="file-text" />          // tone="info" (default)
   <StatCard label="Completed" value="5648" icon="check-circle" tone="success" />
   <StatCard label="Processing" value="0" icon="clock" tone="pending" />

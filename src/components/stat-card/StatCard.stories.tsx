@@ -10,6 +10,8 @@ const meta = {
     docs: {
       description: {
         component:
+          '**Deprecated (15 Dec 2026):** use `Stat` inside `Stats`, the new CAF design’s row of totals. StatCard ' +
+          'stays exported until a major release removes it.\n\n' +
           'Built from the CAF Figma library, page **Cards** (`Card / Stat`, with its private `_Stat Icon` tile): one ' +
           'total in the row of stats above a list. `label` and `value` are Figma’s Label and Value. Figma’s Status ' +
           'Indicator, `_Stat Icon`, is Tone × Icon: `tone` (`info`, `success`, `pending` or `critical`) is the accent ' +
