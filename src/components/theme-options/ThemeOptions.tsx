@@ -1,6 +1,6 @@
-import * as React from "react";
-import { cn } from "../../lib/cn";
-import { Icon } from "../icon";
+import * as React from 'react';
+import { cn } from '../../lib/cn';
+import { Icon } from '../icon';
 
 /**
  * ThemeOptions — the theme picker on Settings › Appearance in the new CAF
@@ -31,53 +31,43 @@ import { Icon } from "../icon";
  *   and a hint (Caption/md-regular, text.secondary), which describes it.
  */
 
-export type ThemeOptionTheme = "light" | "dark" | "system";
+export type ThemeOptionTheme = 'light' | 'dark' | 'system';
 
 /** The themes in the design's order. */
-export const THEME_OPTION_THEMES = [
-  "light",
-  "dark",
-  "system",
-] as const satisfies readonly ThemeOptionTheme[];
+export const THEME_OPTION_THEMES = ['light', 'dark', 'system'] as const satisfies readonly ThemeOptionTheme[];
 
 /** The design's names and hints. */
 export const THEME_OPTION_TEXT = {
-  light: { label: "Light", description: "Bright and clear" },
-  dark: { label: "Dark", description: "Easier at night" },
-  system: { label: "System", description: "Match this device" },
-} as const satisfies Record<
-  ThemeOptionTheme,
-  { label: string; description: string }
->;
+  light: { label: 'Light', description: 'Bright and clear' },
+  dark: { label: 'Dark', description: 'Easier at night' },
+  system: { label: 'System', description: 'Match this device' },
+} as const satisfies Record<ThemeOptionTheme, { label: string; description: string }>;
 
 /* The picture's colours per theme: what canvas, sidebar, text.primary, stroke and action.primary
    resolve to in that theme. Core colours, because the picture must not follow the page's theme. */
 const PREVIEW = {
   light: {
-    canvas: "bg-slate-50",
-    side: "bg-slate-900",
-    title: "bg-slate-950",
-    line: "bg-slate-300",
-    button: "bg-caf-blue-500",
+    canvas: 'bg-slate-50',
+    side: 'bg-slate-900',
+    title: 'bg-slate-950',
+    line: 'bg-slate-300',
+    button: 'bg-caf-blue-500',
   },
   dark: {
-    canvas: "bg-slate-900",
-    side: "bg-slate-950",
-    title: "bg-slate-100",
-    line: "bg-slate-700",
-    button: "bg-caf-blue-300",
+    canvas: 'bg-slate-900',
+    side: 'bg-slate-950',
+    title: 'bg-slate-100',
+    line: 'bg-slate-700',
+    button: 'bg-caf-blue-300',
   },
   system: {
-    canvas: "bg-linear-to-r from-slate-50 from-50% to-slate-900 to-50%",
-    side: "bg-slate-900",
-    title: "bg-caf-blue-300",
-    line: "bg-slate-400",
-    button: "bg-caf-blue-500",
+    canvas: 'bg-linear-to-r from-slate-50 from-50% to-slate-900 to-50%',
+    side: 'bg-slate-900',
+    title: 'bg-caf-blue-300',
+    line: 'bg-slate-400',
+    button: 'bg-caf-blue-500',
   },
-} as const satisfies Record<
-  ThemeOptionTheme,
-  Record<"canvas" | "side" | "title" | "line" | "button", string>
->;
+} as const satisfies Record<ThemeOptionTheme, Record<'canvas' | 'side' | 'title' | 'line' | 'button', string>>;
 
 function Preview({ theme }: { theme: ThemeOptionTheme }) {
   const c = PREVIEW[theme];
@@ -87,21 +77,18 @@ function Preview({ theme }: { theme: ThemeOptionTheme }) {
       data-theme-preview={theme}
       className="flex h-20 overflow-hidden rounded-8 border border-stroke-subtle"
     >
-      <span className={cn("w-1/4 shrink-0", c.side)} />
-      <span className={cn("flex flex-1 flex-col gap-1.5 p-2", c.canvas)}>
-        <span className={cn("h-1.5 w-3/4 rounded-full", c.title)} />
-        <span className={cn("h-1.5 w-11/12 rounded-full", c.line)} />
-        <span className={cn("h-1.5 w-1/2 rounded-full", c.line)} />
-        <span className={cn("mt-auto h-1.5 w-1/3 rounded-full", c.button)} />
+      <span className={cn('w-1/4 shrink-0', c.side)} />
+      <span className={cn('flex flex-1 flex-col gap-1.5 p-2', c.canvas)}>
+        <span className={cn('h-1.5 w-3/4 rounded-full', c.title)} />
+        <span className={cn('h-1.5 w-11/12 rounded-full', c.line)} />
+        <span className={cn('h-1.5 w-1/2 rounded-full', c.line)} />
+        <span className={cn('mt-auto h-1.5 w-1/3 rounded-full', c.button)} />
       </span>
     </span>
   );
 }
 
-export interface ThemeOptionProps extends Omit<
-  React.InputHTMLAttributes<HTMLInputElement>,
-  "type" | "value"
-> {
+export interface ThemeOptionProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'value'> {
   /** Which theme the card offers; it sets the picture and the default text. */
   theme: ThemeOptionTheme;
   /** Default: the design's name ("Light", "Dark", "System"). */
@@ -119,10 +106,10 @@ export const ThemeOption = React.forwardRef<HTMLInputElement, ThemeOptionProps>(
       <label
         data-theme-option={theme}
         className={cn(
-          "relative flex min-w-0 grow basis-full cursor-pointer sm:basis-32 flex-col gap-3 rounded-12 border border-stroke-default bg-surface-elevated p-2 pb-3",
-          "transition-colors motion-reduce:transition-none hover:border-stroke-strong",
-          "has-checked:border-stroke-brand-strong has-checked:ring-1 has-checked:ring-stroke-brand-strong",
-          "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-stroke-focused",
+          'relative flex min-w-0 grow basis-full cursor-pointer sm:basis-32 flex-col gap-3 rounded-12 border border-stroke-default bg-surface-elevated p-2 pb-3',
+          'transition-colors motion-reduce:transition-none hover:border-stroke-strong',
+          'has-checked:border-stroke-brand-strong has-checked:ring-1 has-checked:ring-stroke-brand-strong',
+          'has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-stroke-focused',
           className,
         )}
       >
@@ -145,16 +132,10 @@ export const ThemeOption = React.forwardRef<HTMLInputElement, ThemeOptionProps>(
           <Icon name="check" size={16} />
         </span>
         <span className="flex flex-col px-0.5">
-          <span
-            id={nameId}
-            className="text-label-md-semibold text-text-primary"
-          >
+          <span id={nameId} className="text-label-md-semibold text-text-primary">
             {label ?? THEME_OPTION_TEXT[theme].label}
           </span>
-          <span
-            id={hintId}
-            className="text-caption-md-regular text-text-secondary"
-          >
+          <span id={hintId} className="text-caption-md-regular text-text-secondary">
             {description ?? THEME_OPTION_TEXT[theme].description}
           </span>
         </span>
@@ -162,12 +143,9 @@ export const ThemeOption = React.forwardRef<HTMLInputElement, ThemeOptionProps>(
     );
   },
 );
-ThemeOption.displayName = "ThemeOption";
+ThemeOption.displayName = 'ThemeOption';
 
-export interface ThemeOptionsProps extends Omit<
-  React.FieldsetHTMLAttributes<HTMLFieldSetElement>,
-  "onChange"
-> {
+export interface ThemeOptionsProps extends Omit<React.FieldsetHTMLAttributes<HTMLFieldSetElement>, 'onChange'> {
   /** The theme picked. */
   value: ThemeOptionTheme;
   /** Gets the theme the user picks. */
@@ -178,26 +156,9 @@ export interface ThemeOptionsProps extends Omit<
   legend?: string;
 }
 
-export const ThemeOptions = React.forwardRef<
-  HTMLFieldSetElement,
-  ThemeOptionsProps
->(
-  (
-    {
-      value,
-      onValueChange,
-      name = "theme",
-      legend = "Theme",
-      className,
-      ...props
-    },
-    ref,
-  ) => (
-    <fieldset
-      ref={ref}
-      className={cn("m-0 flex min-w-0 flex-wrap gap-3 border-0 p-0", className)}
-      {...props}
-    >
+export const ThemeOptions = React.forwardRef<HTMLFieldSetElement, ThemeOptionsProps>(
+  ({ value, onValueChange, name = 'theme', legend = 'Theme', className, ...props }, ref) => (
+    <fieldset ref={ref} className={cn('m-0 flex min-w-0 flex-wrap gap-3 border-0 p-0', className)} {...props}>
       <legend className="sr-only">{legend}</legend>
       {THEME_OPTION_THEMES.map((theme) => (
         <ThemeOption
@@ -211,4 +172,4 @@ export const ThemeOptions = React.forwardRef<
     </fieldset>
   ),
 );
-ThemeOptions.displayName = "ThemeOptions";
+ThemeOptions.displayName = 'ThemeOptions';
