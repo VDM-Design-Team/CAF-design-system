@@ -87,6 +87,7 @@ export * from './components/skeleton-table-row';
 export * from './components/spinner';
 export * from './components/stat-card';
 export * from './components/stat-row';
+export * from './components/stats';
 export * from './components/status-pill';
 export * from './components/tab-item';
 export * from './components/table-account-details';
