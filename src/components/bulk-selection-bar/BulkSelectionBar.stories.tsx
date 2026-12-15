@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
-import { expect, fn, userEvent, waitFor } from 'storybook/test';
+import { expect, fn, screen, userEvent, waitFor } from 'storybook/test';
 import { Checkbox } from '../checkbox';
+import { SideSheet } from '../side-sheet';
 import { BulkSelectionBar, BulkSelectionBarAction } from './BulkSelectionBar';
 
 const meta = {
@@ -169,6 +170,50 @@ export const InATable: Story = {
     await userEvent.keyboard('{Escape}');
     await expect(canvas.queryByRole('region', { name: 'Bulk actions' })).toBeNull();
     await expect(canvas.getByRole('checkbox', { name: 'Select all costs' })).toHaveFocus();
+  },
+};
+
+function SheetDemo() {
+  const [open, setOpen] = React.useState(true);
+  const [count, setCount] = React.useState(3);
+  const all = React.useRef<HTMLInputElement>(null);
+  return (
+    <SideSheet open={open} onClose={() => setOpen(false)} title="Linked costs">
+      <div className="flex flex-col gap-6">
+        <Checkbox
+          ref={all}
+          aria-label="Select all linked costs"
+          checked={count === 3}
+          indeterminate={count > 0 && count < 3}
+          onChange={() => setCount(count ? 0 : 3)}
+        />
+        <BulkSelectionBar
+          count={count}
+          onClear={() => {
+            setCount(0);
+            all.current?.focus();
+          }}
+        >
+          <BulkSelectionBarAction>Reject</BulkSelectionBarAction>
+        </BulkSelectionBar>
+      </div>
+    </SideSheet>
+  );
+}
+
+/** In a SideSheet, Esc in the bar clears the selection and leaves the sheet open; the next Esc closes it. */
+export const InASheet: Story = {
+  render: () => <SheetDemo />,
+  parameters: { controls: { disable: true } },
+  play: async () => {
+    const sheet = await screen.findByRole('dialog', { name: 'Linked costs' });
+    screen.getByRole('button', { name: 'Reject' }).focus();
+    await userEvent.keyboard('{Escape}');
+    await expect(screen.queryByRole('region', { name: 'Bulk actions' })).toBeNull();
+    await expect(sheet).toBeInTheDocument();
+    await expect(screen.getByRole('checkbox', { name: 'Select all linked costs' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Linked costs' })).toBeNull());
   },
 };
 

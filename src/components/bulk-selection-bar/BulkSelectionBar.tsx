@@ -20,7 +20,8 @@ import { Tooltip } from '../tooltip';
  *   badge (content at 16%, Caption/md-bold): "Approve 2" of 3 selected.
  * - The X (`onClear`, `clearLabel` "Clear selection"): 36px round, the glyph
  *   at 80% until hovered, with a tooltip that names Esc. Esc anywhere in the
- *   bar clears the selection too.
+ *   bar clears the selection too, before a SideSheet or dialog around it
+ *   sees the key: the first Esc clears, the next closes the sheet.
  *
  * It sits sticky, `space.24` above the bottom of its scroll container,
  * centred. When the actions don't fit they scroll sideways between the count
@@ -64,18 +65,39 @@ export const BulkSelectionBar = React.forwardRef<HTMLDivElement, BulkSelectionBa
       onClear,
       clearLabel = 'Clear selection',
       className,
-      onKeyDown,
       'aria-label': ariaLabel = 'Bulk actions',
       ...props
     },
     ref,
   ) => {
     const context = React.useMemo(() => ({ count }), [count]);
-    if (count < 1) return null;
+    const shown = count >= 1;
+    const own = React.useRef<HTMLDivElement>(null);
+    React.useImperativeHandle(ref, () => own.current as HTMLDivElement, [shown]);
+    const latestClear = React.useRef(onClear);
+    latestClear.current = onClear;
+
+    /* Esc anywhere in the bar clears the selection. On window, capturing, as Tooltip's: a
+       SideSheet's or a dialog's Escape listener (on document) would otherwise see the key first and
+       close the sheet with the rows still selected. */
+    React.useEffect(() => {
+      if (!shown) return;
+      const onKeyDown = (event: KeyboardEvent) => {
+        const clear = latestClear.current;
+        if (event.key !== 'Escape' || !clear || !(event.target instanceof Node) || !own.current?.contains(event.target)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        clear();
+      };
+      window.addEventListener('keydown', onKeyDown, true);
+      return () => window.removeEventListener('keydown', onKeyDown, true);
+    }, [shown]);
+
+    if (!shown) return null;
     return (
       <BarContext.Provider value={context}>
         <div
-          ref={ref}
+          ref={own}
           role="region"
           aria-label={ariaLabel}
           className={cn(
@@ -84,13 +106,6 @@ export const BulkSelectionBar = React.forwardRef<HTMLDivElement, BulkSelectionBa
             'bg-neutral-inverted-surface-default text-neutral-inverted-content-default',
             className,
           )}
-          onKeyDown={(event) => {
-            onKeyDown?.(event);
-            if (event.key === 'Escape' && onClear && !event.defaultPrevented) {
-              event.preventDefault();
-              onClear();
-            }
-          }}
           {...props}
         >
           <span data-bulk-count="" className="shrink-0 pl-1 text-label-md-semibold whitespace-nowrap tabular-nums">
