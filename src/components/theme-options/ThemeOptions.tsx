@@ -19,14 +19,18 @@ import { Icon } from '../icon';
  *   width. Gap space.12.
  *
  * ThemeOption is one card: a label around the radio.
- * - surface.elevated, a stroke.default border, radius 12; Hover
- *   stroke.strong. Picked: stroke.brand.strong, 2px (border and ring), and a
+ * - surface.elevated, a neutral.outline.border.default border, radius 12;
+ *   Hover stroke.brand.strong (both as on RadioCard, so the card's edge
+ *   keeps 3:1). Picked: stroke.brand.strong, 2px (border and ring), and a
  *   24px check badge in action.primary at the top right of the picture.
  *   Keyboard focus: the stroke.focused outline around the card.
  * - The picture (80 high, radius 8, aria-hidden) draws the app in its own
  *   theme whatever the page's theme, so it uses the core colours the
- *   semantic tokens give in that theme: canvas, sidebar, title, two lines of
- *   text and a primary button. System shows Light and Dark side by side.
+ *   semantic tokens give in that theme (as Logo uses core colours): canvas
+ *   (surface.canvas), sidebar (neutral.sidebar.surface), title
+ *   (text.primary), two lines (stroke.default) and a primary button
+ *   (action.primary.surface). The States stories check them against those
+ *   tokens. System shows Light and Dark side by side.
  * - Then the name (Label/md-semibold, text.primary), which names the radio,
  *   and a hint (Caption/md-regular, text.secondary), which describes it.
  */
@@ -43,8 +47,9 @@ export const THEME_OPTION_TEXT = {
   system: { label: 'System', description: 'Match this device' },
 } as const satisfies Record<ThemeOptionTheme, { label: string; description: string }>;
 
-/* The picture's colours per theme: what canvas, sidebar, text.primary, stroke and action.primary
-   resolve to in that theme. Core colours, because the picture must not follow the page's theme. */
+/* The picture's colours per theme: what surface.canvas, neutral.sidebar.surface, text.primary,
+   stroke.default and action.primary.surface resolve to in that theme (the States stories check it).
+   Core colours, because the picture must not follow the page's theme. */
 const PREVIEW = {
   light: {
     canvas: 'bg-slate-50',
@@ -56,9 +61,9 @@ const PREVIEW = {
   dark: {
     canvas: 'bg-slate-900',
     side: 'bg-slate-950',
-    title: 'bg-slate-100',
-    line: 'bg-slate-700',
-    button: 'bg-caf-blue-300',
+    title: 'bg-monochrome-white',
+    line: 'bg-slate-600',
+    button: 'bg-caf-blue-on-dark-500',
   },
   system: {
     canvas: 'bg-linear-to-r from-slate-50 from-50% to-slate-900 to-50%',
@@ -106,8 +111,8 @@ export const ThemeOption = React.forwardRef<HTMLInputElement, ThemeOptionProps>(
       <label
         data-theme-option={theme}
         className={cn(
-          'relative flex min-w-0 grow basis-full cursor-pointer sm:basis-32 flex-col gap-3 rounded-12 border border-stroke-default bg-surface-elevated p-2 pb-3',
-          'transition-colors motion-reduce:transition-none hover:border-stroke-strong',
+          'relative flex min-w-0 grow basis-full cursor-pointer sm:basis-32 flex-col gap-3 rounded-12 border border-neutral-outline-border-default bg-surface-elevated p-2 pb-3',
+          'transition-colors motion-reduce:transition-none hover:border-stroke-brand-strong',
           'has-checked:border-stroke-brand-strong has-checked:ring-1 has-checked:ring-stroke-brand-strong',
           'has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-stroke-focused',
           className,

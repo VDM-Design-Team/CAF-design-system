@@ -169,8 +169,8 @@ const grid = (theme: 'light' | 'dark'): Story => ({
   afterEach: async ({ canvasElement }) => {
     const want = {
       fill: classValue('bg-surface-elevated', 'backgroundColor'),
-      border: classValue('border border-stroke-default', 'borderColor'),
-      hover: classValue('border border-stroke-strong', 'borderColor'),
+      border: classValue('border border-neutral-outline-border-default', 'borderColor'),
+      hover: classValue('border border-stroke-brand-strong', 'borderColor'),
       picked: classValue('border border-stroke-brand-strong', 'borderColor'),
       ring: classValue('ring-1 ring-stroke-brand-strong', 'boxShadow'),
       focus: classValue('text-stroke-focused', 'color'),
@@ -182,6 +182,12 @@ const grid = (theme: 'light' | 'dark'): Story => ({
       lightSide: classValue(PICTURE.light.side, 'backgroundColor'),
       darkCanvas: classValue(PICTURE.dark.canvas, 'backgroundColor'),
       darkSide: classValue(PICTURE.dark.side, 'backgroundColor'),
+      // The page's own theme, for its picture.
+      canvas: classValue('bg-surface-canvas', 'backgroundColor'),
+      sidebar: classValue('bg-neutral-sidebar-surface-default', 'backgroundColor'),
+      text: classValue('bg-text-primary', 'backgroundColor'),
+      stroke: classValue('bg-stroke-default', 'backgroundColor'),
+      action: classValue('bg-action-primary-surface-default', 'backgroundColor'),
     };
     await waitFor(
       () => {
@@ -226,6 +232,19 @@ const grid = (theme: 'light' | 'dark'): Story => ({
             expect(getComputedStyle(side).backgroundColor).toBe(card === 'light' ? want.lightSide : want.darkSide);
           }
         }
+        // The picture of the page's own theme has that theme's colours, so its core colours can't drift from
+        // the tokens: canvas, sidebar, title, two lines and the button.
+        const own = canvasElement.querySelector<HTMLElement>(`[data-theme-preview="${theme}"]`)!;
+        const [side, canvas] = own.children as unknown as HTMLElement[];
+        const bg = (el: Element) => getComputedStyle(el).backgroundColor;
+        expect([bg(canvas), bg(side), ...[...canvas.children].map(bg)]).toEqual([
+          want.canvas,
+          want.sidebar,
+          want.text,
+          want.stroke,
+          want.stroke,
+          want.action,
+        ]);
       },
       { timeout: 3000 },
     );
