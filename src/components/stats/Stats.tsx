@@ -21,7 +21,7 @@ import { cn } from '../../lib/cn';
  *     the total is.
  *   - Value: Heading/lg-bold, text.primary, tabular figures.
  *
- * StatCard and StatRow stay for screens that still use the icon tiles.
+ * They replace StatCard and StatRow, which are deprecated (15 Dec 2026).
  */
 
 const dot = cva('size-2 shrink-0 rounded-full', {

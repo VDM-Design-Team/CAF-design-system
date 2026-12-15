@@ -12,7 +12,7 @@ const meta = {
           'The row of totals above a list (new CAF design: Exports, Announcements). `Stats` is a `<dl>`; each `Stat` ' +
           'is a card with its label (`<dt>`) and value (`<dd>`). `tone` adds a dot before the label in that accent ' +
           'colour. The cards share the width, at least 128px each, wrap when there is no room, and stack on a ' +
-          'phone. It replaces StatCard’s icon tiles; StatCard and StatRow stay for screens that still use them.',
+          'phone. It replaces StatCard and StatRow (deprecated) and their icon tiles.',
       },
     },
   },

@@ -32,6 +32,8 @@ const meta = {
     docs: {
       description: {
         component:
+          '**Deprecated (15 Dec 2026):** use `Stats` with `Stat`s, the new CAF design’s row of totals. StatRow stays ' +
+          'exported until a major release removes it.\n\n' +
           'Built from the CAF Figma library, page **Cards**: the layout behind `Card / Stat Row – Exports` (four cards) ' +
           'and `Card / Stat Row – Announcements` (three). Pass the `StatCard`s as `children`. The cards share the row ' +
           'equally, 16px apart, which at Figma’s 1536px page is 372px for four and 501px for three. Each card is at ' +

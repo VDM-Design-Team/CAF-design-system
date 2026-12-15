@@ -21,9 +21,15 @@ import { cn } from '../../lib/cn';
  * one line are as tall as the tallest. Each card is named by its label; to
  * name the row too, pass `role="group"` and an `aria-label`. Where code
  * departs from Figma, the reason is in docs/figma-sync.md ("StatRow").
+ *
+ * @deprecated Since 15 Dec 2026: use `Stats` with `Stat`s, the new CAF
+ * design's row of totals. StatRow stays exported until a major release
+ * removes it.
  */
+/** @deprecated Use `StatsProps` with `<Stats>` (15 Dec 2026). */
 export type StatRowProps = React.HTMLAttributes<HTMLDivElement>;
 
+/** @deprecated Use `<Stats>` with `<Stat>`s (15 Dec 2026). */
 export const StatRow = React.forwardRef<HTMLDivElement, StatRowProps>(({ className, ...props }, ref) => (
   /* Wraps; 16px gap. Each card grows to share its line and is at least 256px. */
   <div ref={ref} className={cn('flex flex-wrap gap-4 *:grow *:basis-64', className)} {...props} />
