@@ -6,6 +6,7 @@ export * from './components/app-header';
 export * from './components/avatar';
 export * from './components/breadcrumb';
 export * from './components/breakdown-item';
+export * from './components/bulk-selection-bar';
 export * from './components/bullet-item';
 export * from './components/button';
 export * from './components/calendar';
