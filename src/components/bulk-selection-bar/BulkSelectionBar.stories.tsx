@@ -207,7 +207,11 @@ export const InASheet: Story = {
   parameters: { controls: { disable: true } },
   play: async () => {
     const sheet = await screen.findByRole('dialog', { name: 'Linked costs' });
-    screen.getByRole('button', { name: 'Reject' }).focus();
+    // The sheet takes focus once it's open (after play has started, in the static build): wait for it.
+    await waitFor(() => expect(sheet).toHaveFocus());
+    const reject = screen.getByRole('button', { name: 'Reject' });
+    reject.focus();
+    await expect(reject).toHaveFocus();
     await userEvent.keyboard('{Escape}');
     await expect(screen.queryByRole('region', { name: 'Bulk actions' })).toBeNull();
     await expect(sheet).toBeInTheDocument();
