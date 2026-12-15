@@ -15,7 +15,8 @@ const meta = {
           'place of its content when it failed to load. EmptyState’s sibling. `title` says what failed, `description` ' +
           'why and what to do; `status` and `reference` add “Error 503 · Reference CAF-7Q2X-COST” for support. ' +
           '`onRetry` shows Try again (busy while `retrying`), and `actions` adds your own, such as Contact support. ' +
-          'It is `role="alert"` and centres itself in the space it is given, at most 512 wide.',
+          'The title is a paragraph, as on EmptyState. The text is `role="alert"`, with the buttons outside it. It ' +
+          'centres itself in the space it is given, at most 512 wide.',
       },
     },
   },
@@ -34,7 +35,6 @@ const meta = {
     ),
   },
   argTypes: {
-    headingLevel: { control: 'select', options: [2, 3, 4, 5, 6] },
     actions: { control: false },
   },
 } satisfies Meta<typeof LoadError>;
@@ -52,12 +52,14 @@ function tokenColour(token: string) {
   return value;
 }
 
-/** Try again calls `onRetry`. The reference and status sit on one line under the text. */
+/** Try again calls `onRetry`. The reference and status sit on one line under the text. The text is the alert; the buttons are outside it. */
 export const Playground: Story = {
   play: async ({ args, canvas }) => {
     const alert = canvas.getByRole('alert');
-    await expect(canvas.getByRole('heading', { level: 3, name: 'We couldn’t load drafts' })).toBeInTheDocument();
+    await expect(alert).toHaveTextContent('We couldn’t load drafts');
+    await expect(canvas.queryByRole('heading')).toBeNull();
     await expect(alert).toHaveTextContent('Error 503·Reference CAF-7Q2X-COST');
+    await expect(alert.querySelector('button, a')).toBeNull();
     await userEvent.click(canvas.getByRole('button', { name: 'Try again' }));
     await expect(args.onRetry).toHaveBeenCalledOnce();
     await expect(canvas.getByRole('link', { name: 'Contact support' })).toHaveAttribute('href', '#support');
@@ -66,9 +68,9 @@ export const Playground: Story = {
 
 /** Only a title and Try again: no description, details or extra actions. */
 export const Minimal: Story = {
-  args: { description: undefined, status: undefined, reference: undefined, actions: undefined, headingLevel: 2 },
+  args: { description: undefined, status: undefined, reference: undefined, actions: undefined },
   play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByRole('heading', { level: 2 })).toBeInTheDocument();
+    await expect(canvas.getByRole('alert')).toHaveTextContent('We couldn’t load drafts');
     await expect(canvasElement.querySelector('code')).toBeNull();
     await expect(canvas.getAllByRole('button')).toHaveLength(1);
   },
@@ -154,7 +156,9 @@ const grid = (theme: 'light' | 'dark'): Story => ({
     await waitFor(() => {
       for (const state of ['Default', 'Retrying']) {
         const root = canvasElement.querySelector<HTMLElement>(`[data-state="${state}"]`)!;
-        const [tile, title, description, details, actions] = [...root.children] as HTMLElement[];
+        const [tile, message, actions] = [...root.children] as HTMLElement[];
+        const [title, description, details] = [...message.children] as HTMLElement[];
+        expect(message.getAttribute('role')).toBe('alert');
         const code = details.querySelector('code')!;
         // 48 top and bottom, 24 sides; items 12 apart.
         expect([getComputedStyle(root).paddingTop, getComputedStyle(root).paddingLeft]).toEqual(['48px', '24px']);

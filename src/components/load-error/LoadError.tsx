@@ -22,8 +22,6 @@ import { Icon, type IconName } from '../icon';
  * - `actions`: your own buttons after it, e.g. Contact support as an outlined
  *   `<Button href>`.
  * - `icon`: the tile's glyph, default `offline-cloud`.
- * - `headingLevel`: the title's heading level, default 3 (under the page's
- *   or the section's own heading).
  *
  * Centred in the space it is given, at most 512 wide, 48px top and bottom.
  * The 48px tile is the critical tonal pair (the design's 52 snaps to 48) with
@@ -33,13 +31,16 @@ import { Icon, type IconName } from '../icon';
  * the neutral tonal pair. Items are 12px apart, the actions 8px further down
  * and 8px apart.
  *
- * It is `role="alert"`, so a screen reader announces the failure when it
- * replaces the content. `className` styles the root; the ref is its element.
+ * The title is a paragraph, not a heading, as on EmptyState: it sits under
+ * the page's or the section's own heading. The title, description and
+ * details are `role="alert"`, so a screen reader announces the failure when
+ * it replaces the content. The buttons sit outside the alert: a screen reader
+ * reads an alert again whenever anything in it changes, and Try again's label
+ * changes while it is busy. `className` styles the root; the ref is its
+ * element.
  */
 
-type HeadingLevel = 2 | 3 | 4 | 5 | 6;
-
-export interface LoadErrorProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'children' | 'role'> {
+export interface LoadErrorProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'children'> {
   /** What failed: "We couldn't load drafts". */
   title: React.ReactNode;
   /** Why, if known, and what to do next. */
@@ -58,8 +59,6 @@ export interface LoadErrorProps extends Omit<React.HTMLAttributes<HTMLDivElement
   actions?: React.ReactNode;
   /** The tile's icon. Default `offline-cloud`. */
   icon?: IconName;
-  /** The title's heading level. Default 3. */
-  headingLevel?: HeadingLevel;
 }
 
 export const LoadError = React.forwardRef<HTMLDivElement, LoadErrorProps>(function LoadError(
@@ -73,19 +72,16 @@ export const LoadError = React.forwardRef<HTMLDivElement, LoadErrorProps>(functi
     retrying = false,
     actions,
     icon = 'offline-cloud',
-    headingLevel = 3,
     className,
     ...props
   },
   ref,
 ) {
-  const Heading = `h${headingLevel}` as const;
   const hasStatus = status != null && status !== '';
   const hasDetails = hasStatus || Boolean(reference);
   return (
     <div
       ref={ref}
-      role="alert"
       className={cn('mx-auto flex w-full max-w-lg flex-col items-center gap-3 px-6 py-12 text-center', className)}
       {...props}
     >
@@ -95,22 +91,24 @@ export const LoadError = React.forwardRef<HTMLDivElement, LoadErrorProps>(functi
       >
         <Icon name={icon} size={24} />
       </span>
-      <Heading className="text-title-md-semibold text-text-primary">{title}</Heading>
-      {description != null && <p className="text-body-sm-regular text-text-subtle">{description}</p>}
-      {hasDetails && (
-        <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-caption-md-regular text-text-subtle">
-          {hasStatus && <span>Error {status}</span>}
-          {hasStatus && reference && <span aria-hidden="true">·</span>}
-          {reference && (
-            <span>
-              Reference{' '}
-              <code className="select-all rounded-4 bg-neutral-tonal-surface-default px-1.5 py-0.5 text-neutral-tonal-content-default">
-                {reference}
-              </code>
-            </span>
-          )}
-        </p>
-      )}
+      <div role="alert" className="flex flex-col items-center gap-3">
+        <p className="text-title-md-semibold text-text-primary">{title}</p>
+        {description != null && <p className="text-body-sm-regular text-text-subtle">{description}</p>}
+        {hasDetails && (
+          <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-caption-md-regular text-text-subtle">
+            {hasStatus && <span>Error {status}</span>}
+            {hasStatus && reference && <span aria-hidden="true">·</span>}
+            {reference && (
+              <span>
+                Reference{' '}
+                <code className="select-all rounded-4 bg-neutral-tonal-surface-default px-1.5 py-0.5 text-neutral-tonal-content-default">
+                  {reference}
+                </code>
+              </span>
+            )}
+          </p>
+        )}
+      </div>
       {(onRetry || actions) && (
         <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
           {onRetry && (
