@@ -1,5 +1,48 @@
 # Changelog
 
+## 1.7.0 — 2026-12-15
+
+### Stats (December 2026)
+
+New `Stats` and `Stat`: the row of totals above a list in the new CAF design (Exports: Total, Ready, Preparing, Failed; Announcements). `Stats` is a `<dl>`, and each `Stat` is a card with a label, the value in Heading/lg-bold with tabular figures, and an optional coloured dot (`tone`: success, warning, critical, info, pending). The cards share the width, wrap when there's no room and stack on a phone. **StatCard** and **StatRow** are deprecated: use `Stat` inside `Stats`. They stay exported until a major release removes them.
+
+### Theme options (December 2026)
+
+New `ThemeOptions`: the theme picker from the new CAF design's Settings › Appearance. It shows three radio cards (Light, Dark, System), each with a small picture of the app in that theme, a name and a hint. It's controlled (`value`, `onValueChange`) and leaves switching the theme to the app. A picked card gets a 2px brand border and a check badge. The cards wrap one under the other on a phone. `ThemeOption` is one card.
+
+### Pending-changes bar (December 2026)
+
+New `PendingChangesBar`: the bar that holds a page's unsaved edits until they're saved or discarded, with "3 unsaved changes", Discard and Save changes. It is neutral.inverted (dark in Light, light in Dark), sticky above the bottom of its column, and full width; the buttons wrap under the text when there's no room. `saving` shows "Saving…" and stops both buttons taking presses until the save ends. From the new CAF design's Currencies page, where the Available switches save together.
+
+### Bulk selection bar (December 2026)
+
+New `BulkSelectionBar` and `BulkSelectionBarAction`: the pill that shows while table rows are selected, with "N selected", the actions for them and an X that clears the selection (Esc too; in a SideSheet or dialog the first Esc clears and the next closes it). It is neutral.inverted (dark in Light, light in Dark), sticky above the bottom of the page and centred. An action can show how many of the selection it applies to ("Approve 2"). From the new CAF design's Costs screen, where it replaces "Change Status (n)".
+
+### Load error (December 2026)
+
+New component from the new CAF design's "Table controls":
+
+- **LoadError**: what a list, table or panel shows in place of its content when it failed to load ("We couldn't load drafts"). EmptyState's sibling. `title` says what failed and `description` why and what to do. `status` and `reference` add "Error 503 · Reference CAF-7Q2X-COST" on one line, with the reference in a `<code>` that selects in one click. `onRetry` shows Try again (Primary), busy with "Trying again…" while `retrying`; `actions` adds your own, such as a Contact support Button. `icon` defaults to `offline-cloud`. The title is a paragraph, as on EmptyState. The text is `role="alert"`, with the buttons outside it so that Try again turning busy doesn't make a screen reader read the alert again. It is centred and at most 512 wide, with a 48px tile in the critical tonal pair, the title in Title/md-semibold and the description in Body/sm-regular, text.subtle.
+
+### Number stepper (December 2026)
+
+New components from the new CAF design:
+
+- **NumberStepper**: a whole number with − and + either side, as Create cost's Repeat schedule draws "Repeat every [3] months". It is a spinbutton. ↑ / ↓ step by `step`, Page Up / Page Down step by ten, and Home / End go to `min` / `max`. The number can be typed: on blur or Enter, a number outside the range is brought into it, empty clears it (`null`), and anything else goes back. − and + are disabled at `min` / `max`. They aren't tab stops and keep focus in the field. `value` / `defaultValue` / `onValueChange` hold the number, and `name` submits it.
+- **NumberStepperField**: a labelled NumberStepper with `helper` and `error`, like AmountField.
+
+It is one 40-high box: 44-wide buttons in the field's fill and `stroke.field` border, the brand tint on hover, and `neutral.tonal` disabled. The field is TextInput with square corners and the number centred in tabular figures, so it has TextInput's focus, error and disabled rings.
+
+### Select menu restyle (December 2026)
+
+The open list of Select, SelectField, FilterSelect, Combobox and ComboboxField follows the new CAF design:
+
+- **SelectOption**: rows are at least 40 high (were 36), radius 8 (was 6), 12px between the label and the check. Hover and the option the arrow keys are on get the brand tint (`action.secondary.surface.hover`, as on MenuItem). The selected option no longer has a grey fill: its label is semibold and its check is in the brand colour (`text.brand.medium`, the brand lavender in Dark). The check keeps its place on every row, hidden unless selected, so the list doesn't change width.
+- **SelectMenu**: options touch (were 2px apart).
+- **SelectTrigger**, **Combobox** and **FilterField** (so FilterSelect and FilterDateRange): the caret is `chevron-down` and turns to point up while the list or picker is open (no animation under reduced motion).
+
+The design's 10px row sides are 12px, as on MenuItem. Type-ahead, Home / End and opening upward when there's no room below were already there.
+
 ## 1.6.0 — 2026-12-10
 
 ### Underline tabs and status filter tabs (December 2026)
