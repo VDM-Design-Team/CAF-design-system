@@ -28,7 +28,7 @@ import { TextInput, type TextInputProps } from '../text-input';
  * - Value          → `placeholder` while nothing is chosen, the chosen label
  *   once filled, and what the user types while filtering.
  * - Icon / Search  → Icon `magnifying-glass`, 20px, text/subtle, 12px from the left.
- * - Caret Button   → an IconButton (ghost, 32, `caret-down`, "Show options"),
+ * - Caret Button   → an IconButton (ghost, 32, `chevron-down`, "Show options"),
  *   4px from the right, so its 16px glyph is 12px in. It opens the full list
  *   without typing, and closes it again. It isn't a tab stop (the input's
  *   ↓ / ↑ do the same) and doesn't take focus from the input.
@@ -107,7 +107,7 @@ const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputProps>(fun
           overrides the glyph to text.disabled in State=Disabled). Not a tab stop: the input's
           ↓ / ↑ open the list. Pressing it keeps focus in the input. */}
       <IconButton
-        icon="caret-down"
+        icon="chevron-down"
         label="Show options"
         size={32}
         /* The caret is part of the field and out of the tab order: no tooltip. */
@@ -115,7 +115,9 @@ const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputProps>(fun
         tabIndex={-1}
         disabled={disabled}
         aria-expanded={props['aria-expanded'] === true || props['aria-expanded'] === 'true'}
-        className="absolute inset-y-0 right-1 my-auto disabled:text-text-disabled"
+        /* The caret turns to point up while the list is open, as Select's does (no animation under
+           reduced motion). */
+        className="absolute inset-y-0 right-1 my-auto disabled:text-text-disabled [&_svg]:transition-transform [&_svg]:motion-reduce:transition-none aria-expanded:[&_svg]:rotate-180"
         onMouseDown={(event) => event.preventDefault()}
         onClick={(event) => {
           event.currentTarget.parentElement?.querySelector('input')?.focus();

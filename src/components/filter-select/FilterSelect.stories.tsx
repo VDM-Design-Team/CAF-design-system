@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { FilterSelect, type FilterSelectProps } from './FilterSelect';
 
 /* Figma's example (765:15875): the Costs bar's status filter. */
@@ -65,10 +65,14 @@ export const Playground: Story = {
     await expect(field.textContent).toBe('All Status');
     await expect(field).toHaveAttribute('aria-haspopup', 'listbox');
     await expect(field).toHaveAttribute('aria-expanded', 'false');
+    // The caret (FilterField's last glyph) points down while closed, and up while open.
+    const turn = () => getComputedStyle([...field.querySelectorAll('svg')].at(-1)!).rotate;
+    await expect(turn()).toBe('none');
 
     await userEvent.click(field);
     const list = canvas.getByRole('listbox', { name: 'Status' });
     await expect(field).toHaveAttribute('aria-expanded', 'true');
+    await waitFor(() => expect(turn()).toBe('180deg'));
     await expect(field).toHaveAttribute('aria-controls', list.id);
     const options = within(list).getAllByRole('option');
     await expect(options.map((o) => o.textContent)).toEqual(['All Status', 'Pending', 'Approved', 'Paid', 'Rejected']);
@@ -78,6 +82,7 @@ export const Playground: Story = {
     await expect(args.onValueChange).toHaveBeenLastCalledWith('pending');
     await expect(canvas.queryByRole('listbox')).not.toBeInTheDocument();
     await expect(field).toHaveTextContent('Pending');
+    await waitFor(() => expect(turn()).toBe('none'));
     await expect(field).toHaveFocus();
 
     await userEvent.click(field);
@@ -245,8 +250,8 @@ const states = (theme: 'light' | 'dark'): Story => ({
       subtle: tokenColour('text-subtle'),
       menu: tokenColour('surface-elevated'),
       menuStroke: tokenColour('stroke-subtle'),
-      selected: tokenColour('neutral-tonal-surface-default'),
-      check: tokenColour('text-primary'),
+      tint: tokenColour('action-secondary-surface-hover'),
+      check: tokenColour('text-brand-medium'),
     };
     const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThan(0.6);
 
@@ -277,7 +282,7 @@ const states = (theme: 'light' | 'dark'): Story => ({
         continue;
       }
 
-      // Menu: Select / Menu — surface.elevated (the overlay surface, since 3 Nov 2026), 1px stroke.subtle inside, radius 12, 6 padding, 2 between options;
+      // Menu: Select / Menu — surface.elevated (the overlay surface, since 3 Nov 2026), 1px stroke.subtle inside, radius 12, 6 padding, options touching;
       // space.4 under the field, flush left, as wide as the field (Fill).
       const list = within(cell).getByRole('listbox', { name: 'Status' });
       const l = list.getBoundingClientRect();
@@ -293,24 +298,22 @@ const states = (theme: 'light' | 'dark'): Story => ({
       await expect(field).not.toHaveFocus();
       await expect(list.querySelector('[data-focus-visible]')).toBeNull();
 
-      // Options: Select / Option — 36 high, Body/sm-regular in text.primary; Pending is Selected (neutral.tonal.surface.default + the text.primary check).
+      // Options: Select / Option — 40 high, text.primary; Pending is Selected (semibold, with the brand check).
       const options = within(list).getAllByRole('option');
       await expect(options.map((o) => o.textContent)).toEqual(['All Status', 'Pending', 'Approved', 'Paid', 'Rejected']);
-      near(options[1].getBoundingClientRect().top - options[0].getBoundingClientRect().bottom, 2);
+      near(options[1].getBoundingClientRect().top - options[0].getBoundingClientRect().bottom, 0);
       for (const option of options) {
         const chosen = option.textContent === 'Pending';
+        const check = getComputedStyle(option.querySelector('svg')!);
         await expect(option).toHaveAttribute('aria-selected', String(chosen));
-        await expect(option.getBoundingClientRect().height).toBe(36);
+        await expect(option.getBoundingClientRect().height).toBe(40);
         await expect(getComputedStyle(option).color).toBe(want.primary);
-        if (chosen) {
-          await expect(getComputedStyle(option).backgroundColor).toBe(want.selected);
-          await expect(getComputedStyle(option.querySelector('svg')!).color).toBe(want.check);
-        } else {
-          // The first option is where the keys start (data-active): Hover's fill. The rest have none.
-          const fill = option.hasAttribute('data-active') ? want.selected : 'rgba(0, 0, 0, 0)';
-          await expect(getComputedStyle(option).backgroundColor).toBe(fill);
-          await expect(option.querySelector('svg')).toBeNull();
-        }
+        await expect(getComputedStyle(option).fontWeight).toBe(chosen ? '600' : '400');
+        await expect(check.visibility).toBe(chosen ? 'visible' : 'hidden');
+        if (chosen) await expect(check.color).toBe(want.check);
+        // The option the keys are on (data-active) has Hover's brand tint. The rest have none.
+        const fill = option.hasAttribute('data-active') ? want.tint : 'rgba(0, 0, 0, 0)';
+        await expect(getComputedStyle(option).backgroundColor).toBe(fill);
       }
     }
   },

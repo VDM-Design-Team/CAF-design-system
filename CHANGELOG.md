@@ -1,5 +1,231 @@
 # Changelog
 
+## 1.6.0 — 2026-12-10
+
+### Underline tabs and status filter tabs (December 2026)
+
+New components from the new CAF design:
+
+- **UnderlineTabs**: tabs whose selected tab has a brand underline, as on cost detail (Details / Breakdown / Invoices / Activity). It behaves like Tabs: a tablist, arrow keys, and selection that follows focus.
+- **FilterTabs** and **FilterTab**: the status row above Costs and Disputes (All / Pending / To be paid / …), with the same look. They filter the list instead of swapping panels, so they are a group of pressed buttons, as in the design.
+- **TabItem** takes a `count`: a number after the label in a 20px `neutral.tonal` pill ("Breakdown 2"). Tabs and FormTabNavigation are unchanged.
+
+The selected label is `text.brand.strong` over a 2px `stroke.brand.strong` bar, on a `stroke.subtle` line. The design's 14px sides are 12px, on GDL's scale. The count pill uses the `neutral.tonal` pair instead of the design's grey, so its text passes 4.5:1 in both themes (on the design's grey, `text.subtle` is 4.05:1 in Light).
+
+### Filter popover (December 2026)
+
+New component from the new CAF design:
+
+- **FilterPopover**: a FilterChip that opens a single choice, as the Payment method and Currency filters above Costs do. Pick a radio, then Apply sets the filter (`onValueChange`) and closes the panel. Clear empties the choice until Apply. Escape or a click outside keeps the filter as it was. The chip's × clears the filter at once. The panel is a non-modal dialog named "<label> filter", and opening it moves focus to the checked radio.
+
+The design's 280px panel is 256px and its 16px radios are CAF's 20px Radio, on GDL's scales. Its radius 12, 12px padding and 36px rows are kept.
+
+### Segmented control, chips and filter chips (December 2026)
+
+New components from the new CAF design:
+
+- **SegmentedControl** and **SegmentedControlItem**: toggle buttons on a pill track that set one value (All / Recurring / Single above Costs, All / CSV / ZIP on Exports). It looks like Tabs but is a group of pressed buttons, not a tab list: use Tabs when each choice shows its own panel.
+- **Chip** and **ChipGroup**: pill buttons that filter a list by one choice, as Partners' payment methods. Pressed chips are filled with `neutral.inverted`; hover turns the border brand.
+- **FilterChip**: one filter above a list. With no `value` it is the dashed "add filter" pill; with one it shows "Payment method: SEPA" in the brand tint with a clear (×) button that calls `onClear`.
+
+The design's 34px segments and chips are 32px, its 14px × is 16px and its 13px labels are 14px (Label/sm-semibold), on GDL's scales.
+
+### Search field and amount input (December 2026)
+
+New components from the new CAF design:
+
+- **SearchField**: a text field with a leading magnifying glass and a clear (×) button that shows while there is a query. The × or Escape empties it and calls `onClear`. Use it for the search above list pages.
+- **AmountInput** and **AmountField**: a money field with the currency code (`currency`) before the number, in tabular figures, with the decimal keypad on phones. Screen readers hear the currency as the input's description. AmountField adds the label, helper and error, as TextField does.
+
+Both build on TextInput, so they share its border, focus, error and disabled states. The design's 14px × is 16px (CAF icon size).
+
+### Avatar and Breadcrumb, from the new CAF design (December 2026)
+
+New **Avatar**: a person's or an organisation's initials in a 36px circle.
+`variant="person"` (default) uses the brand tint; `variant="org"` an
+inverted neutral (dark in Light, light in Dark). It is decorative, as it
+always sits beside the name. `initials(name)` is exported.
+
+New **Breadcrumb**, **BreadcrumbLink** and **BreadcrumbPage**: the trail
+above a detail page's title ("Disputes › DSP-1042"). Steps are 14px
+`text.subtle` with a chevron between them; the current page is semibold
+`text.primary` with `aria-current="page"`. `BreadcrumbLink` takes a router's
+`Link` through `as`.
+
+Nothing on the existing screens changes yet; the users and partners tables,
+the sidebar footer and the dispute and cost detail pages will use them.
+
+### File upload and the file row from the new CAF design (December 2026)
+
+**FileUploadZone** has rounder corners (12px, was 8) and a faint fill, with
+a round brand-tinted icon tile on top (the CAF cloud-upload icon). The
+default title is the design's "Drop files here, or browse", with "browse"
+underlined in the brand colour; it's 16px semibold in `text.primary` (was
+14px regular in `text.secondary`). The hint is 14px (was 12). On hover the
+zone takes the brand tint and a brand border; a file held over it adds the
+2px focus-colour border, as before. On the tint the hint turns `text.secondary`,
+so it stays above 4.5:1.
+
+**FileChip** becomes the design's file row: a 36px brand-tinted icon tile,
+the name in semibold (it wraps instead of being cut short), 12px between
+its parts. A rejected file's tile turns red too. New: `progress` (0–100)
+shows an upload progress bar under the name.
+
+These look different, in Light and Dark: Attach invoice on New cost, Bulk
+upload's CSV field, and the Invoices dialog's file list.
+
+### Table headers, the expand button and Page Header from the new CAF design (December 2026)
+
+**TableHeaderCell**: the labels are 12px bold capitals in `text.subtle`
+(were 14px regular in `text.secondary`); a sorted column's label is
+`text.primary`. A sortable label is a small button that takes a grey tint
+on hover, and the sort arrows are 16px (were 20). In a TableHeaderRow the
+header is 44px high. New: `nextSort(sort)`, the next sort when a header is
+clicked: ascending, then descending, then back to the table's own order.
+
+**Sorting** in the Costs and Recurring costs tables follows that cycle: a
+third click on the sorted column goes back to the original order
+(`nextCostSort` and `nextRecurringSort` return `null` for it).
+
+**TableExpandButton** is a 32px ghost button (was a 28px grey square) with a
+chevron that turns to point down when the row opens (was a caret that
+flipped). It takes the brand tint on hover.
+
+**PageHeader**: the actions sit level with the bottom of the title block (by
+the subtitle), 8px apart (were 12); the subtitle is in `text.subtle`.
+
+These look different, in Light and Dark: every table header (Costs,
+Recurring costs, Drafts, Contacts, Cost centers, Users, Exports, Audit
+logs, Announcements), the Costs rows' expand button, and every page's
+header.
+
+### Dialogs and confirmations from the new CAF design (December 2026)
+
+**ModalDialog** has rounder corners (16px, was 12) and a deeper shadow
+(Elevation 5, was 4). Its title is bigger and bolder (20px bold, was 18px
+semibold), the body has 20px above and below (was 24), and the footer's
+buttons are 8px apart (was 12). SideSheet shares the header and footer, so
+its title and buttons change the same way.
+
+**ModalConfirm** takes the same corners, shadow and title. The message is in
+`text.subtle`, and the buttons sit 24px under the text, 8px apart. New:
+- `busy` (and `busyLabel`): the confirming button shows a spinner while the
+  action runs and ignores a second click.
+- `error`: when the action fails, say what failed ("We couldn't delete cost
+  #6841"). An error Alert shows under the message with `errorMessage`
+  (default "Nothing changed. Check your connection, then try again."), and
+  the confirming button reads `retryLabel` ("Try again").
+
+**The scrim** behind dialogs, side sheets and the mobile menu is dark in
+Light too: `surface.overlay` is slate-950 at 45% (was a light slate-200
+wash). Dark doesn't change.
+
+These look different, in Light and Dark: every dialog (Add cost center, Add
+user, Create announcement, Cost breakdown, Audit logs, Export details,
+Changelog, Payment schedules), every confirmation (Approve, Reject, Stop,
+Delete), and the Edit recurring cost side sheet.
+
+### Pagination and cards from the new CAF design (December 2026)
+
+**Pagination** is the new design's pager. On the left it can say what's
+showing: pass `total` (with `pageSize` and `noun`) for "Showing 1–10 of 124
+costs", or it says "Page 2 of 13" as before. On the right, pass
+`onPageSizeChange` for a "Rows per page" select (`pageSizeOptions`, default
+10, 25, 50, 100). Previous and Next now carry their words. The page buttons
+are 36px rounded squares (were 32), the current page is filled in the
+primary colour, and the others take the brand tint on hover. When the pager
+is narrow, the numbers hide and "Page 2 of 13" sits between the arrows. On a
+touch screen every control is 44px. With only one page, there are no arrows.
+PaginationItem has a new `nav` look for Previous and Next.
+
+**PanelCard** has rounder corners (16px, was 12) and less padding (24px, was
+32; 16px on a phone).
+
+These look different: the pager on Costs, Cost Centers, Drafts, Contacts,
+Exports, Audit Logs and Manage Currencies, and the cards around the New cost
+and Bulk upload forms and on Settings.
+
+### Tooltips and menus from the new CAF design (December 2026)
+
+**Tooltip** has no arrow any more, its label is semibold, and it sits a
+little further from what it points at (8px, was 4). It is still dark in Light
+and light in Dark.
+
+**Menus** (MenuDropdown, RowActionsMenu) have rounder corners (12px, was 8)
+and no gap between items. An item turns the brand tint on hover (was grey);
+a destructive item turns a red tint. Items are 36px high with radius 8 (was 6).
+New on MenuItem: `icon`, a CAF icon before the label, and `disabled`, for an
+action that can't be taken now (it stays reachable with the arrow keys; a
+click does nothing). New: **MenuSeparator**, a line between groups of items.
+
+Every floating panel built on Popover takes the 12px corners too: the Select,
+Combobox and filter menus, the date picker's panel and the account menu.
+
+These look different: every tooltip (the icon buttons' labels included), every
+row ••• menu, the Export and Change status menus, the account menu, and the
+Select, Combobox and filter menus.
+
+### Alerts and toasts from the new CAF design (December 2026)
+
+**Alert** has rounder corners (12px, was 8). The title is bold and takes the
+alert's colour, and the message is now 14px (was 12px), still in the alert's
+colour. The success and error icons are filled. An action no
+longer sits on the right as a Text button: it's an underlined link in the
+alert's colour, on a row under the text (beside it in the compact size). New:
+`actions`, for your own buttons on that row, e.g. a Small "Try again".
+
+**Toast** has rounder corners (12px, was 8) and keeps its colours. The success and error icons are filled. The action ("Undo", "Try again")
+is a grey pill button instead of blue link text. The toast is a little
+taller (56px, was 48), so the close button has room.
+
+These look different: every alert and toast, including Audit Logs' "This cost
+was deleted", Add New User's temporary password note, and the Save, Upload
+and Export toasts.
+
+### Segmented tabs from the new CAF design (December 2026)
+
+**Tabs** (the segmented tabs, like All / Recurring / Single above the Costs
+list) is now a fully rounded grey track, 40px high, with the selected tab
+raised on it as a white pill (a lighter slate in Dark) with a soft shadow. It
+was a white bar with the selected tab filled in brand blue. Tabs that aren't
+selected have a muted label, which darkens on hover instead of filling. Each
+tab is a 32px pill with a 14px semibold label (was 14px body).
+
+New semantic colours, Light and Dark: `neutral.segmented.surface.default`
+(the track), `neutral.segmented.surface.selected` (the selected pill) and
+`neutral.segmented.content.default` / `.selected` (the labels). They pass AA
+in both themes.
+
+These look different: the cost-type tabs on the Costs list and every other
+place Tabs is used. The form tabs on New cost (FormTabNavigation) don't
+change.
+
+### Text fields: error and valid states from the new CAF design (November 2026)
+
+Fields now show an error with colour, an icon and words together, as the new
+CAF design does, in Light and Dark.
+
+- **Error border:** Text Input, Textarea and Select's trigger draw a 2px
+  critical border while invalid, focused or not (was 1px). Focused, an
+  invalid field also shows the usual focus ring outside the red border, so
+  keyboard focus stays visible. Combobox, Date Input, Amount Input, Search
+  Field and every field built on them follow.
+- **Error message:** every FormField's error is semibold and leads with a 16px
+  alert icon. The helper is unchanged.
+- **Status icon:** Text Field, Amount Field and Textarea Field put an alert icon at the end
+  of an invalid input. It is decoration; the message says the same in words.
+- **Text Field and Amount Field `valid`:** new prop for a value that passed a real check, like
+  an email or an IBAN. It draws a green border while not focused and a check
+  at the input's end. An error wins over it.
+- **Textarea Field counter:** with `maxLength`, a counter ("0/500") shows at
+  the end of the label row. It follows the text, also after a form reset.
+  Screen readers hear the limit in words when the textarea is focused ("Up to
+  500 characters") and, near the limit, what's left ("20 characters left",
+  "Limit reached"), not the count on every keystroke.
+- **Amount Input `inputClassName`:** new prop, merged onto the input (its
+  `className` styles the wrapper). Amount Field uses it to keep the number
+  clear of the status icon.
+
 ## 1.5.0 — 2026-11-30
 
 ### Buttons and icon buttons from the new CAF design (November 2026)

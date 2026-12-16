@@ -296,6 +296,8 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           expect(getComputedStyle(trigger.querySelector('span')!).color).toBe(text);
           const svg = trigger.querySelector('svg')!;
           expect(getComputedStyle(svg).color).toBe(caret);
+          // The caret points up while the list is open, down otherwise.
+          expect(getComputedStyle(svg).rotate).toBe(state.endsWith('Open') ? '180deg' : 'none');
           expect(svg.getBoundingClientRect().width).toBe(20);
           expect(trigger.getBoundingClientRect().height).toBe(40);
           expect(trigger.getAttribute('aria-expanded')).toBe(String(state.endsWith('Open')));
