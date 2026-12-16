@@ -3,6 +3,7 @@ export * from './components/alert';
 export * from './components/amount-field';
 export * from './components/amount-input';
 export * from './components/app-header';
+export * from './components/attachment-pill';
 export * from './components/avatar';
 export * from './components/breadcrumb';
 export * from './components/breakdown-item';
