@@ -262,6 +262,8 @@ const STATES = [
   { state: 'Locked', props: { defaultValue: '482913', disabled: true, 'aria-invalid': true } },
 ] as const;
 
+const FORCED_FOCUS = { focusWithin: ['.group:has(> [data-focus])'] };
+
 const grid = (theme: 'light' | 'dark'): Story => ({
   name: `States — ${theme === 'light' ? 'Light' : 'Dark'}`,
   render: () => (
@@ -275,10 +277,13 @@ const grid = (theme: 'light' | 'dark'): Story => ({
     </div>
   ),
   decorators: [(Story) => <Story />],
-  globals: { theme },
+  // The forced focus is also set as a story global: otherwise the addon keeps the
+  // last story's pseudo global for the first render and only swaps it in after a
+  // re-render, which a slow runner can check before (and see no focus).
+  globals: { theme, pseudo: FORCED_FOCUS },
   parameters: {
     controls: { disable: true },
-    pseudo: { rootSelector: 'body', focusWithin: ['.group:has(> [data-focus])'] },
+    pseudo: { rootSelector: 'body', ...FORCED_FOCUS },
   },
   // The theme is set on <html>, so a Dark grid would flip the whole docs page.
   tags: theme === 'dark' ? ['!autodocs'] : [],
