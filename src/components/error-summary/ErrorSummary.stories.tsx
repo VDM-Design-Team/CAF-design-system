@@ -53,7 +53,12 @@ export const Playground: Story = {
     <div className="flex flex-col gap-6">
       <ErrorSummary {...args} />
       <TextField id="es-note" label="Describe the problem" error="Describe the problem." />
-      <TextField id="es-amount" label="Amount you received" defaultValue="1,450.00" error="Check the amount you received." />
+      <TextField
+        id="es-amount"
+        label="Amount you received"
+        defaultValue="1,450.00"
+        error="Check the amount you received."
+      />
     </div>
   ),
   play: async ({ args, canvas }) => {
@@ -120,7 +125,11 @@ function DisputeForm() {
       }}
     >
       {/* A new key on each failed submit moves focus back to the summary. */}
-      <ErrorSummary key={tried} title={`Fix ${problems.length} ${problems.length === 1 ? 'thing' : 'things'} to send your dispute`} errors={shown} />
+      <ErrorSummary
+        key={tried}
+        title={`Fix ${problems.length} ${problems.length === 1 ? 'thing' : 'things'} to send your dispute`}
+        errors={shown}
+      />
       <TextField
         id="df-partner"
         label="Partner name"
@@ -184,6 +193,41 @@ export const InAForm: Story = {
   },
 };
 
+function TwoOnOneFieldDemo() {
+  const [errors, setErrors] = useState([
+    { fieldId: 'es-start', message: 'Enter a start date' },
+    { fieldId: 'es-start', message: 'Make the start date today or later' },
+  ]);
+  return (
+    <div className="flex flex-col items-start gap-4">
+      <ErrorSummary errors={errors} autoFocus={false} />
+      <Button
+        variant="outlined"
+        onClick={() => setErrors([{ fieldId: 'es-partner', message: 'Enter the partner’s name' }, ...errors])}
+      >
+        Add a problem above
+      </Button>
+    </div>
+  );
+}
+
+/** A field can have two problems: each is its own item, and the list stays right when it changes. */
+export const TwoOnOneField: Story = {
+  render: () => <TwoOnOneFieldDemo />,
+  parameters: { controls: { disable: true } },
+  play: async ({ canvas }) => {
+    const items = () => canvas.getAllByRole('listitem').map((item) => item.textContent);
+    await expect(items()).toEqual(['Enter a start date', 'Make the start date today or later']);
+    await userEvent.click(canvas.getByRole('button', { name: 'Add a problem above' }));
+    await expect(canvas.getByRole('alert', { name: 'Fix 3 things' })).toBeInTheDocument();
+    await expect(items()).toEqual([
+      'Enter the partner’s name',
+      'Enter a start date',
+      'Make the start date today or later',
+    ]);
+  },
+};
+
 /* ── Every state, in Light and Dark ───────────────────────────────────── */
 
 const grid = (theme: 'light' | 'dark'): Story => ({
@@ -225,9 +269,15 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           expect(style.paddingTop).toBe('16px');
           // The 20px icon, 12px before the text; the title critical, Body/md-bold; the list 6px under it.
           expect(icon.getBoundingClientRect().width).toBe(20);
+          // The icon is centred on the title's first line.
+          expect(icon.getBoundingClientRect().top + 10).toBe(title.getBoundingClientRect().top + 12);
           expect(getComputedStyle(icon).color).toBe(critical);
           expect(text.getBoundingClientRect().left - icon.getBoundingClientRect().right).toBe(12);
-          expect([getComputedStyle(title).color, getComputedStyle(title).fontSize, getComputedStyle(title).fontWeight]).toEqual([critical, '16px', '700']);
+          expect([
+            getComputedStyle(title).color,
+            getComputedStyle(title).fontSize,
+            getComputedStyle(title).fontWeight,
+          ]).toEqual([critical, '16px', '700']);
           expect(text.querySelector('ul')!.getBoundingClientRect().top - title.getBoundingClientRect().bottom).toBe(6);
           // Items: Body/sm-regular, underlined, text.primary; critical on hover.
           expect(getComputedStyle(first).color).toBe(state === 'Item hover' ? critical : primary);

@@ -25,7 +25,8 @@ import { Icon } from '../icon';
  * The look is Alert's error type: accent.critical.tonal on the surface, a
  * 1px accent.critical.outline.border inside the edge (Alert's, for 3:1),
  * radius 12, 16px padding (the design's 14 / 16 snaps), the 20px
- * `alert-filled` icon 12px before the text. The title is Body/md-bold (the
+ * `alert-filled` icon 12px before the text, 2px down to sit centred on the
+ * title's 24px line. The title is Body/md-bold (the
  * design's 15 snaps to 16) in accent.critical.tonal.content; the list is
  * Body/sm-regular in text.primary, bulleted, 6px under the title, with the
  * items underlined and turning critical on hover.
@@ -42,7 +43,10 @@ export interface ErrorSummaryItem {
   message: React.ReactNode;
 }
 
-export interface ErrorSummaryProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'children' | 'role' | 'onSelect'> {
+export interface ErrorSummaryProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  'title' | 'children' | 'role' | 'onSelect'
+> {
   /** One item per problem, in the form's order. With none, nothing renders. */
   errors: ReadonlyArray<ErrorSummaryItem>;
   /** The heading. Default "Fix 1 thing" / "Fix N things". */
@@ -53,13 +57,17 @@ export interface ErrorSummaryProps extends Omit<React.HTMLAttributes<HTMLDivElem
   onSelect?: (fieldId: string) => void;
 }
 
-const FOCUSABLE = 'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE =
+  'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /* The field itself if it can take focus, or its first focusable control (a fieldset, a wrapper). For a radio
    group, the checked radio, as the browser's own Tab would land on it. */
 function focusTarget(element: HTMLElement): HTMLElement | null {
   if (element.matches(FOCUSABLE)) return element;
-  return element.querySelector<HTMLElement>('input[type="radio"]:checked:not([disabled])') ?? element.querySelector<HTMLElement>(FOCUSABLE);
+  return (
+    element.querySelector<HTMLElement>('input[type="radio"]:checked:not([disabled])') ??
+    element.querySelector<HTMLElement>(FOCUSABLE)
+  );
 }
 
 export const defaultErrorSummaryTitle = (count: number) => `Fix ${count} ${count === 1 ? 'thing' : 'things'}`;
@@ -104,14 +112,15 @@ export const ErrorSummary = React.forwardRef<HTMLDivElement, ErrorSummaryProps>(
       )}
       {...props}
     >
-      <Icon name="alert-filled" size={20} className="text-accent-critical-tonal-content-default" />
+      <Icon name="alert-filled" size={20} className="mt-0.5 text-accent-critical-tonal-content-default" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <p id={titleId} className="text-body-md-bold text-accent-critical-tonal-content-default">
           {title ?? defaultErrorSummaryTitle(errors.length)}
         </p>
         <ul className="list-disc space-y-0.5 ps-4 text-body-sm-regular text-text-primary marker:text-text-primary">
-          {errors.map((error) => (
-            <li key={error.fieldId}>
+          {errors.map((error, index) => (
+            /* A field can have two problems, so the key counts the earlier items on the same field. */
+            <li key={`${error.fieldId}:${errors.slice(0, index).filter((e) => e.fieldId === error.fieldId).length}`}>
               <button
                 type="button"
                 className={cn(
