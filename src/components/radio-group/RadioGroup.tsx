@@ -3,7 +3,9 @@ import { cn } from '../../lib/cn';
 import { FormHelperText } from '../form-field';
 import { joinIds } from '../form-field/useFormField';
 import { FormLabel } from '../form-label';
+import { RadioCard } from '../radio-card';
 import { RadioOption } from '../radio-option';
+import { RadioPill } from '../radio-pill';
 
 /**
  * RadioGroup — built from the CAF Figma library, page "Selection Controls":
@@ -32,6 +34,17 @@ import { RadioOption } from '../radio-option';
  *   Option's Error=true).
  * - `disabled`: the fieldset's own, which disables every radio.
  *
+ * `variant` (new design, Dec 2026, "Radio buttons": three looks for three
+ * jobs):
+ * - `default`: the Radio Options above, a plain list for settings.
+ * - `pill`: RadioPills in a wrapping row, 8px apart, for 2 to 6 short
+ *   options (Create cost's payment method). Descriptions aren't shown.
+ * - `card`: RadioCards, for options that each need a sentence, with an
+ *   optional `badge` ("Suggested"). One column, two once the group is 512px
+ *   wide (a container query, so it fits a dialog or a side sheet), 12px
+ *   apart (the design's 10 snaps to 12).
+ * The label, helper, error, required and disabled work the same in all three.
+ *
  * It is a `<fieldset role="radiogroup">` named by its legend, with the
  * Helper in `aria-describedby`. The radios are native and share a `name`
  * (generated when omitted), so the browser gives the arrow keys (they move
@@ -50,13 +63,19 @@ export interface RadioGroupOptionData {
   label: React.ReactNode;
   /** A line under the label that explains the option. When any option has one, the options stack in a column. */
   description?: React.ReactNode;
+  /** `variant="card"` only: a Tag at the card's end, such as "Suggested". */
+  badge?: React.ReactNode;
   disabled?: boolean;
 }
+
+export type RadioGroupVariant = 'default' | 'pill' | 'card';
 
 export interface RadioGroupProps
   extends Omit<React.FieldsetHTMLAttributes<HTMLFieldSetElement>, 'onChange' | 'defaultValue' | 'children'> {
   /** Figma Label: names the group. */
   label: React.ReactNode;
+  /** `default` (a list of radios), `pill` (short options as pills) or `card` (options with a sentence each). */
+  variant?: RadioGroupVariant;
   /** Figma Radio Options: one per entry, in order. */
   options: ReadonlyArray<string | RadioGroupOptionData>;
   /** Controlled: the chosen option's `value`, or `null` for none. Pair with `onValueChange`. */
@@ -82,6 +101,7 @@ const toOption = (option: string | RadioGroupOptionData) =>
 export const RadioGroup = React.forwardRef<HTMLFieldSetElement, RadioGroupProps>(function RadioGroup(
   {
     label,
+    variant = 'default',
     options,
     value,
     defaultValue,
@@ -105,6 +125,19 @@ export const RadioGroup = React.forwardRef<HTMLFieldSetElement, RadioGroupProps>
   const message = invalid ? error : helper;
   const messageId = shows(message) ? `${uid}-message` : undefined;
   const controlled = value !== undefined;
+  /* What every variant's option gets: the shared name, its value and label, and the group's state. */
+  const optionProps = (option: RadioGroupOptionData) => ({
+    name: groupName,
+    value: option.value,
+    label: option.label,
+    disabled: option.disabled,
+    required: required || undefined,
+    'aria-invalid': invalid || undefined,
+    ...(controlled ? { checked: value === option.value } : { defaultChecked: defaultValue === option.value }),
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+      if (event.currentTarget.checked) onValueChange?.(option.value);
+    },
+  });
 
   return (
     <fieldset
@@ -122,26 +155,31 @@ export const RadioGroup = React.forwardRef<HTMLFieldSetElement, RadioGroupProps>
       <FormLabel as="legend" id={labelId} required={required} className="mb-2">
         {label}
       </FormLabel>
-      {/* Options: a row, 24px apart. It wraps on a narrow screen, with the group's 8px between rows.
-          Options with a description stack in a column, 12px apart. */}
-      <div className={cn(described ? 'flex flex-col gap-3' : 'flex flex-wrap gap-x-6 gap-y-2')}>
-        {resolved.map((option) => (
-          <RadioOption
-            key={option.value}
-            name={groupName}
-            value={option.value}
-            label={option.label}
-            description={option.description}
-            disabled={option.disabled}
-            required={required || undefined}
-            aria-invalid={invalid || undefined}
-            {...(controlled ? { checked: value === option.value } : { defaultChecked: defaultValue === option.value })}
-            onChange={(event) => {
-              if (event.currentTarget.checked) onValueChange?.(option.value);
-            }}
-          />
-        ))}
-      </div>
+      {variant === 'card' ? (
+        /* Cards: one column, two from a 512px-wide group, 12px apart. */
+        <div className="@container">
+          <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
+            {resolved.map((option) => (
+              <RadioCard key={option.value} {...optionProps(option)} description={option.description} badge={option.badge} />
+            ))}
+          </div>
+        </div>
+      ) : variant === 'pill' ? (
+        /* Pills: a wrapping row, 8px apart. */
+        <div className="flex flex-wrap gap-2">
+          {resolved.map((option) => (
+            <RadioPill key={option.value} {...optionProps(option)} />
+          ))}
+        </div>
+      ) : (
+        /* Options: a row, 24px apart. It wraps on a narrow screen, with the group's 8px between rows.
+           Options with a description stack in a column, 12px apart. */
+        <div className={cn(described ? 'flex flex-col gap-3' : 'flex flex-wrap gap-x-6 gap-y-2')}>
+          {resolved.map((option) => (
+            <RadioOption key={option.value} {...optionProps(option)} description={option.description} />
+          ))}
+        </div>
+      )}
       {messageId && (
         <FormHelperText id={messageId} className={cn(invalid && 'text-accent-critical-tonal-content-default')}>
           {message}
