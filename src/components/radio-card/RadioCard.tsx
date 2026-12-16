@@ -26,8 +26,9 @@ import { Tag } from '../tag';
  *   inside the edge.
  * - Hover (an enabled card that isn't the chosen one): the stroke in
  *   stroke.brand.strong.
- * - Checked: a 2px stroke.focused stroke (CheckboxField's checked card) on
- *   surface.brand.faint.
+ * - Checked: a 2px stroke.focused stroke on surface.brand.faint, the new
+ *   design's chosen card. (CheckboxField's bordered card is still the older
+ *   look: radius 8, a 1px stroke.focused stroke and no tint.)
  * - `aria-invalid` (RadioGroup's `error`): the stroke in
  *   accent.critical.outline.border while unchecked, also on hover.
  * - Disabled: neutral.tonal's disabled fill, neutral.outline's disabled
