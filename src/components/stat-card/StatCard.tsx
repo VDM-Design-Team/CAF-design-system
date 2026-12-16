@@ -26,6 +26,11 @@ import { Icon, type IconName } from '../icon';
  * (`inset-ring`), and decorative, as Card / Panel's. It has no states.
  * Every colour and type style is the one the Figma layer is bound to. Where
  * code departs from Figma, the reason is in docs/figma-sync.md ("StatCard").
+ *
+ * @deprecated Since 15 Dec 2026: use `Stat` inside `Stats`, the new CAF
+ * design's row of totals (a label, an optional coloured dot instead of the
+ * icon tile, and the number). StatCard stays exported until a major release
+ * removes it.
  */
 const tile = cva('flex size-10 shrink-0 items-center justify-center rounded-8', {
   variants: {
@@ -40,8 +45,10 @@ const tile = cva('flex size-10 shrink-0 items-center justify-center rounded-8', 
   defaultVariants: { tone: 'info' },
 });
 
+/** @deprecated Use `StatTone` with `<Stat>` (15 Dec 2026). */
 export type StatCardTone = 'info' | 'success' | 'pending' | 'critical';
 
+/** @deprecated Use `StatProps` with `<Stat>` (15 Dec 2026). */
 export interface StatCardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'children'> {
   /** Figma Label: what the stat counts, e.g. "Total Exports". It names the card. */
   label: React.ReactNode;
@@ -53,6 +60,7 @@ export interface StatCardProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   tone?: StatCardTone;
 }
 
+/** @deprecated Use `<Stat>` inside `<Stats>` (15 Dec 2026). */
 export const StatCard = React.forwardRef<HTMLElement, StatCardProps>(
   ({ label, value, icon, tone = 'info', className, ...props }, ref) => {
     const labelId = React.useId();
@@ -83,4 +91,5 @@ export const StatCard = React.forwardRef<HTMLElement, StatCardProps>(
 );
 StatCard.displayName = 'StatCard';
 
+/** @deprecated Use `STAT_TONES` (15 Dec 2026). */
 export const STAT_CARD_TONES = ['info', 'success', 'pending', 'critical'] as const;

@@ -230,7 +230,13 @@ const FilterDropdown = React.forwardRef<HTMLButtonElement, FilterFieldDropdownPr
           {empty ? (placeholder ?? label) : value}
         </span>
       </span>
-      <Icon name="caret-down" size={20} className={iconTone} />
+      {/* The caret turns to point up while the field's list or picker is open (Popover sets the
+          button's aria-expanded), as Select's does, and doesn't animate under reduced motion. */}
+      <Icon
+        name="chevron-down"
+        size={20}
+        className={cn('transition-transform motion-reduce:transition-none in-aria-expanded:rotate-180', iconTone)}
+      />
     </button>
   );
 });
