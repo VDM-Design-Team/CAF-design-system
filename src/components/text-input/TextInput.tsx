@@ -16,6 +16,11 @@ import { useFormFieldControl } from '../form-field';
  * - State=Disabled → the native `disabled` attribute: the disabled fill and stroke, the text in text/disabled.
  * - Value          → `placeholder` while empty, the value once filled.
  *
+ * - `ai` (code only) → the value was filled in by AI and not yet checked: the
+ *   new design's `.field-ai`, a stroke.brand-medium edge on surface.brand-base.
+ *   Pair it with an AiBadge in the label (see AI pre-fill). Focus and Error
+ *   still win.
+ *
  * It fills its container's width, as the fields place it. Give it a name: a
  * `<label htmlFor>` (Form / Field does this) or `aria-label`. Inside a
  * FormField (TextField is one) it takes the field's id, message, error and
@@ -48,10 +53,24 @@ const textInputClasses = [
   'disabled:text-text-disabled disabled:placeholder:text-text-disabled',
 ];
 
-export type TextInputProps = React.InputHTMLAttributes<HTMLInputElement>;
+/** The AI-filled look, for any field-shaped control (TextInput's `ai`, a SelectTrigger's `className`). */
+export const aiFieldClasses = 'bg-surface-brand-base inset-ring-stroke-brand-medium';
 
-export const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>((ownProps, ref) => {
+export interface TextInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  /** The value was filled in by AI: the brand edge and tint, until someone edits it. */
+  ai?: boolean;
+}
+
+export const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(({ ai = false, ...ownProps }, ref) => {
   const { className, type = 'text', ...props } = useFormFieldControl(ownProps);
-  return <input ref={ref} type={type} className={cn(textInputClasses, className)} {...props} />;
+  return (
+    <input
+      ref={ref}
+      type={type}
+      data-ai={ai || undefined}
+      className={cn(textInputClasses, ai && aiFieldClasses, className)}
+      {...props}
+    />
+  );
 });
 TextInput.displayName = 'TextInput';
