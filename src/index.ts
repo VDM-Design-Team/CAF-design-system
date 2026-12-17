@@ -19,6 +19,7 @@ export * from './components/checkbox-field';
 export * from './components/chip';
 export * from './components/combobox';
 export * from './components/combobox-field';
+export * from './components/composer';
 export * from './components/date-field';
 export * from './components/date-input';
 export * from './components/date-picker-day';
