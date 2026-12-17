@@ -1,4 +1,5 @@
 export * from './components/account-menu';
+export * from './components/ai-prefill';
 export * from './components/alert';
 export * from './components/amount-field';
 export * from './components/amount-input';

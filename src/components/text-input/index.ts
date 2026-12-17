@@ -1,2 +1,2 @@
-export { TextInput } from './TextInput';
+export { TextInput, aiFieldClasses } from './TextInput';
 export type { TextInputProps } from './TextInput';
