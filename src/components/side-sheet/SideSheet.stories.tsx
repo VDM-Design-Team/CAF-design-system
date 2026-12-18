@@ -19,7 +19,8 @@ const meta = {
       description: {
         component:
           'Built from the CAF Figma library, page **Modals** (`Panel / Side Sheet`): the right-hand sheet for edit flows ' +
-          'such as Edit Recurring Cost. 672 wide, full height, against the right edge over the page Overlay. `title` names ' +
+          'such as Edit Recurring Cost. 672 wide (`size="large"`, default), or 576 (`medium`, Cost detail) or 448 ' +
+          '(`small`, Audit log); full height, against the right edge over the page Overlay. `title` names ' +
           'it; `children` is the Content slot, in a body that scrolls; `footer` holds the actions and `showFooter` is Show ' +
           'Footer. The close button, Escape and a backdrop click call `onClose`; you set `open`. Focus moves into the ' +
           'sheet, is trapped there, and goes back to the opener on close.',
@@ -33,6 +34,7 @@ const meta = {
   },
   argTypes: {
     open: { control: 'boolean' },
+    size: { control: 'radio', options: ['small', 'medium', 'large'] },
     children: { control: false },
     footer: { control: false },
   },
@@ -195,6 +197,80 @@ export const WithoutFooter: Story = {
     await expect(sheet.querySelector('[data-part="footer"]')).toBeNull();
     const body = sheet.querySelector<HTMLElement>('[data-part="body"]')!;
     await expect(body.getBoundingClientRect().bottom).toBeCloseTo(sheet.getBoundingClientRect().bottom, 0);
+  },
+};
+
+/* ── Sizes, in Light and Dark ──────────────────────────────────────────────
+   The new CAF design's drawers: Cost detail (medium, 576; drawn 600) and
+   Audit log (small, 448; drawn 460). Same panel and bands as large; only the
+   cap changes, and it stays flush right and full height. */
+
+const SIZES = {
+  medium: { title: 'Cost #1094', width: '576px' },
+  small: { title: 'Audit log', width: '448px' },
+} as const;
+
+/** A short read-only body, as in Cost detail and Audit log. */
+function ReadOnlyBody() {
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-body-md-regular text-text-primary">Brightdesk Studio · EUR 6,400.00</p>
+      <p className="text-body-sm-regular text-text-secondary">Submitted Nov 14, 2026 by Andreas Petrou</p>
+    </div>
+  );
+}
+
+const sized = (size: keyof typeof SIZES, theme: 'light' | 'dark'): Story => ({
+  name: `${size === 'medium' ? 'Medium (Cost detail)' : 'Small (Audit log)'} — ${theme === 'light' ? 'Light' : 'Dark'}`,
+  args: { size, title: SIZES[size].title, showFooter: false },
+  render: (args) => (
+    <Page>
+      <SideSheet {...args}>
+        <ReadOnlyBody />
+      </SideSheet>
+    </Page>
+  ),
+  globals: { theme },
+  parameters: { controls: { disable: true } },
+  tags: theme === 'dark' ? ['!autodocs'] : [],
+  play: async () => {
+    const want = { surface: tokenColour('surface-base'), stroke: tokenColour('stroke-subtle') };
+    const sheet = await screen.findByRole('dialog', { name: SIZES[size].title });
+    const panel = getComputedStyle(sheet);
+    await expect(panel.maxWidth).toBe(SIZES[size].width);
+    await expect(`${sheet.getBoundingClientRect().width}px`).toBe(SIZES[size].width);
+    await expect(panel.backgroundColor).toBe(want.surface);
+    await expect(panel.borderLeftColor).toBe(want.stroke);
+    const viewport = sheet.parentElement!.getBoundingClientRect();
+    const box = sheet.getBoundingClientRect();
+    await expect(box.right).toBeCloseTo(viewport.right, 0);
+    await expect(box.height).toBe(viewport.height);
+  },
+});
+
+export const MediumLight = sized('medium', 'light');
+export const MediumDark = sized('medium', 'dark');
+export const SmallLight = sized('small', 'light');
+export const SmallDark = sized('small', 'dark');
+
+/** On a phone every size takes the full width. */
+export const SmallOnPhone: Story = {
+  name: 'Small on a phone',
+  args: { size: 'small', title: 'Audit log', showFooter: false },
+  render: (args) => (
+    <Page>
+      <SideSheet {...args}>
+        <ReadOnlyBody />
+      </SideSheet>
+    </Page>
+  ),
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  parameters: { controls: { disable: true }, chromatic: { viewports: [320] } },
+  tags: ['!autodocs'],
+  play: async () => {
+    const sheet = await screen.findByRole('dialog', { name: 'Audit log' });
+    const viewport = sheet.parentElement!.getBoundingClientRect();
+    await expect(sheet.getBoundingClientRect().width).toBeCloseTo(viewport.width, 0);
   },
 };
 
