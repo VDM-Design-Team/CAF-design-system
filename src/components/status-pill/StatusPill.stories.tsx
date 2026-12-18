@@ -9,9 +9,11 @@ const meta = {
     docs: {
       description: {
         component:
-          'The tonal pill for a row’s status in the Costs, Recurring Costs and Announcements tables. ' +
+          'The tonal pill for a row’s status in the Costs, Recurring Costs, Announcements and Disputes tables. ' +
           '`status`: `pending` (default), `active`, `approved` (“To be paid”), `paid`, `rejected`, `stopped`, `inactive`, ' +
           '`payment-rejected` (outlined) or `waiting` (solid). Label is `children`. ' +
+          'Disputes reuse these statuses: Needs a reply / Waiting on you → `waiting`, In review / Under review → `pending`, ' +
+          'Waiting on partner / Open → `approved`, Resolved → `paid`, Declined and Withdrawn → `stopped`. ' +
           'It is plain text with no states. For a tonal tag with an icon, use Tag.',
       },
     },
@@ -73,6 +75,26 @@ function tokenColour(token: string) {
   return value;
 }
 
+/* Every pill in the canvas against its status's semantic pair. */
+async function checkPills(canvasElement: HTMLElement) {
+  const want = Object.fromEntries(
+    Object.entries(BOUND).map(([status, [fill, label, border]]) => [
+      status,
+      [tokenColour(fill), tokenColour(label), border && tokenColour(border)],
+    ]),
+  );
+  await waitFor(() => {
+    for (const pill of canvasElement.querySelectorAll<HTMLElement>('[data-status]')) {
+      const [fill, label, border] = want[pill.dataset.status!];
+      const style = getComputedStyle(pill);
+      expect(style.backgroundColor).toBe(fill);
+      expect(style.color).toBe(label);
+      // The outline is an inset ring: a box-shadow in the border colour.
+      if (border) expect(style.boxShadow).toContain(border);
+    }
+  });
+}
+
 const grid = (theme: 'light' | 'dark'): Story => ({
   name: `Statuses — ${theme === 'light' ? 'Light' : 'Dark'}`,
   render: () => (
@@ -107,25 +129,69 @@ const grid = (theme: 'light' | 'dark'): Story => ({
   parameters: { controls: { disable: true } },
   // The theme is set on <html>, so a Dark grid would flip the whole docs page.
   tags: theme === 'dark' ? ['!autodocs'] : [],
-  play: async ({ canvasElement }) => {
-    const want = Object.fromEntries(
-      Object.entries(BOUND).map(([status, [fill, label, border]]) => [
-        status,
-        [tokenColour(fill), tokenColour(label), border && tokenColour(border)],
-      ]),
-    );
-    await waitFor(() => {
-      for (const pill of canvasElement.querySelectorAll<HTMLElement>('[data-status]')) {
-        const [fill, label, border] = want[pill.dataset.status!];
-        const style = getComputedStyle(pill);
-        expect(style.backgroundColor).toBe(fill);
-        expect(style.color).toBe(label);
-        // The outline is an inset ring: a box-shadow in the border colour.
-        if (border) expect(style.boxShadow).toContain(border);
-      }
-    });
-  },
+  play: async ({ canvasElement }) => checkPills(canvasElement),
 });
 
 export const StatusesLight = grid('light');
 export const StatusesDark = grid('dark');
+
+/* ── Dispute statuses, in Light and Dark ───────────────────────────────────
+   Disputes reuse the cost statuses' colours; there is no dispute status of
+   its own. The finance team (Disputes inbox, Dispute detail) and the
+   partner portal word them differently, so each row shows both labels. */
+
+const DISPUTE_ROWS = [
+  { status: 'waiting', team: 'Needs a reply', partner: 'Waiting on you' },
+  { status: 'pending', team: 'In review', partner: 'Under review' },
+  { status: 'approved', team: 'Waiting on partner', partner: 'Open' },
+  { status: 'paid', team: 'Resolved', partner: 'Resolved' },
+  { status: 'stopped', team: 'Declined', partner: 'Declined' },
+  { status: 'stopped', team: 'Withdrawn', partner: 'Withdrawn' },
+] as const;
+
+const disputes = (theme: 'light' | 'dark'): Story => ({
+  name: `Dispute statuses — ${theme === 'light' ? 'Light' : 'Dark'}`,
+  render: () => (
+    <table className="border-separate border-spacing-4 text-left">
+      <thead>
+        <tr>
+          <th scope="col" className="text-caption-md-medium text-text-secondary">
+            Status
+          </th>
+          <th scope="col" className="text-caption-md-medium text-text-secondary">
+            Finance team
+          </th>
+          <th scope="col" className="text-caption-md-medium text-text-secondary">
+            Partner portal
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {DISPUTE_ROWS.map(({ status, team, partner }) => (
+          <tr key={team}>
+            <th scope="row" className="pr-4 text-caption-md-medium text-text-secondary">
+              {status[0].toUpperCase() + status.slice(1)}
+            </th>
+            <td>
+              <StatusPill status={status} data-status={status}>
+                {team}
+              </StatusPill>
+            </td>
+            <td>
+              <StatusPill status={status} data-status={status}>
+                {partner}
+              </StatusPill>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  ),
+  globals: { theme },
+  parameters: { controls: { disable: true } },
+  tags: theme === 'dark' ? ['!autodocs'] : [],
+  play: async ({ canvasElement }) => checkPills(canvasElement),
+});
+
+export const DisputeStatusesLight = disputes('light');
+export const DisputeStatusesDark = disputes('dark');
