@@ -39,10 +39,15 @@ import { TextInput, type TextInputProps } from '../text-input';
  * autocomplete. Focus stays in the input (`role="combobox"`), which points
  * at the option the keys are on with `aria-activedescendant`.
  * - Typing opens the list and filters it: the options whose label contains
- *   the text (any case). The first match is the active one, so Enter takes it.
+ *   the text (any case), those that start with it first, each group in
+ *   `options` order. The first match is the active one, so Enter takes it.
  *   No match shows "No results" (`emptyText`), which is also announced.
- * - A click, ↓ or ↑ opens the full list on the chosen option (↓: else the
- *   first; ↑: else the last). Open, ↓ / ↑ move one option and stop at the ends.
+ * - Focus (a click, Tab, or the page moving focus there) opens the full list,
+ *   as the new CAF design does: on the chosen option, else on none, so Enter
+ *   straight after Tab doesn't take the first. Closed (after Escape or a
+ *   choice), ↓ or ↑ open it again (↓: on the chosen option, else the first;
+ *   ↑: else the last). Open, ↓ / ↑ move one option and stop at the ends
+ *   (from none, ↓ goes to the first and ↑ to the last).
  *   The caret button opens the list as a click does, and closes it when open.
  * - Enter chooses the active option and closes; a click on an option does too.
  *   Closed, Enter is the form's (it submits).
@@ -52,6 +57,14 @@ import { TextInput, type TextInputProps } from '../text-input';
  *   exactly an option's label, that option is chosen; if it is empty, the
  *   choice is cleared; otherwise the chosen label comes back.
  * So the value is always one of the options (or none), never free text.
+ *
+ * `freeText` (the new design's Location, "Select or type a location") makes
+ * the options suggestions instead: the typed text is the value, sent to
+ * `onValueChange` as you type (an option's `value` when the text is exactly
+ * its label). Typing makes no option active, so Enter is the form's until
+ * ↓ / ↑ pick one. When nothing matches, the list hides: there is no "No
+ * results", since any text is allowed. Escape closes the list and keeps the
+ * text; pressed again, it clears it.
  *
  * Name it like TextInput: a `<label htmlFor>` (with `id`), `aria-label` or
  * `aria-labelledby`. The list takes the same name. Inside a FormField
@@ -79,8 +92,8 @@ const comboboxInputClasses = [
 ];
 
 interface ComboboxInputProps extends TextInputProps {
-  /** The caret button was pressed: open or close the list. */
-  onCaretClick: () => void;
+  /** The caret button was pressed: open or close the list. `wasOpen`: whether it showed before the press. */
+  onCaretClick: (wasOpen: boolean) => void;
 }
 
 /* The box: the input, with Figma's search icon over its left padding (it lets
@@ -120,16 +133,19 @@ const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputProps>(fun
         className="absolute inset-y-0 right-1 my-auto disabled:text-text-disabled [&_svg]:transition-transform [&_svg]:motion-reduce:transition-none aria-expanded:[&_svg]:rotate-180"
         onMouseDown={(event) => event.preventDefault()}
         onClick={(event) => {
+          const wasOpen = props['aria-expanded'] === true || props['aria-expanded'] === 'true';
           event.currentTarget.parentElement?.querySelector('input')?.focus();
-          onCaretClick();
+          onCaretClick(wasOpen);
         }}
       />
     </span>
   );
 });
 
-export interface ComboboxProps
-  extends Omit<TextInputProps, 'value' | 'defaultValue' | 'onChange' | 'type' | 'role' | 'children'> {
+export interface ComboboxProps extends Omit<
+  TextInputProps,
+  'value' | 'defaultValue' | 'onChange' | 'type' | 'role' | 'children'
+> {
   /** The choices, in order. A plain string is shorthand for `{ value: s, label: s }`. */
   options: ReadonlyArray<string | SelectOptionData>;
   /** Controlled: the chosen option's `value`, or `null` for none (the placeholder shows). Pair with `onValueChange`. */
@@ -145,8 +161,10 @@ export interface ComboboxProps
   onOpenChange?: (open: boolean) => void;
   /** The form field name. The chosen option's `value` is submitted under it ("" for none). */
   name?: string;
-  /** What the list says when nothing matches the text. Default "No results". */
+  /** What the list says when nothing matches the text. Default "No results". Not used with `freeText`. */
   emptyText?: string;
+  /** The options are suggestions: any typed text is the value (Location). Default false. */
+  freeText?: boolean;
 }
 
 /** How the list closed: a choice was made, the user cancelled (Escape), or anything else. */
@@ -166,6 +184,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
     form,
     disabled,
     emptyText = 'No results',
+    freeText = false,
     className,
     id,
     'aria-label': ariaLabel,
@@ -173,6 +192,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
     onKeyDown,
     onClick,
     onPointerDown,
+    onFocus,
     onBlur,
     ...props
   } = useFormFieldControl(ownProps);
@@ -185,7 +205,8 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
   const [uncontrolledValue, setUncontrolledValue] = React.useState(defaultValue);
   const current = value !== undefined ? value : uncontrolledValue;
   const selectedIndex = items.findIndex((o) => o.value === current);
-  const selectedLabel = items[selectedIndex]?.label ?? '';
+  /* Free text: a value that isn't an option shows as itself. */
+  const selectedLabel = items[selectedIndex]?.label ?? (freeText ? (current ?? '') : '');
 
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
   const isOpen = open !== undefined ? open : uncontrolledOpen;
@@ -205,8 +226,15 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
   const results = React.useMemo(() => {
     const all = items.map((item, index) => ({ item, index }));
     const needle = query?.trim().toLowerCase();
-    return needle ? all.filter(({ item }) => item.label.toLowerCase().includes(needle)) : all;
+    if (!needle) return all;
+    /* Those that start with the text first, then those that contain it later on. */
+    const at = (label: string) => label.toLowerCase().indexOf(needle);
+    return [...all.filter(({ item }) => at(item.label) === 0), ...all.filter(({ item }) => at(item.label) > 0)];
   }, [items, query]);
+
+  /* What shows: free text hides an empty list rather than saying "No results". */
+  const shown = isOpen && (!freeText || results.length > 0);
+  const noResults = isOpen && !freeText && results.length === 0;
 
   const uid = React.useId();
   const inputId = id ?? `${uid}-input`;
@@ -233,6 +261,8 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
      choice, and anything else puts the chosen label back. Escape always puts it back. */
   const settle = (reason: CloseReason) => {
     if (query === null) return;
+    /* Free text: the text was the value all along. */
+    if (freeText) return setQuery(null);
     const typed = query.trim().toLowerCase();
     if (reason === 'other') {
       if (typed === '') commit(null);
@@ -292,10 +322,17 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
   };
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setQuery(event.target.value);
+    const typed = event.target.value;
+    setQuery(typed);
+    if (freeText) {
+      const trimmed = typed.trim();
+      const exact = items.find((o) => o.label.toLowerCase() === trimmed.toLowerCase());
+      commit(exact ? exact.value : trimmed || null);
+    }
     /* The first match is the active one. Emptied, the input has no active
-       option, so Enter clears the choice rather than taking the first. */
-    const at = event.target.value.trim() ? 0 : -1;
+       option, so Enter clears the choice rather than taking the first. Free
+       text has none: Enter keeps what was typed. */
+    const at = typed.trim() && !freeText ? 0 : -1;
     if (!isOpen) setOpen(true, at);
     else move(at);
   };
@@ -316,14 +353,21 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
         else if (results.length) move(activeIndex < 0 ? last : Math.max(activeIndex - 1, 0));
         break;
       case 'Enter':
-        if (!isOpen) return; // The form's: Enter submits.
+        if (!shown) {
+          if (isOpen) setOpen(false);
+          return; // The form's: Enter submits.
+        }
         if (activeIndex >= 0) choose(activeIndex);
         else setOpen(false);
         break;
       case 'Escape':
-        if (isOpen) {
+        if (shown) {
           closeReason.current = 'cancel'; // Popover closes the list.
           return;
+        }
+        if (isOpen) {
+          setOpen(false); // Free text with no matches: open, but nothing showing.
+          break;
         }
         if (text === '' && current === null) return; // Nothing to clear: Escape is the page's (a modal's, say).
         setQuery(null);
@@ -350,19 +394,26 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
     lastInput.current = 'pointer';
   };
 
-  /* The caret button: the full list (as a click in the input opens it), or closed again. */
-  const handleCaretClick = () => {
+  /* The caret button: the full list (as a click in the input opens it), or closed again.
+     `wasOpen` is from before the button focused the input, which opens the list. */
+  const handleCaretClick = (wasOpen: boolean) => {
     lastInput.current = 'pointer';
-    setOpen(!openNow.current);
+    setOpen(!wasOpen);
+  };
+
+  const handleFocus = (event: React.FocusEvent<HTMLInputElement>) => {
+    onFocus?.(event);
+    /* On the chosen option, else on none: Enter right after Tab mustn't take the first. */
+    if (!event.defaultPrevented && !openNow.current) setOpen(true, selectedIndex);
   };
 
   const handleBlur = (event: React.FocusEvent<HTMLInputElement>) => {
     onBlur?.(event);
+    /* Free text with no matches is open but not showing, so Popover won't close it. */
+    if (isOpen && !shown) setOpen(false);
     /* Text typed while the list was kept closed (a controlled `open`) settles on the way out. */
     if (!isOpen && query !== null) settle('other');
   };
-
-  const noResults = isOpen && results.length === 0;
 
   return (
     <>
@@ -377,7 +428,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
             aria-autocomplete="list"
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledby}
-            aria-activedescendant={isOpen && activeOption ? optionId(activeOption.index) : undefined}
+            aria-activedescendant={shown && activeOption ? optionId(activeOption.index) : undefined}
             autoComplete="off"
             form={form}
             disabled={disabled}
@@ -386,11 +437,12 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
             onKeyDown={handleKeyDown}
             onClick={handleClick}
             onPointerDown={handlePointerDown}
+            onFocus={handleFocus}
             onBlur={handleBlur}
             onCaretClick={handleCaretClick}
           />
         }
-        open={isOpen}
+        open={shown}
         onOpenChange={onPopoverOpenChange}
         panelRole="listbox"
         /* The list's name is the combobox's: its aria-label, its aria-labelledby, or its field's label. */
