@@ -15,8 +15,26 @@ const LOCATIONS = [
 ];
 /* More options than fit: the list scrolls past 256px. */
 const CURRENCIES = [
-  'AUD', 'BGN', 'BRL', 'CAD', 'CHF', 'CNY', 'CZK', 'DKK', 'EUR', 'GBP', 'HUF', 'INR',
-  'JPY', 'MXN', 'NOK', 'PHP', 'PLN', 'RON', 'SEK', 'USD',
+  'AUD',
+  'BGN',
+  'BRL',
+  'CAD',
+  'CHF',
+  'CNY',
+  'CZK',
+  'DKK',
+  'EUR',
+  'GBP',
+  'HUF',
+  'INR',
+  'JPY',
+  'MXN',
+  'NOK',
+  'PHP',
+  'PLN',
+  'RON',
+  'SEK',
+  'USD',
 ];
 const PLACEHOLDER = 'Select or type a location';
 
@@ -90,7 +108,10 @@ function tokenColour(token: string) {
 /* The stroke drawn inside the edge (Tailwind's inset-ring), as computed box-shadow text. */
 const insetStroke = (colour: string, width: 1 | 2) => `${colour} 0px 0px 0px ${width}px inset`;
 
-const labels = (list: HTMLElement) => within(list).queryAllByRole('option').map((o) => o.textContent);
+const labels = (list: HTMLElement) =>
+  within(list)
+    .queryAllByRole('option')
+    .map((o) => o.textContent);
 
 /** Click to open the full list, click an option to choose it: the list closes and focus stays in the input. */
 export const Playground: Story = {
@@ -107,8 +128,8 @@ export const Playground: Story = {
     await expect(input).toHaveAttribute('aria-expanded', 'true');
     await expect(input).toHaveAttribute('aria-controls', list.id);
     await expect(labels(list)).toEqual(COUNTRIES);
-    // Nothing chosen: the keys start on the first option. Focus stays in the input.
-    await expect(input).toHaveAttribute('aria-activedescendant', canvas.getByRole('option', { name: 'Philippines' }).id);
+    // Nothing chosen: no option is active, so Enter wouldn't take the first. Focus stays in the input.
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
     await expect(input).toHaveFocus();
     // A second click in the input keeps the list open.
     await userEvent.click(input);
@@ -147,7 +168,10 @@ export const Filtering: Story = {
     await userEvent.type(input, 'UNI');
     const list = canvas.getByRole('listbox', { name: 'Location' });
     await expect(labels(list)).toEqual(['United States', 'United Kingdom']);
-    await expect(input).toHaveAttribute('aria-activedescendant', canvas.getByRole('option', { name: 'United States' }).id);
+    await expect(input).toHaveAttribute(
+      'aria-activedescendant',
+      canvas.getByRole('option', { name: 'United States' }).id,
+    );
     // More text, fewer options; "king" matches inside the label.
     await userEvent.clear(input);
     await userEvent.type(input, 'king');
@@ -161,6 +185,113 @@ export const Filtering: Story = {
     await expect(canvas.getByRole('option', { name: 'United Kingdom' })).toHaveAttribute('aria-selected', 'true');
     await userEvent.keyboard('{Escape}');
     await expect(input).toHaveValue('United Kingdom');
+  },
+};
+
+/** Options that start with the text come first, then those that contain it later on, each in `options` order. */
+export const StartsWithFirst: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox', { name: 'Location' });
+    // "h": Hungary starts with it; Philippines (before it in `options`) only contains it.
+    await userEvent.type(input, 'h');
+    await expect(labels(canvas.getByRole('listbox'))).toEqual(['Hungary', 'Philippines']);
+    await expect(input).toHaveAttribute('aria-activedescendant', canvas.getByRole('option', { name: 'Hungary' }).id);
+    // "un": both Uniteds start with it, Hungary has it inside.
+    await userEvent.clear(input);
+    await userEvent.type(input, 'un');
+    await expect(labels(canvas.getByRole('listbox'))).toEqual(['United States', 'United Kingdom', 'Hungary']);
+  },
+};
+
+/** Tab in and the list opens, as in the new design, on no option: Enter doesn't take the first. Tab out closes it. */
+export const OpensOnFocus: Story = {
+  render: (args) => (
+    <div className="flex flex-col items-start gap-4">
+      <button type="button" className="text-body-sm-regular text-text-primary">
+        Before
+      </button>
+      <Example {...args} />
+    </div>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox', { name: 'Location' });
+    canvas.getByRole('button', { name: 'Before' }).focus();
+    await userEvent.tab();
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveAttribute('aria-expanded', 'true');
+    await expect(labels(canvas.getByRole('listbox'))).toEqual(COUNTRIES);
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
+    // Enter closes the list without choosing.
+    await userEvent.keyboard('{Enter}');
+    await expect(canvas.queryByRole('listbox')).not.toBeInTheDocument();
+    await expect(args.onValueChange).not.toHaveBeenCalled();
+    // Chosen, focus opens on the chosen option.
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    await expect(input).toHaveValue('United States');
+    await userEvent.tab();
+    await expect(canvas.queryByRole('listbox')).not.toBeInTheDocument();
+    await userEvent.tab({ shift: true });
+    await expect(input).toHaveAttribute(
+      'aria-activedescendant',
+      canvas.getByRole('option', { name: 'United States' }).id,
+    );
+    await userEvent.tab();
+    await expect(input).not.toHaveFocus();
+    await expect(canvas.queryByRole('listbox')).not.toBeInTheDocument();
+  },
+};
+
+/* The design's Location: suggestions, any text allowed, and "Save this location for future use". */
+const SAVED_LOCATIONS = ['Limassol', 'Nicosia', 'Larnaca', 'Paphos', 'Athens', 'London'];
+
+/** `freeText`: the text is the value; the options are suggestions, and the list hides when none match. */
+export const FreeText: Story = {
+  args: { options: SAVED_LOCATIONS, freeText: true, name: 'location' },
+  render: (args) => (
+    <form aria-label="Add line" className="flex flex-col items-start gap-2">
+      <Example {...args} />
+    </form>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox', { name: 'Location' });
+    const form = canvas.getByRole('form', { name: 'Add line' }) as HTMLFormElement;
+    const submitted = () => new FormData(form).get('location');
+
+    // Typing is the value at once; suggestions start-with first; no option is active.
+    await userEvent.type(input, 'N');
+    await expect(args.onValueChange).toHaveBeenLastCalledWith('N');
+    await expect(labels(canvas.getByRole('listbox'))).toEqual(['Nicosia', 'Larnaca', 'Athens', 'London']);
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
+    // Nothing matches: the list hides, with no "No results", and nothing is announced.
+    await userEvent.type(input, 'icosia Old Town');
+    await expect(canvas.queryByRole('listbox')).not.toBeInTheDocument();
+    await expect(input).toHaveAttribute('aria-expanded', 'false');
+    await expect(canvas.queryByText('No results')).not.toBeInTheDocument();
+    await expect(canvas.getByRole('status')).toHaveTextContent('');
+    await expect(canvas.getByTestId('chosen')).toHaveTextContent('Chosen: Nicosia Old Town');
+    // Escape keeps the text; Tab away keeps it too, and the form submits it.
+    await userEvent.keyboard('{Escape}');
+    await expect(input).toHaveValue('Nicosia Old Town');
+    await userEvent.tab();
+    await expect(input).toHaveValue('Nicosia Old Town');
+    await expect(submitted()).toBe('Nicosia Old Town');
+
+    // A suggestion: ↓ picks one, Enter takes it.
+    await userEvent.click(input);
+    await userEvent.clear(input);
+    await userEvent.type(input, 'li');
+    await expect(labels(canvas.getByRole('listbox'))).toEqual(['Limassol']);
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await expect(input).toHaveValue('Limassol');
+    await expect(args.onValueChange).toHaveBeenLastCalledWith('Limassol');
+    await expect(submitted()).toBe('Limassol');
+    // Escape with the list closed clears it.
+    await userEvent.keyboard('{Escape}');
+    await expect(input).toHaveValue('');
+    await expect(submitted()).toBe('');
   },
 };
 
@@ -189,7 +320,9 @@ export const Keyboard: Story = {
     };
     input.focus();
 
-    // ↓ opens on the first option, as nothing is chosen.
+    // Focus opens the list on no option, as nothing is chosen; ↓ goes to the first.
+    await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'true'));
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
     await userEvent.keyboard('{ArrowDown}');
     await onOption('Philippines');
     // ↓ / ↑ move and stop at the ends.
@@ -298,7 +431,13 @@ function ControlledLocation() {
   const [location, setLocation] = useState<string | null>('PH');
   return (
     <div className="flex w-96 flex-col items-start gap-3 pb-64">
-      <Combobox aria-label="Location" options={LOCATIONS} value={location} onValueChange={setLocation} placeholder={PLACEHOLDER} />
+      <Combobox
+        aria-label="Location"
+        options={LOCATIONS}
+        value={location}
+        onValueChange={setLocation}
+        placeholder={PLACEHOLDER}
+      />
       <p data-testid="stored" className="text-body-sm-regular text-text-secondary">
         Stored: {location ?? 'none'}
       </p>
@@ -401,7 +540,8 @@ export const LongList: Story = {
       return box.top >= frame.top && box.bottom <= frame.bottom;
     };
     input.focus();
-    // ↑ opens on the last option, as nothing is chosen.
+    // Focus opens the list on no option; ↑ goes to the last.
+    await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'true'));
     await userEvent.keyboard('{ArrowUp}');
     const list = canvas.getByRole('listbox', { name: 'Currency' });
     await expect(list.getBoundingClientRect().height).toBeCloseTo(256, 1);
