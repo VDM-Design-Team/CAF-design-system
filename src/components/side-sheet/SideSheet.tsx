@@ -12,6 +12,10 @@ import { OverlayBody, OverlayFooter, OverlayHeader } from '../overlay/parts';
  * - 672 wide, against the right edge of the page Overlay, full height (Figma
  *   draws it 900 tall) → `max-w-2xl` (672) and the viewport's height. On a
  *   narrower screen it takes the full width.
+ * - `size` (Dec 2026, the new CAF design's drawers): `large` (default, 672:
+ *   Edit Recurring Cost), `medium` (576, `max-w-xl`: Cost detail, drawn
+ *   600) or `small` (448, `max-w-md`: Audit log, drawn 460). The design's
+ *   widths aren't on the scale, so each takes the nearest narrower width.
  * - Title → `title`: Heading/md-bold (20 / 700, the new CAF design's drawer
  *   title, Dec 2026; was Body/lg-semibold), `text.primary`, the sheet's
  *   accessible name (`aria-labelledby`). The footer's actions are 8px apart.
@@ -28,6 +32,14 @@ import { OverlayBody, OverlayFooter, OverlayHeader } from '../overlay/parts';
  * lock. It never closes itself: `onClose` asks, the owner sets `open`. Where
  * code departs from Figma, the reason is in docs/figma-sync.md ("SideSheet").
  */
+export type SideSheetSize = 'small' | 'medium' | 'large';
+
+const MAX_WIDTH: Record<SideSheetSize, string> = {
+  small: 'max-w-md',
+  medium: 'max-w-xl',
+  large: 'max-w-2xl',
+};
+
 export interface SideSheetProps
   extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'role' | 'aria-modal' | 'aria-label' | 'aria-labelledby'> {
   /** Whether it is open. */
@@ -36,6 +48,8 @@ export interface SideSheetProps
   onClose: () => void;
   /** Figma Title: the heading, and the sheet's accessible name. */
   title: React.ReactNode;
+  /** Its widest: `large` (default, 672), `medium` (576, Cost detail) or `small` (448, Audit log). Full width below that. */
+  size?: SideSheetSize;
   /** Figma Show Footer. Default true; the footer shows when there is a `footer`. */
   showFooter?: boolean;
   /** The footer's actions, at its right end: usually a Text "Cancel" and a Default Button. */
@@ -47,7 +61,7 @@ export interface SideSheetProps
 }
 
 export const SideSheet = React.forwardRef<HTMLDivElement, SideSheetProps>(function SideSheet(
-  { open, onClose, title, showFooter = true, footer, initialFocusRef, className, children, ...props },
+  { open, onClose, title, size = 'large', showFooter = true, footer, initialFocusRef, className, children, ...props },
   ref,
 ) {
   const titleId = `${React.useId()}-title`;
@@ -63,7 +77,8 @@ export const SideSheet = React.forwardRef<HTMLDivElement, SideSheetProps>(functi
       initialFocusRef={initialFocusRef}
       aria-labelledby={titleId}
       className={cn(
-        'flex h-full w-full max-w-2xl flex-col',
+        'flex h-full w-full flex-col',
+        MAX_WIDTH[size],
         'border-l border-stroke-subtle bg-surface-base text-text-primary shadow-elevation-4',
         className,
       )}
