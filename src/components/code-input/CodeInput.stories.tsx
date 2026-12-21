@@ -88,6 +88,30 @@ export const Paste: Story = {
   },
 };
 
+/** A whole code pasted over a wrong or half-typed one replaces it, and `onComplete` fires again. */
+export const PasteOverACode: Story = {
+  play: async ({ args, canvas, canvasElement }) => {
+    const input = canvas.getByRole('textbox', { name: 'Sign-in code' });
+    await userEvent.click(input);
+    await userEvent.keyboard('551209');
+    await expect(args.onComplete).toHaveBeenLastCalledWith('551209');
+    await userEvent.paste('482 913');
+    await expect(input).toHaveValue('482913');
+    await expect(shown(canvasElement)).toBe('482913');
+    await expect(args.onComplete).toHaveBeenCalledTimes(2);
+    await expect(args.onComplete).toHaveBeenLastCalledWith('482913');
+    // Half a code typed, then the whole code pasted.
+    await userEvent.keyboard('{Backspace}{Backspace}{Backspace}{Backspace}');
+    await expect(input).toHaveValue('48');
+    await userEvent.paste('482913');
+    await expect(input).toHaveValue('482913');
+    // Part of a code pasted still goes in after the digits there.
+    await userEvent.keyboard('{Backspace}{Backspace}{Backspace}');
+    await userEvent.paste('91');
+    await expect(input).toHaveValue('48291');
+  },
+};
+
 /** Only digits go in. */
 export const DigitsOnly: Story = {
   play: async ({ canvas, canvasElement }) => {
@@ -158,6 +182,28 @@ export const Locked: Story = {
     await expect(input).toBeDisabled();
     await userEvent.type(input, '1');
     await expect(input).toHaveValue('482913');
+  },
+};
+
+/** In a card that is itself a Tailwind `group`, focus on another control leaves the boxes unfocused. */
+export const InAGroupCard: Story = {
+  args: { defaultValue: '482' },
+  render: (args) => (
+    <div className="group flex flex-col gap-4">
+      <CodeInput {...args} />
+      <Button variant="outlined">Resend code</Button>
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const field = tokenColour('stroke-field');
+    const caret = () => getComputedStyle(canvasElement.querySelector('[data-caret]')!).display;
+    await userEvent.click(canvas.getByRole('textbox', { name: 'Sign-in code' }));
+    await expect(caret()).toBe('block');
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: 'Resend code' })).toHaveFocus();
+    await expect(caret()).toBe('none');
+    const active = canvasElement.querySelector<HTMLElement>('[data-active]')!;
+    await waitFor(() => expect(getComputedStyle(active).boxShadow).toContain(`${field} 0px 0px 0px 1px inset`));
   },
 };
 
@@ -262,7 +308,7 @@ const STATES = [
   { state: 'Locked', props: { defaultValue: '482913', disabled: true, 'aria-invalid': true } },
 ] as const;
 
-const FORCED_FOCUS = { focusWithin: ['.group:has(> [data-focus])'] };
+const FORCED_FOCUS = { focusWithin: ['.group\\/code:has(> [data-focus])'] };
 
 const grid = (theme: 'light' | 'dark'): Story => ({
   name: `States — ${theme === 'light' ? 'Light' : 'Dark'}`,
@@ -304,7 +350,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
       () => {
         for (const { state, props, ...rest } of STATES) {
           const cell = canvasElement.querySelector<HTMLElement>(`[data-state="${state}"]`)!;
-          const wrapper = cell.querySelector<HTMLElement>('.group')!;
+          const wrapper = cell.querySelector<HTMLElement>('.group\\/code')!;
           expect(getComputedStyle(wrapper).columnGap).toBe('8px');
           const value = 'defaultValue' in props ? props.defaultValue : '';
           const focused = 'focus' in rest;

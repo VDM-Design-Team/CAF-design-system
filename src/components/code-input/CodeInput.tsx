@@ -29,7 +29,9 @@ import { useFormFieldControl } from '../form-field';
  *
  * Value: `value` (controlled) or `defaultValue`, and `onValueChange(code)`.
  * Only digits are kept, up to `length`; a pasted "482 913" becomes
- * "482913". `onComplete(code)` is called when the last digit goes in.
+ * "482913". A pasted whole code replaces what's there, so a wrong or half-typed
+ * code needn't be deleted first. `onComplete(code)` is called whenever the
+ * boxes fill with a new code.
  *
  * Name it with a `<label htmlFor>` (CodeInputField does), `aria-label` or
  * `aria-labelledby`. In a form, `name` submits the code. The ref is the
@@ -54,7 +56,7 @@ export interface CodeInputProps extends Omit<
   defaultValue?: string;
   /** Called with the digits (only digits, at most `length`). */
   onValueChange?: (value: string) => void;
-  /** Called with the code once every box is filled. */
+  /** Called with the code whenever every box fills: the last digit typed, or a whole code pasted. */
   onComplete?: (value: string) => void;
   /** Merged onto the wrapper with `cn()`. */
   className?: string;
@@ -66,12 +68,12 @@ const box = [
   'relative flex h-12 items-center justify-center rounded-8 bg-surface-elevated-secondary',
   'text-heading-lg-semibold text-text-primary tabular-nums inset-ring inset-ring-stroke-field transition-shadow',
   /* The box the next digit goes in, while the input has focus. */
-  'group-focus-within:data-active:inset-ring-2 group-focus-within:data-active:inset-ring-stroke-focused',
+  'group-focus-within/code:data-active:inset-ring-2 group-focus-within/code:data-active:inset-ring-stroke-focused',
   /* Invalid: every box. */
-  'group-data-invalid:inset-ring-2 group-data-invalid:inset-ring-accent-critical-outline-border-default',
+  'group-data-invalid/code:inset-ring-2 group-data-invalid/code:inset-ring-accent-critical-outline-border-default',
   /* Locked. */
-  'group-data-disabled:bg-neutral-tonal-surface-disabled group-data-disabled:text-text-subtle',
-  'group-data-disabled:inset-ring-neutral-outline-border-disabled',
+  'group-data-disabled/code:bg-neutral-tonal-surface-disabled group-data-disabled/code:text-text-subtle',
+  'group-data-disabled/code:inset-ring-neutral-outline-border-disabled',
 ];
 
 export const CodeInput = React.forwardRef<HTMLInputElement, CodeInputProps>(function CodeInput(ownProps, ref) {
@@ -84,6 +86,7 @@ export const CodeInput = React.forwardRef<HTMLInputElement, CodeInputProps>(func
     className,
     disabled,
     onSelect,
+    onPaste,
     ...props
   } = useFormFieldControl(ownProps);
   const [uncontrolled, setUncontrolled] = React.useState(() => digitsOnly(defaultValue ?? '', length));
@@ -92,13 +95,25 @@ export const CodeInput = React.forwardRef<HTMLInputElement, CodeInputProps>(func
   /* The box the next digit goes in; the last one once the code is full. */
   const active = Math.min(code.length, length - 1);
 
-  const change = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const next = digitsOnly(event.target.value, length);
+  const commit = (next: string) => {
     if (value === undefined) setUncontrolled(next);
     if (next !== code) {
       onValueChange?.(next);
-      if (next.length === length && code.length < length) onComplete?.(next);
+      if (next.length === length) onComplete?.(next);
     }
+  };
+
+  const change = (event: React.ChangeEvent<HTMLInputElement>) => commit(digitsOnly(event.target.value, length));
+
+  /* A whole code pasted replaces the boxes: otherwise it would go in after a
+     wrong or half-typed code and be cut off at `length`. */
+  const paste = (event: React.ClipboardEvent<HTMLInputElement>) => {
+    onPaste?.(event);
+    if (event.defaultPrevented) return;
+    const pasted = digitsOnly(event.clipboardData.getData('text'), length);
+    if (pasted.length < length) return;
+    event.preventDefault();
+    commit(pasted);
   };
 
   /* Digits go in at the end: the boxes have no cursor to move. */
@@ -111,7 +126,7 @@ export const CodeInput = React.forwardRef<HTMLInputElement, CodeInputProps>(func
 
   return (
     <div
-      className={cn('group relative grid auto-cols-fr grid-flow-col gap-2', className)}
+      className={cn('group/code relative grid auto-cols-fr grid-flow-col gap-2', className)}
       data-invalid={(invalid && !disabled) || undefined}
       data-disabled={disabled || undefined}
     >
@@ -121,7 +136,7 @@ export const CodeInput = React.forwardRef<HTMLInputElement, CodeInputProps>(func
           {i === code.length && (
             <span
               data-caret=""
-              className="hidden h-6 w-0.5 rounded-full bg-stroke-focused group-focus-within:block motion-safe:animate-pulse group-data-disabled:hidden"
+              className="hidden h-6 w-0.5 rounded-full bg-stroke-focused group-focus-within/code:block motion-safe:animate-pulse group-data-disabled/code:hidden"
             />
           )}
         </span>
@@ -136,6 +151,7 @@ export const CodeInput = React.forwardRef<HTMLInputElement, CodeInputProps>(func
         value={code}
         onChange={change}
         onSelect={keepAtEnd}
+        onPaste={paste}
         disabled={disabled}
         {...props}
         className="absolute inset-0 size-full cursor-text bg-transparent text-transparent caret-transparent opacity-0 outline-hidden disabled:cursor-not-allowed"
