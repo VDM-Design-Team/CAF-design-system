@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
+import { Button } from '../button';
+import { Icon } from '../icon';
 import { AttachmentPill, attachmentIcon } from './AttachmentPill';
 
 const meta = {
@@ -96,21 +98,49 @@ export const LongName: Story = {
 
 function ComposerDemo() {
   const [files, setFiles] = useState(['bank-statement-nov.pdf', 'transfer-receipt.pdf', 'costs-2026-11.csv']);
+  const list = useRef<HTMLUListElement>(null);
+  const attach = useRef<HTMLButtonElement>(null);
+  /* Removing a file moves focus to the × that takes its place, else the one before it, else Attach
+     (as after a deleted row, decided in #67), so a keyboard user isn't sent back to the top of the page. */
+  const [focusAfterRemove, setFocusAfterRemove] = useState<number | null>(null);
+  useEffect(() => {
+    if (focusAfterRemove === null) return;
+    const buttons = list.current?.querySelectorAll('button') ?? [];
+    (buttons[Math.min(focusAfterRemove, buttons.length - 1)] ?? attach.current)?.focus();
+    setFocusAfterRemove(null);
+  }, [focusAfterRemove]);
   return (
-    <div className="flex flex-col gap-3">
-      <ul aria-label="Files to send" className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-        {files.map((file) => (
+    <div className="flex flex-col items-start gap-3">
+      <ul ref={list} aria-label="Files to send" className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+        {files.map((file, index) => (
           <li key={file}>
-            <AttachmentPill fileName={file} onRemove={() => setFiles(files.filter((f) => f !== file))} />
+            <AttachmentPill
+              fileName={file}
+              onRemove={() => {
+                setFiles(files.filter((f) => f !== file));
+                setFocusAfterRemove(index);
+              }}
+            />
           </li>
         ))}
       </ul>
-      <p className="text-caption-md-regular text-text-subtle">{files.length} files attached</p>
+      <p className="text-caption-md-regular text-text-subtle">
+        {files.length} {files.length === 1 ? 'file' : 'files'} attached
+      </p>
+      <Button
+        ref={attach}
+        variant="text"
+        size="small"
+        leftIcon={<Icon name="attach" size={16} />}
+        onClick={() => setFiles([...files, `scan-${files.length + 1}.pdf`])}
+      >
+        Attach
+      </Button>
     </div>
   );
 }
 
-/** In a composer: a wrapping list, 6px apart; × takes a file off. */
+/** In a composer: a wrapping list, 6px apart; × takes a file off, and focus moves to the next ×, else the one before, else Attach. */
 export const InAComposer: Story = {
   render: () => <ComposerDemo />,
   parameters: { controls: { disable: true } },
@@ -119,6 +149,16 @@ export const InAComposer: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Remove transfer-receipt.pdf' }));
     await expect(canvas.getAllByRole('listitem')).toHaveLength(2);
     await expect(canvas.getByText('2 files attached')).toBeInTheDocument();
+    // Focus goes to the × that took its place…
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Remove costs-2026-11.csv' })).toHaveFocus());
+    // …or, after the last one, the one before it…
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Remove bank-statement-nov.pdf' })).toHaveFocus());
+    await expect(canvas.getByText('1 file attached')).toBeInTheDocument();
+    // …or, with none left, Attach.
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Attach' })).toHaveFocus());
+    await expect(canvas.queryAllByRole('listitem')).toHaveLength(0);
   },
 };
 
