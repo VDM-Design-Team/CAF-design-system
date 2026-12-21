@@ -29,8 +29,14 @@ import { popoverSurface } from '../popover';
  * docs/figma-sync.md ("SelectMenu").
  */
 
-/** Select / Menu's layout: a column of options, scrolling past space.256. */
-export const selectMenuLayout = 'flex max-h-64 flex-col overflow-y-auto';
+/**
+ * Select / Menu's layout: a column of options, scrolling past space.256.
+ * Scroll anchoring is off: the keys scroll the list to the option they're on,
+ * and the browser mustn't move it after that. With anchoring on, a font that
+ * finished loading once the list had opened shifted it 1px, clipping the
+ * option at the edge.
+ */
+export const selectMenuLayout = 'flex max-h-64 flex-col overflow-y-auto [overflow-anchor:none]';
 
 export type SelectMenuProps = Omit<React.HTMLAttributes<HTMLDivElement>, 'role'>;
 
