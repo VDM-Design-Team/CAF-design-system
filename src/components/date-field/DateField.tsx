@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { DateInput, type DateInputProps } from '../date-input';
+import { DateInput, type DateInputInvalidReason, type DateInputProps } from '../date-input';
 import { FormField, type FormFieldProps } from '../form-field';
 
 /**
@@ -15,7 +15,7 @@ import { FormField, type FormFieldProps } from '../form-field';
  * - _Date Input's Value and State → the DateInput: `value` / `defaultValue` /
  *   `onValueChange` as `yyyy-mm-dd` (Filled), `placeholder` (Default),
  *   focus (Focus), the calendar showing (Open), `disabled`. Error is `error`
- *   (below).
+ *   (below). `min`, `max` and `hint` go to the DateInput too.
  * - Show Helper + Helper → `helper`; the error message in the Helper → `error`,
  *   which also makes the field `aria-invalid`.
  * - Typed text that isn't a date (checked on blur, Enter or opening the
@@ -23,6 +23,9 @@ import { FormField, type FormFieldProps } from '../form-field';
  *   in the Helper's place, until the text is fixed, cleared or replaced by a
  *   pick. While it shows, it takes the place of `error`: it says what is
  *   wrong with the text in the field now.
+ * - A typed date outside `min` / `max` shows which dates the field takes
+ *   instead: "Enter a date from 2026-01-01 to 2026-12-31.", "… on or after
+ *   2026-01-01." or "… on or before 2026-12-14."
  *
  * Every other prop goes to the DateInput, and so does the ref (its input).
  * `name` submits the date as `yyyy-mm-dd`. `id` is the input's (the label
@@ -40,17 +43,26 @@ export interface DateFieldProps
 /** The field's own message for typed text that isn't a date. */
 const FORMAT_ERROR = 'Enter a date as yyyy-mm-dd.';
 
+/** The field's own message for a typed date outside `min` / `max`. */
+function rangeError(min?: string, max?: string) {
+  if (min && max) return `Enter a date from ${min} to ${max}.`;
+  if (min) return `Enter a date on or after ${min}.`;
+  return `Enter a date on or before ${max}.`;
+}
+
 export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(function DateField(
   { label, required, helper, error, action, id, className, onInvalidChange, ...dateInput },
   ref,
 ) {
-  const [typedInvalid, setTypedInvalid] = React.useState(false);
+  const [invalidReason, setInvalidReason] = React.useState<DateInputInvalidReason | null>(null);
+  const typedError =
+    invalidReason === 'format' ? FORMAT_ERROR : invalidReason === 'range' ? rangeError(dateInput.min, dateInput.max) : null;
   return (
     <FormField
       label={label}
       required={required}
       helper={helper}
-      error={typedInvalid ? FORMAT_ERROR : error}
+      error={typedError ?? error}
       action={action}
       htmlFor={id}
       className={className}
@@ -58,9 +70,10 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(func
       <DateInput
         ref={ref}
         {...dateInput}
-        onInvalidChange={(invalid) => {
-          setTypedInvalid(invalid);
-          onInvalidChange?.(invalid);
+        onInvalidChange={(invalid, reason) => {
+          setInvalidReason(invalid ? (reason ?? 'format') : null);
+          if (reason) onInvalidChange?.(invalid, reason);
+          else onInvalidChange?.(invalid);
         }}
       />
     </FormField>

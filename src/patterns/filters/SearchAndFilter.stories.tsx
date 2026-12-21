@@ -261,13 +261,12 @@ export const FilterCosts: Story = {
     await expect(summaryLines(canvasElement)).toEqual(['Status:Pending']);
     await expect(canvas.getByRole('status')).toHaveTextContent(`Showing ${pending.length} of 32 costs`);
 
-    // Creation Date (FilterDateRange): the range picker opens under the field, on October and November.
+    // Creation Date (FilterDateRange): the range picker opens under the field, on October, with its presets.
     const created = canvas.getByRole('combobox', { name: 'Creation date' });
     await expect(created).toHaveTextContent('Creation Date');
     await userEvent.click(created);
     const picker = canvas.getByRole('dialog', { name: 'Creation date' });
     await expect(within(picker).getByRole('grid', { name: 'October 2026' })).toBeVisible();
-    await expect(within(picker).getByRole('grid', { name: 'November 2026' })).toBeVisible();
     // Focus goes to the calendar: today, October 24.
     await waitFor(() => expect(within(picker).getByRole('button', { name: 'Saturday 24 October 2026' })).toHaveFocus());
     // The first click is the start, the second the end; then it closes and focus returns to the field.
@@ -363,7 +362,7 @@ export const SelectPeriod: Story = {
   },
 };
 
-/** Step 4 as Figma draws it: Select Period's two-month range picker open under the field. */
+/** Step 4: Select Period's range picker (presets and one month) open under the field. */
 export const SelectPeriodOpen: Story = {
   name: 'Date range picker open',
   render: () => <CostsListPage rows={costs} audience="admin" today={LIST_TODAY} openFilter="period" />,
@@ -374,7 +373,7 @@ export const SelectPeriodOpen: Story = {
     const field = canvas.getByRole('combobox', { name: 'Period' });
     const picker = canvas.getByRole('dialog', { name: 'Period' });
     await expect(field).toHaveAttribute('aria-expanded', 'true');
-    await expect(within(picker).getAllByRole('grid')).toHaveLength(2);
+    await expect(within(picker).getAllByRole('grid')).toHaveLength(1);
     await expect(within(picker).getByRole('grid', { name: 'October 2026' })).toBeVisible();
     // Under the field, flush with its left edge. Popover flips it above the field when the
     // viewport has no room below (a short preview), so either side counts.

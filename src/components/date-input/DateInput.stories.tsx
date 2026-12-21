@@ -22,7 +22,9 @@ const meta = {
           '(`name`). Figma’s States: Default shows `placeholder` (“yyyy-mm-dd”, the format to type), Filled shows the date, Focus is ' +
           '`:focus`, Error is `aria-invalid`, Disabled is `disabled`, Open is the calendar showing. Typed text is ' +
           'checked on blur, on Enter and when the calendar opens: a real date becomes the value; anything else stays ' +
-          'as typed, the field turns Error (`onInvalidChange(true)`) and holds no date. Figma’s Icon / Calendar is ' +
+          'as typed, the field turns Error (`onInvalidChange(true, \'format\')`) and holds no date. `min` / `max` ' +
+          '(`yyyy-mm-dd`) make days outside them unavailable, and a typed one invalid (`\'range\'`). The calendar’s ' +
+          'footer has `hint` and Today. The Icon / Calendar, on the left as in the new CAF design (Dec 2026), is ' +
           'the calendar’s button (“Choose date”); ↓ or ↑, or Enter with nothing new typed, open the calendar from ' +
           'the field, on the date. Its arrows, Home / End and Page Up / Page Down move; Enter chooses; Escape closes ' +
           'and keeps the text. Focus comes back to the field. It is an `<input role="combobox">`: name it with a ' +
@@ -79,6 +81,9 @@ const insetStroke = (colour: string, width: 1 | 2) => `${colour} 0px 0px 0px ${w
 /* Where the field's text stops: its right edge less its right padding. */
 const textRight = (field: HTMLElement) =>
   field.getBoundingClientRect().right - parseFloat(getComputedStyle(field).paddingRight);
+/* Where the field's text starts: its left edge plus its left padding. */
+const textLeft = (field: HTMLElement) =>
+  field.getBoundingClientRect().left + parseFloat(getComputedStyle(field).paddingLeft);
 
 /* A date input with what it holds read back under it, and a button after it for Tab. */
 function Example(props: Partial<DateInputProps>) {
@@ -94,8 +99,9 @@ function Example(props: Partial<DateInputProps>) {
           props.onValueChange?.(value);
           setStored(value);
         }}
-        onInvalidChange={(next) => {
-          props.onInvalidChange?.(next);
+        onInvalidChange={(next, reason) => {
+          if (reason) props.onInvalidChange?.(next, reason);
+          else props.onInvalidChange?.(next);
           setInvalid(next);
         }}
       />
@@ -236,7 +242,7 @@ export const Pasting: Story = {
     await userEvent.keyboard('{Enter}');
     await expect(field).toHaveValue('30/11/2026');
     await expect(field).toHaveAttribute('aria-invalid', 'true');
-    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(true);
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(true, 'format');
     await expect(status).toHaveTextContent('Stored: "", not a date');
 
     // Pasting a date over it ends that.
@@ -275,7 +281,7 @@ export const InvalidDate: Story = {
     await userEvent.tab();
     await expect(field).toHaveValue('2026-02-30');
     await expect(field).toHaveAttribute('aria-invalid', 'true');
-    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(true);
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(true, 'format');
     await expect(args.onValueChange).toHaveBeenLastCalledWith('');
     await expect(status).toHaveTextContent('Stored: "", not a date');
     await expect(getComputedStyle(field).boxShadow).toContain(insetStroke(critical, 2));
@@ -385,13 +391,80 @@ export const Keyboard: Story = {
     await expect(field).toHaveAttribute('aria-invalid', 'true');
     await waitFor(() => expect(field).toHaveFocus());
 
-    // ↓ again; Tab from the days leaves the calendar: it closes, and focus moves on.
+    // ↓ again; Tab from the days goes to Today in the footer, and Tab again leaves the calendar:
+    // it closes, and focus moves on.
     await userEvent.keyboard('{ArrowDown}');
     await focusIs('Thursday 24 September 2026');
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: 'Today' })).toHaveFocus();
     await userEvent.tab();
     await closed();
     await expect(canvas.getByRole('button', { name: 'Next' })).toHaveFocus();
     await expect(field).toHaveValue('2026-12-5');
+  },
+};
+
+/**
+ * “Can’t be in the future”: `max` is today, with the `hint` in the calendar’s
+ * footer. Later days are unavailable, and a later date typed is invalid
+ * (`onInvalidChange(true, 'range')`), as text that isn’t a date is. Today in
+ * the footer picks today, closes the calendar and ends the error.
+ */
+export const MinMax: Story = {
+  name: 'Min and max',
+  args: { defaultValue: '2026-09-01', max: '2026-09-24', hint: 'Can’t be in the future' },
+  render: (args) => <Example {...args} />,
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = canvas.getByRole('combobox', { name: 'Starts At' });
+    const status = canvas.getByRole('status');
+
+    // Typed after `max`: kept as typed, invalid for its range, and no date held.
+    await userEvent.clear(field);
+    await userEvent.type(field, '2026-09-25');
+    await userEvent.tab();
+    await expect(field).toHaveValue('2026-09-25');
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(true, 'range');
+    await expect(status).toHaveTextContent('Stored: "", not a date');
+
+    // Then text that isn't a date: the reason changes.
+    await userEvent.clear(field);
+    await userEvent.type(field, '2026-09-2');
+    await userEvent.tab();
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(true, 'format');
+
+    // The calendar: later days unavailable, the hint and Today in the footer. Today picks today.
+    await userEvent.click(canvas.getByRole('button', { name: 'Choose date' }));
+    const dialog = await canvas.findByRole('dialog', { name: 'Starts At' });
+    await expect(within(dialog).getByText('Can’t be in the future')).toBeVisible();
+    const tomorrow = day(canvas, 'Friday 25 September 2026');
+    await expect(tomorrow).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(tomorrow);
+    await expect(dialog).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Today' }));
+    await expect(canvas.queryByRole('dialog')).not.toBeInTheDocument();
+    await expect(field).toHaveValue('2026-09-24');
+    await expect(field).not.toHaveAttribute('aria-invalid');
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(false);
+    await expect(args.onValueChange).toHaveBeenLastCalledWith('2026-09-24');
+    await waitFor(() => expect(field).toHaveFocus());
+
+    // On the edge is fine: `max` itself is taken.
+    await userEvent.clear(field);
+    await userEvent.type(field, '2026-09-23{Enter}');
+    await expect(field).not.toHaveAttribute('aria-invalid');
+    await expect(status).toHaveTextContent('Stored: "2026-09-23"');
+  },
+};
+
+/** With today before `min`, Today in the footer can’t be pressed. */
+export const TodayOutsideMin: Story = {
+  args: { min: '2026-10-01', defaultOpen: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', { name: 'Today' })).toBeDisabled();
+    await expect(day(canvas, 'Wednesday 30 September 2026')).toHaveAttribute('aria-disabled', 'true');
   },
 };
 
@@ -581,14 +654,13 @@ export const Clear: Story = {
     await expect(canvas.getAllByRole('button', { name: 'Clear date' })).toHaveLength(1);
     const clear = clearButton()!;
 
-    // Button / Icon, Size=32, Tone=Ghost: before the icon, space.8 from it and from the text, centred.
+    // Button / Icon, Size=32, Tone=Ghost: at the right edge (its glyph 12px in), space.8 after the text, centred.
     const f = field.getBoundingClientRect();
     const c = clear.getBoundingClientRect();
-    const icon = canvas.getAllByRole('button', { name: 'Choose date' })[0].querySelector('svg')!.getBoundingClientRect();
+    const glyph = clear.querySelector('svg')!.getBoundingClientRect();
     await expect([c.width, c.height]).toEqual([32, 32]);
-    await expect(icon.left - c.right).toBe(8);
+    await expect(f.right - glyph.right).toBe(12);
     await expect(c.left - textRight(field)).toBe(8);
-    await expect(f.right - icon.right).toBe(12);
     await expect(c.top - f.top).toBe(4);
     await expect(getComputedStyle(clear).color).toBe(tokenColour('text-secondary'));
     await expect(clear.querySelector('svg')!.getBoundingClientRect().width).toBe(16);
@@ -755,12 +827,12 @@ export const TypedErrorLight = typedError('light');
 export const TypedErrorDark = typedError('dark');
 
 /* ── The open calendar, in Light and Dark ─────────────────────────────────
-   State=Open with Figma's Date Picker / Calendar under it. The field keeps
-   Focus's stroke; the calendar draws its own surface, under the field. */
+   State=Open with the Calendar under it, `max` today and a `hint`. The field
+   keeps Focus's stroke; the calendar draws its own surface, under the field. */
 
 const open = (theme: 'light' | 'dark'): Story => ({
   name: `Open — ${theme === 'light' ? 'Light' : 'Dark'}`,
-  args: { defaultOpen: true, defaultValue: '2026-09-19' },
+  args: { defaultOpen: true, defaultValue: '2026-09-19', max: '2026-09-24', hint: 'Can’t be in the future' },
   globals: { theme },
   parameters: { controls: { disable: true } },
   // The theme is set on <html>, so a Dark story would flip the whole docs page.
@@ -772,6 +844,7 @@ const open = (theme: 'light' | 'dark'): Story => ({
       stroke: tokenColour('stroke-subtle'),
       selectedFill: tokenColour('action-primary-surface-default'),
       icon: tokenColour('text-subtle'),
+      brand: tokenColour('action-secondary-content-default'),
     };
     const canvas = within(canvasElement);
     const field = canvas.getByRole('combobox', { name: 'Starts At' });
@@ -790,21 +863,35 @@ const open = (theme: 'light' | 'dark'): Story => ({
     // No elevation and no stroke (Popover's surface={false}).
     await expect(panel.boxShadow).toBe('none');
     await expect(panel.padding).toBe('0px');
-    // Date Picker / Calendar: surface.neutral.faint, 1px stroke.subtle inside, radius 12, padding 16.
+    // The Calendar: surface.elevated, 1px stroke.subtle inside, radius 16, padding 12.
     const surface = getComputedStyle(calendar);
     await expect(surface.backgroundColor).toBe(want.panel);
     await expect(surface.boxShadow).toContain(insetStroke(want.stroke, 1));
-    await expect(surface.borderRadius).toBe('12px');
-    await expect(surface.padding).toBe('16px');
+    await expect(surface.borderRadius).toBe('16px');
+    await expect(surface.padding).toBe('12px');
     await expect(canvas.getByText('September 2026')).toBeInTheDocument();
     await expect(getComputedStyle(day(canvas, 'Saturday 19 September 2026')).backgroundColor).toBe(want.selectedFill);
 
-    // Under the field, space.4 away, flush left; Figma's 308 × 336 calendar.
+    // Later than `max` is unavailable.
+    await expect(day(canvas, 'Friday 25 September 2026')).toHaveAttribute('aria-disabled', 'true');
+
+    // The footer: the hint in Caption/md-regular, text.subtle; Today, 32 high, Label/sm-bold in the brand colour.
+    const hint = canvas.getByText('Can’t be in the future');
+    await expect(getComputedStyle(hint).color).toBe(want.icon);
+    const today = within(dialog).getByRole('button', { name: 'Today' });
+    await expect(today).toBeEnabled();
+    await expect(getComputedStyle(today).color).toBe(want.brand);
+    await expect(getComputedStyle(today).fontWeight).toBe('700');
+    await expect(today.getBoundingClientRect().height).toBe(32);
+    // No Clear in the footer: the field's × clears (and hides while the calendar is open).
+    await expect(within(dialog).queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
+
+    // Under the field, space.4 away, flush left; 304 wide.
     const f = field.getBoundingClientRect();
     const box = calendar.getBoundingClientRect();
     await expect(box.top - f.bottom).toBeCloseTo(4, 1);
     await expect(box.left).toBeCloseTo(f.left, 1);
-    await expect([box.width, box.height]).toEqual([308, 336]);
+    await expect(box.width).toBe(304);
   },
 });
 
@@ -1022,8 +1109,9 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           // The text the cell shows: its date, or else the placeholder.
           expect(filled ? style.color : getComputedStyle(field, '::placeholder').color).toBe(text);
           const valueRight = textRight(field);
-          // Icon / Calendar: CalendarBlank, 20px, text.subtle (text.disabled when disabled), 12px from the
-          // right, centred in its 32 × 32 button ("Choose date", not a tab stop), which draws nothing.
+          // Icon / Calendar: Calendar, 20px, text.subtle (text.disabled when disabled), 12px from the
+          // left and space.8 before the text, centred in its 32 × 32 button ("Choose date", not a tab
+          // stop), which draws nothing. The text has tabular figures.
           const f = field.getBoundingClientRect();
           const calendar = cell.querySelector<HTMLButtonElement>('button[aria-label="Choose date"]')!;
           const c = calendar.getBoundingClientRect();
@@ -1031,24 +1119,26 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           const box = svg.getBoundingClientRect();
           expect(getComputedStyle(svg).color).toBe(icon);
           expect(box.width).toBe(20);
-          expect(f.right - box.right).toBe(12);
+          expect(box.left - f.left).toBe(12);
+          expect(textLeft(field) - box.right).toBe(8);
+          expect(style.fontVariantNumeric).toBe('tabular-nums');
           expect(box.top - f.top).toBe(10);
           expect([c.width, c.height]).toEqual([32, 32]);
           expect(calendar.tabIndex).toBe(-1);
           expect(getComputedStyle(calendar).backgroundColor).toBe('rgba(0, 0, 0, 0)');
           expect(calendar.getAttribute('aria-expanded')).toBe(String(open));
-          // Show Clear: the Clear Button (ghost 32, X in text.secondary) space.8 before the icon and
-          // after the value. Without it, the icon is space.8 after the value.
+          // Show Clear: the Clear Button (ghost 32, X in text.secondary) at the right edge, its glyph
+          // 12px in, space.8 after the value. Without it, the field's own 12px side.
           const button = cell.querySelector<HTMLButtonElement>('button[aria-label="Clear date"]');
           expect(button !== null).toBe(clear);
           if (button) {
             const b = button.getBoundingClientRect();
             expect([b.width, b.height]).toEqual([32, 32]);
-            expect(box.left - b.right).toBe(8);
+            expect(f.right - button.querySelector('svg')!.getBoundingClientRect().right).toBe(12);
             expect(b.left - valueRight).toBe(8);
             expect(getComputedStyle(button).color).toBe(glyph);
           } else {
-            expect(box.left - valueRight).toBe(8);
+            expect(f.right - valueRight).toBe(12);
           }
           expect(f.height).toBe(40);
           expect(field.getAttribute('aria-expanded')).toBe(String(open));

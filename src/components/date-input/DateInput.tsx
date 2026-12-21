@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { cn } from '../../lib/cn';
 import { Calendar } from '../calendar';
-import { dayKey, parseDayKey } from '../calendar/dates';
+import { outOfRange } from '../calendar/Calendar';
+import { dayKey, parseDayKey, startOfDay } from '../calendar/dates';
 import { useFormField, useFormFieldControl } from '../form-field';
 import { Icon } from '../icon';
 import { IconButton } from '../icon-button';
@@ -33,17 +34,18 @@ import { TextInput, type TextInputProps } from '../text-input';
  * - Value          → the date as `yyyy-mm-dd`, the format every Figma
  *   placement shows (2026-09-01, 2026-11-30, 2026-08-10), or what the user
  *   is typing.
- * - Icon / Calendar → Icon `calendar-blank`, 20px, text/subtle, 12px from
- *   the right, as Figma draws it. Code makes it a button ("Choose date",
- *   32 × 32 around the glyph, no look of its own) that opens and closes the
- *   calendar. Like Combobox's caret it isn't a tab stop: ↓ / ↑ open the
- *   calendar from the field.
+ * - Icon / Calendar → Icon `calendar`, 20px, text/subtle, 12px from the
+ *   left, space.8 before the text, as the new CAF design (Dec 2026) puts it.
+ *   Code makes it a button ("Choose date", 32 × 32 around the glyph, no look
+ *   of its own) that opens and closes the calendar. Like Combobox's caret it
+ *   isn't a tab stop: ↓ / ↑ open the calendar from the field.
+ * - The text has tabular figures, so dates line up in a column of fields.
  * - Show Clear + Clear Button → on by itself for an optional field (not
  *   `required`) with text, while the calendar is closed and the field is
- *   enabled, as Figma draws it (Filled, Focus, Error). An IconButton (ghost,
- *   32, `x`, "Clear date") before the icon, space.8 from it and from the
- *   text. It clears the text and the date (`onValueChange('')`), the
- *   placeholder comes back, and focus goes back to the field.
+ *   enabled (Filled, Focus, Error). An IconButton (ghost, 32, `x`, "Clear
+ *   date") over the right padding, its glyph 12px from the edge and space.8
+ *   from the text. It clears the text and the date (`onValueChange('')`),
+ *   the placeholder comes back, and focus goes back to the field.
  *
  * Typing. What the user types or pastes is checked on blur, on Enter and
  * when the calendar opens, strictly: `yyyy-mm-dd`, a real calendar day
@@ -52,13 +54,20 @@ import { TextInput, type TextInputProps } from '../text-input';
  *   `yyyy-mm-dd`.
  * - Empty text clears the date, like the clear button.
  * - Anything else stays as typed, so it can be fixed. The field is
- *   `aria-invalid`, `onInvalidChange(true)` tells its owner (DateField shows
- *   "Enter a date as yyyy-mm-dd." under it), and the field holds no date
- *   (`onValueChange('')`), as a native date input reports none for text it
- *   can't read: a form never submits a date the field no longer shows.
- *   Fixing or clearing the text, or picking a day, ends it
+ *   `aria-invalid`, `onInvalidChange(true, 'format')` tells its owner
+ *   (DateField shows "Enter a date as yyyy-mm-dd." under it), and the field
+ *   holds no date (`onValueChange('')`), as a native date input reports none
+ *   for text it can't read: a form never submits a date the field no longer
+ *   shows. Fixing or clearing the text, or picking a day, ends it
  *   (`onInvalidChange(false)`).
- * There is no `min` / `max`: Figma has none, so any real day is accepted.
+ * - A real date before `min` or after `max` is invalid the same way, with
+ *   `onInvalidChange(true, 'range')` (DateField says which dates it takes).
+ *
+ * The calendar (Calendar, 304 wide) draws days before `min` or after `max`
+ * as unavailable: "can't be in the future" is `max` = today. Its footer has
+ * `hint` on the left (Caption/md-regular, text.subtle) and Today on the
+ * right, which picks today (unavailable when today is outside `min` /
+ * `max`). Clearing is the field's ×, so the footer has no Clear.
  *
  * It is the WAI-ARIA date picker combobox: an editable `<input
  * role="combobox" aria-haspopup="dialog">`, and the calendar is a non-modal
@@ -100,12 +109,22 @@ const dateInputClasses = [
      State=Open: Focus's 2px stroke.focused stroke. Error keeps its colour at
      that width (Error + Open). */
   'aria-expanded:inset-ring-2 aria-expanded:inset-ring-stroke-focused',
+  /* Dates line up in a column of fields. */
+  'tabular-nums',
 ];
 
-/* The text stops space.8 before what sits over the right padding: the icon
-   (12px side + 20px icon + 8 = space.40), and the Clear Button when it shows
-   (+ 32px button + 8 = space.80). */
-const PADDING = { icon: 'pr-10', clear: 'pr-20' } as const;
+/* Today in the calendar's footer: 32 high, radius 8, Label/sm-bold in the brand colour, the brand tint on hover. */
+const footerLink = [
+  'inline-flex h-8 shrink-0 cursor-pointer items-center rounded-8 px-3 text-label-sm-bold text-action-secondary-content-default transition-colors',
+  'hover:bg-action-secondary-surface-hover',
+  'disabled:cursor-not-allowed disabled:text-text-disabled disabled:hover:bg-transparent',
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focused',
+];
+
+/* The text starts space.8 after the icon (12px side + 20px icon + 8 = space.40),
+   and stops space.8 before the Clear Button when it shows (4px side + 32px
+   button + 8 = space.44); otherwise the field's own 12px side. */
+const PADDING = { icon: 'pl-10', clear: 'pl-10 pr-11' } as const;
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -127,7 +146,7 @@ interface DateInputBoxProps extends TextInputProps {
   onCalendarClick: () => void;
 }
 
-/* The box: the input, with Figma's Icon / Calendar over its right padding as
+/* The box: the input, with the Icon / Calendar over its left padding as
    the calendar's button. Popover clones it as the trigger: the input takes
    the ARIA wiring, the ref and the handlers. */
 const DateInputBox = React.forwardRef<HTMLInputElement, DateInputBoxProps>(function DateInputBox(
@@ -138,10 +157,10 @@ const DateInputBox = React.forwardRef<HTMLInputElement, DateInputBoxProps>(funct
   return (
     <span className="relative flex w-full min-w-0">
       <TextInput ref={ref} {...props} />
-      {/* Icon / Calendar: CalendarBlank 20 in text.subtle (text.disabled in State=Disabled), 12px from
-          the right, centred, in a 32 × 32 button with no fill or hover look of its own (Figma draws
-          an icon, not a Button / Icon). Not a tab stop: the field's ↓ / ↑ open the calendar. Pressing
-          it doesn't take focus; opening moves focus into the calendar. */}
+      {/* Icon / Calendar: Calendar 20 in text.subtle (text.disabled in State=Disabled), 12px from
+          the left, centred, in a 32 × 32 button with no fill or hover look of its own (the design
+          draws an icon, not a Button / Icon). Not a tab stop: the field's ↓ / ↑ open the calendar.
+          Pressing it doesn't take focus; opening moves focus into the calendar. */}
       <button
         type="button"
         tabIndex={-1}
@@ -149,18 +168,21 @@ const DateInputBox = React.forwardRef<HTMLInputElement, DateInputBoxProps>(funct
         aria-expanded={props['aria-expanded'] === true || props['aria-expanded'] === 'true'}
         disabled={disabled}
         className={cn(
-          'absolute inset-y-0 right-1.5 my-auto inline-flex size-8 cursor-pointer items-center justify-center rounded-8',
+          'absolute inset-y-0 left-1.5 my-auto inline-flex size-8 cursor-pointer items-center justify-center rounded-8',
           'text-text-subtle disabled:cursor-not-allowed disabled:text-text-disabled',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focused',
         )}
         onMouseDown={(event) => event.preventDefault()}
         onClick={onCalendarClick}
       >
-        <Icon name="calendar-blank" size={20} />
+        <Icon name="calendar" size={20} />
       </button>
     </span>
   );
 });
+
+/** Why typed text isn't taken: not a `yyyy-mm-dd` date, or a date outside `min` / `max`. */
+export type DateInputInvalidReason = 'format' | 'range';
 
 export interface DateInputProps extends Omit<
   TextInputProps,
@@ -179,11 +201,12 @@ export interface DateInputProps extends Omit<
   onValueChange?: (value: string) => void;
   /**
    * Called with `true` when the typed text, checked on blur, Enter or opening
-   * the calendar, isn't a `yyyy-mm-dd` date (the field is then `aria-invalid`),
-   * and with `false` once it is fixed, cleared or replaced by a pick. DateField
-   * shows its message.
+   * the calendar, isn't a `yyyy-mm-dd` date (`reason` 'format') or is a date
+   * before `min` or after `max` ('range'); the field is then `aria-invalid`.
+   * Called again when the reason changes, and with `false` once the text is
+   * fixed, cleared or replaced by a pick. DateField shows its message.
    */
-  onInvalidChange?: (invalid: boolean) => void;
+  onInvalidChange?: (invalid: boolean, reason?: DateInputInvalidReason) => void;
   /** The text shown while there is no date. Default "yyyy-mm-dd" (the format to type), as in Figma. */
   placeholder?: string;
   /** Controlled: the calendar is showing (Figma State=Open). Pair with `onOpenChange`. */
@@ -195,8 +218,14 @@ export interface DateInputProps extends Omit<
   name?: string;
   /** A date must be given: sets `aria-required` (the submit handler checks it). FormField's `required` sets it too. */
   required?: boolean;
-  /** The day the calendar draws as Today. Default: the real today; stories pin it. */
+  /** The day the calendar draws as Today, and its Today button picks. Default: the real today; stories pin it. */
   today?: Date;
+  /** The earliest date it takes, as `yyyy-mm-dd`: earlier days are unavailable, and typed they are invalid. */
+  min?: string;
+  /** The latest date it takes, as `yyyy-mm-dd` (today for "can't be in the future"). */
+  max?: string;
+  /** A line in the calendar's footer, left of Today ("Can't be in the future"). */
+  hint?: React.ReactNode;
 }
 
 export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(function DateInput(ownProps, ref) {
@@ -214,7 +243,10 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(func
     form,
     disabled,
     required,
-    today,
+    today: todayProp,
+    min,
+    max,
+    hint,
     className,
     id,
     'aria-label': ariaLabel,
@@ -226,6 +258,10 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(func
     ...props
   } = useFormFieldControl(ownProps);
 
+  const today = startOfDay(todayProp ?? new Date());
+  const minDay = parseIsoDate(min);
+  const maxDay = parseIsoDate(max);
+
   const [uncontrolledValue, setUncontrolledValue] = React.useState(defaultValue);
   const date = parseIsoDate(value !== undefined ? value : uncontrolledValue);
   const iso = date ? dayKey(date) : '';
@@ -234,8 +270,9 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(func
      null while it shows it. Kept when it isn't a date, so it can be fixed. */
   const [draft, setDraft] = React.useState<string | null>(null);
   const text = draft ?? iso;
-  /* The typed text was checked and isn't a date. */
-  const [typedInvalid, setTypedInvalid] = React.useState(false);
+  /* The typed text was checked and isn't taken: why, or null. */
+  const [invalidReason, setInvalidReason] = React.useState<DateInputInvalidReason | null>(null);
+  const typedInvalid = invalidReason !== null;
 
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
   const isOpen = open !== undefined ? open : uncontrolledOpen;
@@ -244,10 +281,12 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(func
   const inputId = id ?? `${uid}-input`;
   const panelRef = React.useRef<HTMLDivElement | null>(null);
 
-  const markInvalid = (next: boolean) => {
-    if (next === typedInvalid) return;
-    setTypedInvalid(next);
-    onInvalidChange?.(next);
+  const markInvalid = (next: DateInputInvalidReason | false) => {
+    const reason = next || null;
+    if (reason === invalidReason) return;
+    setInvalidReason(reason);
+    if (reason) onInvalidChange?.(true, reason);
+    else onInvalidChange?.(false);
   };
 
   /* The user's own change, until a controlled `value` brings it back. */
@@ -274,19 +313,19 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(func
     markInvalid(false);
   });
 
-  /* Check the typed text: a date becomes the value and shows as `yyyy-mm-dd`;
-     empty text clears it; anything else stays as typed, marked invalid, and
-     the field holds no date. */
+  /* Check the typed text: a date within `min` / `max` becomes the value and
+     shows as `yyyy-mm-dd`; empty text clears it; anything else stays as typed,
+     marked invalid (why), and the field holds no date. */
   const commit = () => {
     if (draft === null) return;
     const typed = draft.trim();
     const day = parseIsoDate(typed);
-    if (day || typed === '') {
+    if (typed === '' || (day && !outOfRange(day, minDay, maxDay))) {
       setDraft(null);
       markInvalid(false);
       change(day ? dayKey(day) : '');
     } else {
-      markInvalid(true);
+      markInvalid(day ? 'range' : 'format');
       change('');
     }
   };
@@ -426,14 +465,35 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(func
       /* The calendar draws its own surface (Date Picker / Calendar: radius 12, padding 16, Elevation 3). */
       surface={false}
     >
-      <Calendar value={date} onChange={choose} today={today} />
+      <Calendar
+        value={date}
+        onChange={choose}
+        today={today}
+        min={minDay}
+        max={maxDay}
+        footer={
+          <>
+            <span data-date-hint="" className="min-w-0 text-caption-md-regular text-text-subtle">
+              {hint}
+            </span>
+            <button
+              type="button"
+              className={cn(footerLink)}
+              disabled={outOfRange(today, minDay, maxDay)}
+              onClick={() => choose(today)}
+            >
+              Today
+            </button>
+          </>
+        }
+      />
     </Popover>
   );
 
   return (
     <div className={cn('relative flex w-full', className)}>
       {popover}
-      {/* Clear Button: Button / Icon, Size=32, Tone=Ghost, glyph X 16, 12 + 20 + 8 from the right edge, centred.
+      {/* Clear Button: Button / Icon, Size=32, Tone=Ghost, glyph X 16 (12px from the right edge), centred.
           Pressing it doesn't take focus, so typed text isn't checked on the way. className places the
           tooltip's wrapper: it spans the field's height and centres the button in it. */}
       {clearable && (
@@ -441,7 +501,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(func
           icon="x"
           label="Clear date"
           size={32}
-          className="absolute inset-y-0 right-10 items-center"
+          className="absolute inset-y-0 right-1 items-center"
           onMouseDown={(event) => event.preventDefault()}
           onClick={clear}
         />
