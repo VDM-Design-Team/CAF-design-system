@@ -18,6 +18,7 @@ export * from './components/changelog-modal';
 export * from './components/checkbox';
 export * from './components/checkbox-field';
 export * from './components/chip';
+export * from './components/code-input';
 export * from './components/combobox';
 export * from './components/combobox-field';
 export * from './components/date-field';
