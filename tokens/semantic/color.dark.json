@@ -452,7 +452,7 @@
             "$value": "{color.slate.800}"
           },
           "disabled": {
-            "$value": "{color.slate.800}"
+            "$value": "{color.slate.600}"
           }
         },
         "content": {
