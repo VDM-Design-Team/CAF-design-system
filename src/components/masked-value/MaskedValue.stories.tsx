@@ -15,7 +15,7 @@ const meta = {
       description: {
         component:
           'A value that stays hidden until someone presses Show, such as the IBAN in Cost detail. While it is hidden ' +
-          'only `masked` is on the page. It hides again when `value` changes. Use it as a `DescriptionListItem`’s ' +
+          'only `masked` is on the page. It hides again when `value` changes; to hide it for every record, also when two share a value, give it the record’s id as `key`. Use it as a `DescriptionListItem`’s ' +
           '`value`; it takes the type style of the text around it. `maskIban` makes the masked form of an IBAN. ' +
           'It guards against someone looking at the screen; a user who mustn’t have the value shouldn’t be sent it.',
       },

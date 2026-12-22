@@ -38,7 +38,7 @@ const meta = {
           'a `dl` in two columns, or one when it is narrower than 448px. Each `DescriptionListItem` has a `label` (a ' +
           '`dt`) above its `value` (a `dd`), which can be any content, such as a `Tag` or a `MaskedValue`. ' +
           '`variant="note"` is for running text and `variant="empty"` for a value that isn’t there. ' +
-          '`DescriptionListSection` titles a group of them.',
+          '`DescriptionListSection` titles a group of them; in a drawer or dialog, put the sections in one `<div>`.',
       },
     },
   },

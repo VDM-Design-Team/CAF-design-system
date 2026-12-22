@@ -9,7 +9,9 @@ import { cn } from '../../lib/cn';
  * - Hidden, only `masked` is on the page: `value` isn't in the HTML until
  *   Show is pressed. It has still reached the browser, so this guards against
  *   someone looking at the screen, not against a user who mustn't have it.
- * - When `value` changes (the next cost in the drawer) it is hidden again.
+ * - When `value` changes (the next cost in the drawer) it is hidden again. Two
+ *   costs can share an IBAN, and then it stays as it was: give it the record's
+ *   id as `key` to hide it for every record.
  * - The button's name says what it shows or hides ("Show IBAN account
  *   number"). The name changes with the state, so it isn't a pressed toggle
  *   too (the design has both, which reads as "Hide, pressed").

@@ -12,7 +12,9 @@ import { cn } from '../../lib/cn';
  *   `<dd>`), 2px apart. The pair is wrapped in a `<div>`, as HTML allows in a
  *   `<dl>`. `variant` is for the values the design draws more quietly.
  * - `<DescriptionListSection>` is a titled group of them ("Request",
- *   "Beneficiary"), with a rule between one section and the next.
+ *   "Beneficiary"), with a rule between one section and the next. Put a
+ *   drawer's or dialog's sections in one `<div>`: its body spaces its own
+ *   children 16px apart, which would add to the space above the rule.
  *
  * Values wrap, and a long one with no spaces (a file name, an email) breaks.
  *
