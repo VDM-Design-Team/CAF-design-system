@@ -16,6 +16,8 @@ import { useScrollableTabStop } from '../../lib/useScrollableTabStop';
  *   `<tbody>`. A row's cells match the header's columns. An empty list puts
  *   one row in the slot whose TableCell `type="custom"` spans every column
  *   and holds an EmptyState.
+ * - `footer` (code only, from the new CAF design's Breakdown tables): a `<tr>`
+ *   in the `<tfoot>`, such as a Total.
  *
  * It takes its container's width (Figma's 1112 is the sample's), and the
  * columns share it by their content unless the header sets their widths.
@@ -38,12 +40,14 @@ export interface TableListProps extends Omit<React.TableHTMLAttributes<HTMLTable
   header: React.ReactNode;
   /** Figma's Rows slot: the `<TableRow>`s. */
   children?: React.ReactNode;
+  /** A last row that sums up the others, such as a Total: a `<tr>`, in the `<tfoot>`. */
+  footer?: React.ReactNode;
   /** Merged onto the scroll region (the `<div>` round the table) with `cn()`. `className` and `ref` go to the `<table>`. */
   regionClassName?: string;
 }
 
 export const TableList = React.forwardRef<HTMLTableElement, TableListProps>(
-  ({ header, children, className, regionClassName, ...props }, ref) => {
+  ({ header, children, footer, className, regionClassName, ...props }, ref) => {
     const regionRef = React.useRef<HTMLDivElement | null>(null);
     const tabIndex = useScrollableTabStop(regionRef, true, 'x');
     /* A region only while there is something to scroll, and only with a name: an unnamed region is no landmark. */
@@ -72,6 +76,7 @@ export const TableList = React.forwardRef<HTMLTableElement, TableListProps>(
         <table ref={ref} className={cn('w-full border-collapse', className)} {...props}>
           <thead>{header}</thead>
           <tbody>{children}</tbody>
+          {footer && <tfoot>{footer}</tfoot>}
         </table>
       </div>
     );
