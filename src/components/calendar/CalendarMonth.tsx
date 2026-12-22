@@ -43,6 +43,14 @@ export const calendarSurface =
 export const calendarFooter =
   'mt-3 flex w-0 min-w-full items-center justify-between gap-2 border-t border-stroke-subtle pt-3';
 
+/** A button in that footer (DateInput's Today, RangeCalendar's Clear): 32 high, radius 8, Label/sm-bold in the brand colour, the brand tint on hover. */
+export const calendarFooterButton = [
+  'inline-flex h-8 shrink-0 cursor-pointer items-center rounded-8 px-3 text-label-sm-bold text-action-secondary-content-default transition-colors',
+  'hover:bg-action-secondary-surface-hover',
+  'disabled:cursor-not-allowed disabled:text-text-disabled disabled:hover:bg-transparent',
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focused',
+];
+
 /* ── Keyboard: one tab stop per calendar, arrows move the focus ─────────────── */
 
 export interface CalendarGrid {

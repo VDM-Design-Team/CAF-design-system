@@ -201,6 +201,44 @@ const frame = (theme: 'light' | 'dark'): Story => ({
 export const NovemberLight = frame('light');
 export const NovemberDark = frame('dark');
 
+/** With `onClear`, the footer has a Clear button: it drops the range, or a half-picked one. */
+export const WithClear: Story = {
+  args: { onClear: fn() },
+  play: async ({ args, canvas, canvasElement }) => {
+    const clear = canvas.getByRole('button', { name: 'Clear' });
+    await userEvent.click(day(canvas, 'Friday 20 November 2026'));
+    await expect(summary(canvasElement)).toHaveTextContent('Pick the last day');
+    await userEvent.click(clear);
+    await expect(args.onClear).toHaveBeenCalledTimes(1);
+    await expect(summary(canvasElement)).toHaveTextContent('No dates picked');
+    await expect(canvasElement.querySelectorAll('[aria-selected="true"]')).toHaveLength(0);
+    await expect(clear.getBoundingClientRect().height).toBe(32);
+  },
+};
+
+/* ── On a phone ────────────────────────────────────────────────────────── */
+
+/* Switching stories in Storybook resizes the canvas while the next story already runs: wait for its width. */
+const phoneCanvas = () => waitFor(() => expect(window.matchMedia('(max-width: 639px)').matches).toBe(true));
+
+/** Below 640px the presets wrap above the month, and the calendar is 304 wide. */
+export const Mobile: Story = {
+  parameters: { layout: 'fullscreen', controls: { disable: true }, chromatic: { viewports: [320] } },
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  play: async ({ canvas, canvasElement }) => {
+    await phoneCanvas();
+    const panel = canvasElement.querySelector<HTMLElement>('[role="group"]')!;
+    const presets = canvas.getByRole('group', { name: 'Presets' });
+    await expect(panel.getBoundingClientRect().width).toBe(304);
+    await expect(presets.getBoundingClientRect().width).toBe(280);
+    await expect(getComputedStyle(presets).borderRightWidth).toBe('0px');
+    await expect(getComputedStyle(presets).borderBottomWidth).toBe('1px');
+    await expect(canvas.getByRole('grid').getBoundingClientRect().top).toBeGreaterThan(
+      presets.getBoundingClientRect().bottom,
+    );
+  },
+};
+
 /* ── Keyboard ──────────────────────────────────────────────────────────── */
 
 /**

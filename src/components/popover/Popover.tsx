@@ -27,7 +27,10 @@ import { cn } from '../../lib/cn';
  * - The panel opens below the trigger, `space.4` away, flush with its left or
  *   right edge: where the row actions pattern puts Menu / Dropdown.
  * - It flips: above the trigger when there's no room below and more above,
- *   and to the other edge when it would leave the viewport at the side.
+ *   and to the other edge when it would leave the viewport at the side. When
+ *   neither edge has room (a wide panel on a phone), it slides along the
+ *   trigger until it is inside the viewport, 8px from the side (not when the
+ *   trigger itself has scrolled off the side).
  * - A pointer down outside closes it. So do Escape and focus leaving it. If
  *   focus was inside, it goes back to the trigger; a click elsewhere keeps
  *   its focus where the user put it.
@@ -113,6 +116,9 @@ const useCanPortal = () =>
     () => true,
     () => false,
   );
+
+/* How far a panel wider than its trigger stays from the viewport's side (space.8). */
+const GUTTER = 8;
 
 /** The edges of a portalled panel, in viewport px (React adds the unit). */
 type PanelEdges = Pick<React.CSSProperties, 'top' | 'bottom' | 'left' | 'right'>;
@@ -285,6 +291,8 @@ export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(function P
   const [side, setSide] = React.useState({ placement, align });
   /* With `portal`: the panel's fixed edges, from the trigger's box. */
   const [edges, setEdges] = React.useState<PanelEdges | null>(null);
+  /* How far the panel slides sideways when it fits at neither edge. 0 when it fits. */
+  const [slide, setSlide] = React.useState(0);
   React.useLayoutEffect(() => {
     if (!isOpen) return;
     const place = () => {
@@ -312,6 +320,15 @@ export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(function P
       if (align === 'right' && width > roomLeft && roomRight > roomLeft) a = 'left';
 
       setSide((prev) => (prev.placement === p && prev.align === a ? prev : { placement: p, align: a }));
+
+      /* Inline, the panel lines up with the wrapper, which can be wider than the trigger (FilterChip's ×). */
+      const holder = portal || !wrapperRef.current ? box : wrapperRef.current.getBoundingClientRect();
+      const x = a === 'left' ? holder.left : holder.right - width;
+      /* A panel no wider than its trigger stays flush with it, however near the side (a Select across a phone). */
+      const fits = width <= holder.width || (a === 'left' ? x + width <= viewWidth - GUTTER : x >= GUTTER);
+      /* A trigger scrolled off the side takes its panel with it. */
+      const onScreen = box.left >= 0 && box.right <= viewWidth;
+      setSlide(fits || !onScreen ? 0 : Math.round(Math.max(GUTTER, Math.min(x, viewWidth - GUTTER - width)) - x));
 
       /* Portalled: pin the panel's near edges to the trigger's. The panel's own
          margin still gives the space.4 gap, as it does inline. */
@@ -434,7 +451,11 @@ export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(function P
       data-align={side.align}
       /* Overlay leaves Tab in a portalled popup to the popup (its trigger is in the dialog). */
       data-popover-portal={portal ? '' : undefined}
-      style={portal ? { ...panelProps?.style, ...edges } : panelProps?.style}
+      style={{
+        ...panelProps?.style,
+        ...(portal ? edges : undefined),
+        ...(slide ? { translate: `${slide}px 0` } : undefined),
+      }}
       onKeyDown={(event) => {
         panelProps?.onKeyDown?.(event);
         onPanelTab(event);

@@ -2,6 +2,7 @@ import * as React from 'react';
 import { cn } from '../../lib/cn';
 import { Calendar } from '../calendar';
 import { outOfRange } from '../calendar/Calendar';
+import { calendarFooterButton } from '../calendar/CalendarMonth';
 import { dayKey, parseDayKey, startOfDay } from '../calendar/dates';
 import { useFormField, useFormFieldControl } from '../form-field';
 import { Icon } from '../icon';
@@ -111,14 +112,6 @@ const dateInputClasses = [
   'aria-expanded:inset-ring-2 aria-expanded:inset-ring-stroke-focused',
   /* Dates line up in a column of fields. */
   'tabular-nums',
-];
-
-/* Today in the calendar's footer: 32 high, radius 8, Label/sm-bold in the brand colour, the brand tint on hover. */
-const footerLink = [
-  'inline-flex h-8 shrink-0 cursor-pointer items-center rounded-8 px-3 text-label-sm-bold text-action-secondary-content-default transition-colors',
-  'hover:bg-action-secondary-surface-hover',
-  'disabled:cursor-not-allowed disabled:text-text-disabled disabled:hover:bg-transparent',
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focused',
 ];
 
 /* The text starts space.8 after the icon (12px side + 20px icon + 8 = space.40),
@@ -478,7 +471,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(func
             </span>
             <button
               type="button"
-              className={cn(footerLink)}
+              className={cn(calendarFooterButton)}
               disabled={outOfRange(today, minDay, maxDay)}
               onClick={() => choose(today)}
             >
