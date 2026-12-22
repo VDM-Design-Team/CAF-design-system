@@ -1,5 +1,192 @@
 # Changelog
 
+## 1.8.0 — 2026-12-22
+
+### ChangeDiff: no broken words on a phone (December 2026)
+
+In a space under 320px, **ChangeDiff** stacks each row: the field, then Before and After under it. Its three columns were too narrow there and broke values inside a word ("Unkno-wn"). Wider than that it looks the same. The table now sits in a `<div>` (for the container query); `className`, the ref and the other props still go to the table.
+
+### Audit log in a side sheet; Close lines up with the title (December 2026)
+
+- **SideSheet** has `actions`: icon buttons in the header before Close, as ModalDialog's.
+- **ModalDialog and SideSheet**: Close, and any `actions`, are centred on the title's first line. They sat 5px too low. A one-line header is as high as before (77px).
+- The **audit log** pattern is a Timeline in a small SideSheet, as in the new CAF design. It was a table in a large ModalDialog. A pattern, so nothing exported changes.
+
+### FilterDatePopover: the date filters in the Costs filter row
+
+From the new CAF design (Period, Created):
+
+- **FilterDatePopover** (new) is a FilterChip that opens a range calendar. A preset, or the second day picked, sets the filter and closes the panel; there is no Apply. Clear in the panel clears the filter at once and leaves the panel open. The chip reads "Period: Nov 9 – 16, 2026".
+- It has ten presets, exported as `FILTER_DATE_PRESETS`: RangeCalendar's six, and Next month, This quarter, Last quarter and This year. "This month" is the whole month here, not the 1st to today.
+- **RangeCalendar** has `onClear`, which shows a Clear button in the footer, and `surface`, to turn its own surface off inside a panel.
+- **RangeCalendar** fits a phone: below 640px the presets wrap above the month (it was 444px wide at every size). FilterDateRange gets this too.
+- **Popover**: a panel wider than its trigger now stays 8px inside the screen's side. On a phone it could be cut off, when it fitted at neither edge of its trigger. Everything built on Popover gets this.
+- **Popover** no longer opens upwards when that would put the panel past the top of the page, where nobody can scroll to it. It stays below its trigger. Everything built on Popover gets this, except a panel with `portal`.
+
+### Sidebar: a count on a link, and a mobile version
+
+From the new CAF design:
+
+- **SidebarLink** has a `count`, a number in a yellow pill at the end of the link (Disputes: 2), and `countLabel`, what screen readers hear for it ("2 to reply to"). Nothing shows at 0.
+- **Sidebar** has `mobileMenu`: below 1024px it becomes a bar across the top, with the header and a Menu button. The button opens the groups and the account in place; following a link, Escape or the screen widening past 1024px closes them again. It is opt-in until the next major release, where it becomes the default.
+- New tokens `neutral.sidebar.surface.badge` (yellow-500) and `neutral.sidebar.content.badge` (slate-950), the same in Light and Dark.
+
+**Nothing changes for an existing Sidebar.** To use the mobile bar, add `mobileMenu` and stack the layout around the sidebar below 1024px (`flex flex-col lg:flex-row`), with any full-height class behind `lg:` (`lg:min-h-screen`).
+
+### SideSheet: a header that steps through a list
+
+For the Cost detail drawer in the new CAF design:
+
+- **SideSheet** has two new props. `status` puts a StatusPill beside the title. `stepper` adds "1 of 8" with Previous and Next buttons before Close. With either one the title is small and muted, because the record's own name heads the content.
+- On the first and last record the arrow looks disabled but keeps the keyboard focus. Stepping scrolls the content back to the top, and screen readers hear the new title and status.
+- **IconButton** supports `aria-disabled`: it looks disabled and ignores clicks, but keeps the focus.
+
+Existing side sheets and icon buttons look the same.
+
+### SideSheet: sizes for the new CAF design's drawers
+
+**SideSheet** has a new `size` prop for the right drawers in the new CAF design:
+
+- `large` (default): 672 wide, as before (Edit Recurring Cost).
+- `medium`: 576 wide (Cost detail; the design draws 600).
+- `small`: 448 wide (Audit log; the design draws 460).
+
+The design's widths aren't on the scale, so each size takes the nearest narrower one. Below its width every size takes the full screen. Nothing changes for existing side sheets.
+
+### StatusPill: the dispute statuses
+
+**StatusPill**'s docs and stories now show which status each dispute uses, in the finance team's words and the partner portal's. There is no new status: disputes reuse the cost colours, as the new CAF design does.
+
+| Finance team | Partner portal | `status` |
+|---|---|---|
+| Needs a reply | Waiting on you | `waiting` |
+| In review | Under review | `pending` |
+| Waiting on partner | Open | `approved` |
+| Resolved | Resolved | `paid` |
+| Declined, Withdrawn | Declined, Withdrawn | `stopped` |
+
+### Combobox: the new CAF design's behaviour (December 2026)
+
+**Combobox** (and so ComboboxField) now behaves as Create cost's Location field does in the new CAF design:
+
+- **Starts-with first.** Typing lists the options that start with the text first, then those that contain it later on, each group in `options` order ("h" lists Hungary before Philippines).
+- **Opens on focus.** Clicking or tabbing into the field shows the full list. Nothing is chosen yet, so no option is active, and Enter right after Tab doesn't take the first option; ↓ goes to the first and ↑ to the last. When an option is chosen, the list opens on it. With an error it stays closed, so when a form moves focus to its first error the message stays in view; typing, ↓ / ↑ or a click open it.
+- **`freeText`** (new prop): the options are suggestions, and whatever is typed is the value, sent to `onValueChange` as you type and submitted under `name`. When nothing matches, the list hides instead of saying "No results". Escape keeps the text.
+
+The strict default is unchanged otherwise: the value is always one of the options, and "No results" (`emptyText`) still shows when nothing matches.
+
+### AI pre-fill (December 2026)
+
+New `AiPrefillBanner` and `AiBadge`, from Create cost in the new CAF design, where AI reads a dropped invoice and fills in the form. The banner has three `status` values. `reading` shows a spinner and "Reading invoice with AI…". `prefilled` shows "Pre-filled N fields from <file>", says they're marked AI, and has a Dismiss button. `failed` is a Warning Alert with Try again and Use another file. Reading and pre-filled share one `role="status"` box, so a screen reader announces the change. `AiBadge` is the small "AI" mark after a field's label, and screen readers hear "filled in by AI". **TextInput** (and so TextField) gets an `ai` prop that gives the field a brand edge and tint; Focus and Error still show over it. For other field-shaped controls, use `aiFieldClasses`.
+
+**Token:** in Dark, `stroke.brand.medium` is now caf-blue-300 (was caf-blue-500), so an AI field's edge shows against the card (5.33:1, was 2.15:1). FilterChip's selected edge, the token's other use, gets lighter in Dark too (was 2.15:1). Light is unchanged.
+
+### Composer: reply to a partner or add an internal note
+
+From the new design's dispute detail page, under the Conversation.
+
+- A Reply / Internal note switch (SegmentedControl), with an optional heading.
+- The text box (Body/md, 4 rows) in a box with the Textarea's look. The box takes the focused ring while you type and the critical ring while there is an `error`.
+- `attachments` for files picked but not sent, and `children` for options (such as "Ask the partner for information").
+- A bar with Attach (opens the file picker and calls `onFilesSelected`), a `hint`, and Send. `busy` shows Send's spinner, and ⌘/Ctrl + Enter also sends.
+- Note mode tints the box with the warning colours, and Send reads "Add note".
+- `error` shows the message under the box. `alert` places an Alert ("Couldn't send", with Try again) above it.
+
+### Thread: a conversation with notes and events
+
+From the new design's dispute detail page (the Conversation card).
+
+- `Thread` is the ordered list of messages and events.
+- `ThreadMessage` is one message:
+  - a 36px Avatar (`authorVariant="org"` for the team);
+  - the name, `authorRole`, an optional `badge` and the `time`;
+  - the text, keeping its line breaks;
+  - `attachments` (FileChips with Download).
+- `note` turns a message into an internal note: the text sits in a warning-tinted box led by a lock and "Internal note".
+- `ThreadEvent` is something that happened ("Assigned to Maria Kyriakou on Nov 12, 2026 at 10:06"), in the secondary text colour.
+
+### Timeline: what happened to something, by day
+
+From the new design's cost detail (Activity tab) and audit log drawer.
+
+- `Timeline` stacks the days.
+- `TimelineGroup` is one day: a section named by its heading, then an ordered list of events.
+- `TimelineItem` is one event:
+  - who did it, as a 32px Avatar, or an `icon` for something CAF did;
+  - the sentence;
+  - an optional `status` change;
+  - the `time`;
+  - `changes` (ChangeDiffRows), shown as "N fields changed" with a "Show changes" link that opens a ChangeDiff.
+- `TimelineStatusChange` puts two StatusPills with an arrow between them, read as "Pending to To be paid".
+
+### PasswordField, NewPasswordField and PasswordStrength
+
+From the new design's Sign in, Reset password and Settings screens.
+
+- `PasswordField` (and `PasswordInput` on its own): a password input with an eye button that shows and hides what was typed. It warns "Caps Lock is on" while it has focus, and takes TextField's `label`, `required`, `helper`, `error`, `action` and `valid`.
+- `NewPasswordField`: the new-password pattern. The new password comes with a strength box, a confirm field says "Passwords match", and one eye button shows both. You decide and word the errors yourself.
+- `PasswordStrength`: a five-part meter (Weak / Medium / Strong) and the rules checklist. The rules are 8 or more characters, plus 3 of lowercase, uppercase, number and special character.
+- `checkPassword(value)`: runs the same rules, so a form can check before it sends.
+
+### ProgressTracker: where something is in a fixed series of steps
+
+New `ProgressTracker`, from the new design's partner portal cost page ("Where it is": Submitted → Approved → Paid). Each step has a round marker, a title, an optional note and a `state`:
+- `done`: a brand fill with a check;
+- `current`: a brand ring and halo around the number;
+- `waiting`: the warning colours;
+- `stopped`: a critical fill with a ×;
+- `todo`: a plain ring.
+
+The steps sit in a row joined by lines, brand-coloured after a done step. In a container narrower than 576px they stack, and `orientation` fixes either layout. It's an ordered list: the step where things are is `aria-current="step"`, and each step's state is read before its title.
+
+### CodeInput and CodeInputField: a one-time code in separate boxes
+
+New `CodeInput`, from the new design's partner portal sign-in ("Enter your code"). It shows six boxes (`length` to change), and one native input lies invisible over them, so typing, pasting the whole code and the phone's code suggestion (`autoComplete="one-time-code"`) all work. Only digits are kept. The box the next digit goes in shows the focus ring and a caret. `aria-invalid` rings every box in red, `disabled` is the locked look for a code that expired or was tried too often, and `onComplete` fires when the last digit goes in.
+
+`CodeInputField` wraps it in FormField: a label, a helper, and an `error` that takes the helper's place.
+
+### Select, FilterSelect and Combobox: the option the keys are on stays fully in view
+
+A long list scrolls to the option the keys are on. If a font finished loading after the list opened, the browser's scroll anchoring moved the list back 1px and clipped that option's edge. The list now turns scroll anchoring off (`overflow-anchor: none`), so it stays where the keys put it. This was also what made the Select "Long list" story fail now and then in CI.
+
+### Attachment pill (December 2026)
+
+New `AttachmentPill`: a file waiting to be sent with a message, from the new design's composer (Dispute detail). It's a 32-high rounded pill on the faint neutral fill with a 1px stroke. The 16px file icon follows the extension (`file-csv`, `file-zip`, otherwise `file-text`; `attachmentIcon(name)` gives the same choice). The name is in Label/sm-semibold on one line, with an ellipsis when it runs out of room. With `onRemove`, a round 24px × named "Remove <file name>" takes the file off; `disabled` stops it while the message sends, and the name stays readable. Files already sent keep using FileChip.
+
+### Error summary (December 2026)
+
+New component from the new CAF design's "Alerts, summaries and toasts":
+
+- **ErrorSummary**: the box at the top of a long form that lists what to fix after a submit ("Fix 2 things to send your dispute"). `errors` is one `{ fieldId, message }` per problem, and each item is a button that focuses its field and scrolls it into view. For a fieldset, such as a radio group, it focuses the chosen radio or the first control. `title` defaults to "Fix 1 thing" / "Fix N things". It takes focus when it appears (`autoFocus`, default true), so a screen reader reads it and Tab goes to the first item; give it a new `key` to take focus again on a later submit. It is `role="alert"`, named by its title, and renders nothing when there are no errors. It uses Alert's error colours (the critical tonal fill and outline, radius 12, the filled alert icon), with the title in Body/md-bold and the items underlined in text.primary, turning critical on hover.
+
+### Pill radios and radio cards (December 2026)
+
+From the new CAF design's "Radio buttons", which uses three looks for three jobs:
+
+- **RadioGroup `variant`**: `default` (the list of radios, unchanged), `pill` or `card`. The label, helper, error, `required` and `disabled` work the same in all three, and so does the keyboard (one tab stop; the arrow keys move and choose). Options take a new `badge` for cards.
+- **RadioPill**: one short option as a 44-high pill, for 2 to 6 choices in a row (Create cost's payment method). It uses Chip's colours: a `neutral.outline` stroke, the brand stroke on hover, and the inverted neutral fill once chosen, so the choice doesn't rely on colour alone. The radio inside is hidden, and the focus ring goes round the pill. A chosen pill in a disabled group uses `neutral.filled`'s disabled pair, whose Dark fill is now slate-600 (it was slate-800, the colour of a card, so the pill disappeared).
+- **RadioCard**: an option with a title, a sentence and an optional badge ("Suggested"), for choices that need explaining (a partner's "What's wrong?"). The card has radius 12, the Radio beside the title, a 2px `stroke.focused` stroke on the brand tint once chosen, and the critical stroke while the group has an error. In a group the cards sit one to a row, or two once the group is 512px wide.
+
+### Date input and calendars in the new design (December 2026)
+
+The date components follow the new CAF design.
+
+- **DateInput** (and **DateField**): the date is still typed or pasted as `yyyy-mm-dd`, or picked in the calendar.
+  - The calendar icon moves to the left of the field (`calendar`, 12px in, 8px before the text), and the date has tabular figures. The × that clears an optional field moves to the right edge.
+  - New `min` and `max` props (`yyyy-mm-dd`): days outside them are unavailable in the calendar, and a typed date outside them is invalid. `onInvalidChange` gets a second argument, `'format'` or `'range'`, and DateField says which dates it takes ("Enter a date on or before 2026-12-14.").
+  - New `hint` prop: a line in the calendar's footer ("Can't be in the future"), beside a **Today** button that picks today (unavailable when today is outside `min` / `max`).
+- **Calendar**:
+  - 304 wide, radius 16 and padding 12.
+  - 40 × 36 days with tabular figures and the brand tint on hover.
+  - Today is semibold with a `stroke.focused` ring.
+  - The selected day is semibold.
+  - 32 × 32 chevron buttons for paging.
+  - New `min`, `max` and `footer` props.
+- **RangeCalendar** shows one month instead of two, beside a presets column (Today, Yesterday, Last 7 days, Last 30 days, This month, Last month). A pressed preset's label is `action.secondary.content.selected`. The range is written out underneath ("Nov 17 – 23, 2026"). The days between the ends use the brand tint, and the ends join it. New props: `presets`, `min` and `max`. New exports: `RANGE_PRESETS` and `rangeText`. FilterDateRange gets all of this.
+- **DatePickerDay** is 40 × 36 with radius 8. It gains `rangeStart`, `rangeEnd` and `unavailable`. A selected Today keeps the Today Mark.
+
+Note: RangeCalendar's `month` and `onMonthChange` now refer to its one visible month (it was the first of two).
+
 ## 1.7.0 — 2026-12-15
 
 ### Stats (December 2026)
