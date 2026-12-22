@@ -35,6 +35,14 @@ import { cn } from '../../lib/cn';
  * - The value boxes: radius 6 → `rounded-6`; padding `space/6` / `space/8`
  *   → `py-1.5 px-2`.
  *
+ * Narrow (its space under 320px, `@max-xs`: a phone's Audit log): three
+ * columns would break the values inside a word. Each row stacks instead: the
+ * field on its own line, then Before and After side by side, or one under the
+ * other when they are long. The header is hidden, but still read. The
+ * explicit roles keep it a table for a screen reader when its parts are no
+ * longer laid out as one. A container query, so a wrapper `<div>` holds the
+ * table; `className`, the ref and the other props go to the table.
+ *
  * The colour isn't the only cue: the column headers say Before and After,
  * Before is struck through, and the values are `<del>` and `<ins>`, each led
  * by a visually hidden "Removed:" or "Added:" for screen readers that don't
@@ -54,30 +62,36 @@ export const ChangeDiff = React.forwardRef<HTMLTableElement, ChangeDiffProps>(fu
   ref,
 ) {
   return (
-    <table
-      ref={ref}
-      className={cn(
-        // Separate borders with no spacing: the header's line runs unbroken, and the radius holds.
-        'w-full table-fixed border-separate border-spacing-0 rounded-8 bg-surface-neutral-faint inset-ring inset-ring-stroke-subtle',
-        className,
-      )}
-      {...props}
-    >
-      <thead>
-        <tr>
-          <th scope="col" className={cn(head, 'w-1/4')}>
-            Field
-          </th>
-          <th scope="col" className={head}>
-            Before
-          </th>
-          <th scope="col" className={cn(head, 'pr-4')}>
-            After
-          </th>
-        </tr>
-      </thead>
-      <tbody>{children}</tbody>
-    </table>
+    <div className="@container relative w-full">
+      <table
+        ref={ref}
+        role="table"
+        className={cn(
+          // Separate borders with no spacing: the header's line runs unbroken, and the radius holds.
+          'w-full table-fixed border-separate border-spacing-0 rounded-8 bg-surface-neutral-faint inset-ring inset-ring-stroke-subtle',
+          '@max-xs:block @max-xs:py-2',
+          className,
+        )}
+        {...props}
+      >
+        <thead role="rowgroup" className="@max-xs:sr-only">
+          <tr role="row">
+            <th scope="col" role="columnheader" className={cn(head, 'w-1/4')}>
+              Field
+            </th>
+            <th scope="col" role="columnheader" className={head}>
+              Before
+            </th>
+            <th scope="col" role="columnheader" className={cn(head, 'pr-4')}>
+              After
+            </th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup" className="@max-xs:block">
+          {children}
+        </tbody>
+      </table>
+    </div>
   );
 });
 ChangeDiff.displayName = 'ChangeDiff';
@@ -108,11 +122,21 @@ export const ChangeDiffRow = React.forwardRef<HTMLTableRowElement, ChangeDiffRow
 ) {
   const showBefore = before !== undefined && before !== null && before !== false;
   return (
-    <tr ref={ref} className={className} {...props}>
-      <th scope="row" className="py-2 pl-4 text-left align-middle text-body-sm-semibold text-text-primary">
+    <tr
+      ref={ref}
+      role="row"
+      className={cn('@max-xs:flex @max-xs:flex-wrap @max-xs:gap-x-2 @max-xs:gap-y-1 @max-xs:px-4 @max-xs:py-2', className)}
+      {...props}
+    >
+      <th
+        scope="row"
+        role="rowheader"
+        className="py-2 pl-4 text-left align-middle text-body-sm-semibold text-text-primary @max-xs:w-full @max-xs:p-0"
+      >
         {field}
       </th>
-      <td className="py-2 pl-4 align-middle">
+      {/* Empty (a Created entry), it takes no room in a stacked row. */}
+      <td role="cell" className="py-2 pl-4 align-middle @max-xs:max-w-full @max-xs:p-0 @max-xs:empty:sr-only">
         {showBefore && (
           <del className={cn(value, removed)}>
             <span className="sr-only">Removed: </span>
@@ -120,7 +144,7 @@ export const ChangeDiffRow = React.forwardRef<HTMLTableRowElement, ChangeDiffRow
           </del>
         )}
       </td>
-      <td className="py-2 pr-4 pl-4 align-middle">
+      <td role="cell" className="py-2 pr-4 pl-4 align-middle @max-xs:max-w-full @max-xs:p-0">
         <ins className={cn(value, added)}>
           <span className="sr-only">Added: </span>
           {after}
