@@ -52,6 +52,7 @@ export * from './components/icon';
 export * from './components/icon-button';
 export * from './components/load-error';
 export * from './components/logo';
+export * from './components/masked-value';
 export * from './components/menu-dropdown';
 export * from './components/menu-item';
 export * from './components/menu-separator';
