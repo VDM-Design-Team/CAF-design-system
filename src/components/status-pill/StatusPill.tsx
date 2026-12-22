@@ -4,13 +4,18 @@ import { cn } from '../../lib/cn';
 
 /**
  * StatusPill — the tonal pill for a row's status in the Costs, Recurring
- * Costs and Announcements tables. For a tonal tag with an icon, use Tag.
+ * Costs, Announcements and Disputes tables. For a tonal tag with an icon,
+ * use Tag.
  *
  * - `status`: pending (default), active, approved, paid, rejected, stopped,
  *   inactive, payment-rejected or waiting. Approved is the cost status the
  *   new design calls "To be paid". Payment rejected and Waiting ("Waiting on
  *   you", "New") are new with the CAF design refresh.
  * - The label → `children`.
+ * - Disputes have no status of their own: they reuse these, worded for the
+ *   finance team / the partner portal. Needs a reply / Waiting on you →
+ *   waiting; In review / Under review → pending; Waiting on partner / Open →
+ *   approved; Resolved → paid; Declined and Withdrawn → stopped.
  *
  * It is plain text, not a control: it has no states. Each status is a
  * semantic pair, per the colour decisions of 23 Nov 2026: the DS tonal pairs
