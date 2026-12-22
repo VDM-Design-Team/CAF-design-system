@@ -80,7 +80,9 @@ const STRENGTH = {
  *   empty circle. Each rule ends with "(met)" or "(not yet)" for screen readers.
  * - The box: surface.base with a stroke.subtle ring, radius 12. The rules go
  *   in two columns once the box is 416px wide (384px inside its padding, `@sm`),
- *   as in the design's 440px form; narrower, one column.
+ *   as in the design's 440px form; narrower, one column. As a query
+ *   container it takes no width from its content, so it is `w-full`: in a
+ *   flex row or a grid it would otherwise collapse to its padding.
  *
  * Point the password input's `aria-describedby` at its `id` (NewPasswordField
  * does), so the rules are read with the field. It doesn't announce changes as
@@ -154,7 +156,7 @@ export const PasswordStrength = React.forwardRef<HTMLDivElement, PasswordStrengt
       ref={ref}
       data-strength={check.strength}
       className={cn(
-        '@container flex flex-col gap-2 rounded-12 bg-surface-base px-4 py-3 inset-ring inset-ring-stroke-subtle',
+        '@container flex w-full flex-col gap-2 rounded-12 bg-surface-base px-4 py-3 inset-ring inset-ring-stroke-subtle',
         className,
       )}
       {...props}

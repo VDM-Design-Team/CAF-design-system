@@ -19,6 +19,10 @@ import { TextInput, type TextInputProps } from '../text-input';
  *   on" shows under it, in the warning colour after a warning icon. It is read
  *   from the key events, so it shows from the first key pressed. The line is a
  *   polite live region, so a screen reader hears it once.
+ * - Shown or not, the input is never spellchecked, autocapitalised or
+ *   autocorrected (`spellCheck`, `autoCapitalize`, `autoCorrect` off): once
+ *   shown it is a text input, and a phone would capitalise "budget2026" to
+ *   "Budget2026" or a spelling service read it.
  * - `status`: the alert or check at the end (PasswordField sets it from
  *   `error` / `valid`), placed before the eye button.
  *
@@ -82,6 +86,9 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
         <TextInput
           ref={ref}
           type={visible ? 'text' : 'password'}
+          spellCheck={false}
+          autoCapitalize="none"
+          autoCorrect="off"
           disabled={disabled}
           className={cn(
             // Room at the end: the eye button (4 + 32 + 4), then the status icon (16 + 8).

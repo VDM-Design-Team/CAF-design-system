@@ -70,6 +70,10 @@ export const Playground: Story = {
     await expect(input).toHaveAttribute('type', 'text');
     await expect(input).toHaveValue('Budget2026!');
     await expect(input).toHaveFocus();
+    // Shown, it's a text input: still no spellcheck, autocapitalisation or autocorrect.
+    await expect(input).toHaveAttribute('spellcheck', 'false');
+    await expect(input).toHaveAttribute('autocapitalize', 'none');
+    await expect(input).toHaveAttribute('autocorrect', 'off');
     await userEvent.click(canvas.getByRole('button', { name: 'Hide password' }));
     await expect(input).toHaveAttribute('type', 'password');
     // Tab order: the input, then the eye button.
@@ -402,6 +406,22 @@ const grid = (theme: 'light' | 'dark'): Story => ({
 
 export const StatesLight = grid('light');
 export const StatesDark = grid('dark');
+
+/** PasswordStrength on its own in a flex row (or a grid) still takes the width it's given. */
+export const StrengthInAFlexRow: Story = {
+  decorators: width('w-md'),
+  render: () => (
+    <div className="flex items-start gap-4">
+      <PasswordStrength value="Budget2026" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const box = canvasElement.querySelector<HTMLElement>('[data-strength]')!;
+    await expect(box.getBoundingClientRect().width).toBe(box.parentElement!.getBoundingClientRect().width);
+    const list = box.querySelector('ul')!;
+    await waitFor(() => expect(getComputedStyle(list).gridTemplateColumns.split(' ')).toHaveLength(2));
+  },
+};
 
 /** On a phone the rules stack in one column. */
 export const Phone: Story = {
