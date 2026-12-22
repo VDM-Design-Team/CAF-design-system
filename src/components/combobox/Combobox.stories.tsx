@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { ComboboxField } from '../combobox-field';
 import { Combobox, type ComboboxProps } from './Combobox';
 
 /* Figma's Select / Menu example, the list _Combobox Input opens (Location). */
@@ -205,6 +206,58 @@ export const StartsWithFirst: Story = {
 };
 
 /** Tab in and the list opens, as in the new design, on no option: Enter doesn't take the first. Tab out closes it. */
+/* Add sets the error and moves focus to the field in one handler, as the Cost Breakdown dialog does. */
+function RequiredLocation() {
+  const [error, setError] = useState<string>();
+  const field = useRef<HTMLInputElement>(null);
+  return (
+    <form
+      aria-label="Add line"
+      noValidate
+      className="flex w-96 flex-col items-start gap-4 pb-64"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setError('Location is required.');
+        field.current?.focus();
+      }}
+    >
+      <ComboboxField
+        ref={field}
+        label="Location"
+        options={COUNTRIES}
+        placeholder="Select or type a location"
+        error={error}
+      />
+      <button type="submit" className="text-body-sm-regular text-text-primary">
+        Add
+      </button>
+    </form>
+  );
+}
+
+/** With an error, focus leaves the list closed, so the message stays in view when a form moves focus to its first error (the Cost Breakdown dialog's Add). Typing or ↓ opens it. */
+export const FocusWithAnError: Story = {
+  render: () => <RequiredLocation />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox', { name: 'Location' });
+    // Add: the error and the focus come together; the list stays closed.
+    await userEvent.click(canvas.getByRole('button', { name: 'Add' }));
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveAccessibleDescription('Location is required.');
+    await expect(input).toHaveAttribute('aria-expanded', 'false');
+    await expect(canvas.queryByRole('listbox')).not.toBeInTheDocument();
+    // Tab away and back: still closed while the error shows.
+    await userEvent.tab();
+    await userEvent.tab({ shift: true });
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveAttribute('aria-expanded', 'false');
+    // ↓ opens it.
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(input).toHaveAttribute('aria-expanded', 'true');
+  },
+};
+
 export const OpensOnFocus: Story = {
   render: (args) => (
     <div className="flex flex-col items-start gap-4">

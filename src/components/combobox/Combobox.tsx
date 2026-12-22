@@ -44,7 +44,10 @@ import { TextInput, type TextInputProps } from '../text-input';
  *   No match shows "No results" (`emptyText`), which is also announced.
  * - Focus (a click, Tab, or the page moving focus there) opens the full list,
  *   as the new CAF design does: on the chosen option, else on none, so Enter
- *   straight after Tab doesn't take the first. Closed (after Escape or a
+ *   straight after Tab doesn't take the first. With an error (`aria-invalid`)
+ *   focus leaves it closed, so the message under it stays in view when a form
+ *   moves focus to its first error; typing, ↓ / ↑, a click or the caret open
+ *   it. Closed (after Escape or a
  *   choice), ↓ or ↑ open it again (↓: on the chosen option, else the first;
  *   ↑: else the last). Open, ↓ / ↑ move one option and stop at the ends
  *   (from none, ↓ goes to the first and ↑ to the last).
@@ -61,9 +64,10 @@ import { TextInput, type TextInputProps } from '../text-input';
  * `freeText` (the new design's Location, "Select or type a location") makes
  * the options suggestions instead: the typed text is the value, sent to
  * `onValueChange` as you type (an option's `value` when the text is exactly
- * its label). Typing makes no option active, so Enter is the form's until
- * ↓ / ↑ pick one. When nothing matches, the list hides: there is no "No
- * results", since any text is allowed. Escape closes the list and keeps the
+ * its label). Typing makes no option active: while suggestions show, Enter
+ * closes them (as after Tab), and once they're closed it's the form's (it
+ * submits); ↓ / ↑ pick one to take it. When nothing matches, the list hides:
+ * there is no "No results", since any text is allowed. Escape closes the list and keeps the
  * text; pressed again, it clears it.
  *
  * Name it like TextInput: a `<label htmlFor>` (with `id`), `aria-label` or
@@ -214,6 +218,9 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
      closes the list and then focus leaving closes it again (Popover), in one
      go: this keeps the second close from settling the text twice. */
   const openNow = React.useRef(isOpen);
+  /* The list is open only because focus opened it: no typing, key or click since. */
+  const openedByFocus = React.useRef(false);
+  const invalid = props['aria-invalid'] === true || props['aria-invalid'] === 'true';
   React.useLayoutEffect(() => {
     openNow.current = isOpen;
   });
@@ -278,6 +285,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
      click outside, focus leaving). Opening puts the keys on `at`, else on the
      chosen option, else on the first. */
   const setOpen = (next: boolean, at?: number) => {
+    openedByFocus.current = false;
     const reason = closeReason.current;
     closeReason.current = 'other';
     if (next === openNow.current) return;
@@ -322,6 +330,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
   };
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    openedByFocus.current = false;
     const typed = event.target.value;
     setQuery(typed);
     if (freeText) {
@@ -339,6 +348,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);
+    openedByFocus.current = false;
     lastInput.current = 'keyboard';
     if (event.defaultPrevented) return;
     const last = results.length - 1;
@@ -384,6 +394,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
 
   const handleClick = (event: React.MouseEvent<HTMLInputElement>) => {
     onClick?.(event);
+    openedByFocus.current = false;
     /* Popover would toggle; a click in the input opens the list and keeps it open. */
     event.preventDefault();
     if (!isOpen) setOpen(true);
@@ -403,9 +414,18 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(functi
 
   const handleFocus = (event: React.FocusEvent<HTMLInputElement>) => {
     onFocus?.(event);
-    /* On the chosen option, else on none: Enter right after Tab mustn't take the first. */
-    if (!event.defaultPrevented && !openNow.current) setOpen(true, selectedIndex);
+    /* On the chosen option, else on none: Enter right after Tab mustn't take the first. With an
+       error it stays closed, so the message under it stays in view. */
+    if (event.defaultPrevented || openNow.current || invalid) return;
+    setOpen(true, selectedIndex);
+    openedByFocus.current = true;
   };
+
+  /* A form often sets the error and moves focus in one handler, so focus comes before the error
+     shows: the list focus opened closes again before it's drawn. Typing, keys or a click open it. */
+  React.useLayoutEffect(() => {
+    if (invalid && openedByFocus.current && openNow.current) setOpen(false);
+  }, [invalid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleBlur = (event: React.FocusEvent<HTMLInputElement>) => {
     onBlur?.(event);
