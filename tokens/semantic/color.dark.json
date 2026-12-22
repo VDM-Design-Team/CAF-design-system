@@ -503,6 +503,9 @@
           },
           "selected": {
             "$value": "{color.slate.800}"
+          },
+          "badge": {
+            "$value": "{color.yellow.500}"
           }
         },
         "content": {
@@ -511,6 +514,9 @@
           },
           "selected": {
             "$value": "{color.monochrome.white}"
+          },
+          "badge": {
+            "$value": "{color.slate.950}"
           }
         }
       },

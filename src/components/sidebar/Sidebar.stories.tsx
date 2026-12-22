@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, waitFor } from 'storybook/test';
+import { expect, userEvent, waitFor } from 'storybook/test';
 import { Icon, type IconName } from '../icon';
 import { Logo } from '../logo';
 import { Sidebar, SidebarGroup, SidebarLink } from './Sidebar';
 
 /* The admin sidebar's groups, as the new design draws them. */
-const GROUPS: { label: string; links: { label: string; icon: IconName }[] }[] = [
+const GROUPS: { label: string; links: { label: string; icon: IconName; count?: number; countLabel?: string }[] }[] = [
   {
     label: 'Costs',
     links: [
@@ -13,7 +13,7 @@ const GROUPS: { label: string; links: { label: string; icon: IconName }[] }[] = 
       { label: 'Recurring costs', icon: 'arrows-clockwise' },
       { label: 'Drafts', icon: 'note-pencil' },
       { label: 'Bulk upload', icon: 'upload' },
-      { label: 'Disputes', icon: 'warning-circle' },
+      { label: 'Disputes', icon: 'warning-circle', count: 2, countLabel: '2 to reply to' },
     ],
   },
   {
@@ -38,7 +38,7 @@ function AdminSidebar({ current = 'Costs', hover, focus }: { current?: string; h
   return (
     <Sidebar
       aria-label="App navigation"
-      className="min-h-screen"
+      className="lg:min-h-screen"
       header={
         <a
           href="#home"
@@ -63,6 +63,8 @@ function AdminSidebar({ current = 'Costs', hover, focus }: { current?: string; h
               href={`#${link.label.toLowerCase().replace(/ /g, '-')}`}
               active={link.label === current}
               icon={<Icon name={link.icon} />}
+              count={link.count}
+              countLabel={link.countLabel}
               data-pseudo={link.label === hover ? 'hover' : link.label === focus ? 'focus-visible' : undefined}
             >
               {link.label}
@@ -73,6 +75,17 @@ function AdminSidebar({ current = 'Costs', hover, focus }: { current?: string; h
     </Sidebar>
   );
 }
+
+/* Below 1024px Sidebar is a bar with a Menu button, and Storybook's canvas can be narrower than that beside its
+   own sidebar. The desktop stories set a width where the sidebar shows; Chromatic and test:static use 1280. */
+const DESKTOP_VIEWPORTS = {
+  desktop: { name: 'Desktop (1280)', styles: { width: '1280px', height: '900px' }, type: 'desktop' },
+} as const;
+const DESKTOP = { value: 'desktop', isRotated: false } as const;
+
+/* Switching stories in Storybook resizes the canvas while the next story already runs: wait for its width. */
+const canvasIs = (size: 'desktop' | 'mobile') =>
+  waitFor(() => expect(window.matchMedia('(min-width: 64rem)').matches).toBe(size === 'desktop'));
 
 const meta = {
   title: 'Components/Sidebar',
@@ -85,7 +98,9 @@ const meta = {
           'The dark app navigation down the left of the signed-in app, new with the CAF design refresh. ' +
           'Dark in both themes: `neutral.sidebar.*` is slate-900 in Light and slate-950 in Dark. ' +
           '`header` holds the home link with `<Logo inverse>`, `footer` the account, and `children` the SidebarGroups ' +
-          '(a visible heading and a list of SidebarLinks). `active` marks the current page with the selected pair.',
+          '(a visible heading and a list of SidebarLinks). `active` marks the current page with the selected pair; `count` and `countLabel` ' +
+          'put a number at its end. Below 1024px it is a bar across the top with a Menu button that opens the groups in ' +
+          'place; stack the layout around it at the same width (`flex flex-col lg:flex-row`).',
       },
     },
   },
@@ -96,8 +111,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {
+  globals: { viewport: DESKTOP },
+  parameters: { viewport: { options: DESKTOP_VIEWPORTS } },
   render: () => <AdminSidebar />,
   play: async ({ canvas }) => {
+    await canvasIs('desktop');
     await expect(canvas.getByRole('complementary', { name: 'App navigation' })).toBeInTheDocument();
     await expect(canvas.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
     // Each group is a list named by its heading.
@@ -108,6 +126,9 @@ export const Playground: Story = {
     await expect(canvas.getByRole('link', { name: 'Costs' })).toHaveAttribute('aria-current', 'page');
     await expect(canvas.getByRole('link', { name: 'Drafts' })).not.toHaveAttribute('aria-current');
     await expect(canvas.getByRole('link', { name: 'CAF home' })).toBeInTheDocument();
+    // The count is read as words, and there is no Menu button on a wide screen.
+    await expect(canvas.getByRole('link', { name: 'Disputes 2 to reply to' })).toBeInTheDocument();
+    await expect(canvas.queryByRole('button', { name: 'Menu' })).toBeNull();
   },
 };
 
@@ -126,8 +147,9 @@ function tokenColour(token: string) {
 const states = (theme: 'light' | 'dark'): Story => ({
   name: `States — ${theme === 'light' ? 'Light' : 'Dark'}`,
   render: () => <AdminSidebar hover="Drafts" focus="Partners" />,
-  globals: { theme },
+  globals: { theme, viewport: DESKTOP },
   parameters: {
+    viewport: { options: DESKTOP_VIEWPORTS },
     controls: { disable: true },
     // rootSelector: Vitest doesn't render into #storybook-root, the addon's default.
     pseudo: { rootSelector: 'body', hover: ['[data-pseudo="hover"]'], focusVisible: ['[data-pseudo="focus-visible"]'] },
@@ -137,11 +159,14 @@ const states = (theme: 'light' | 'dark'): Story => ({
   // Checked in afterEach, not play: pseudo-states applies the forced Hover on
   // STORY_RENDERED, which comes after play (see Button's stories).
   afterEach: async ({ canvas }) => {
+    await canvasIs('desktop');
     const want = {
       surface: tokenColour('neutral-sidebar-surface-default'),
       content: tokenColour('neutral-sidebar-content-default'),
       selected: tokenColour('neutral-sidebar-surface-selected'),
       selectedContent: tokenColour('neutral-sidebar-content-selected'),
+      badge: tokenColour('neutral-sidebar-surface-badge'),
+      badgeContent: tokenColour('neutral-sidebar-content-badge'),
     };
     // The ring must stay light on the dark sidebar in both themes (rule 8, 3:1).
     const ring = want.selectedContent;
@@ -164,9 +189,113 @@ const states = (theme: 'light' | 'dark'): Story => ({
       expect(focused.outlineOffset).toBe('2px');
       expect(focused.outlineColor).toBe(ring);
       expect(link('Bulk upload').outlineStyle).toBe('none');
+      // The count: a 20px pill at the end of the link, inside its 12px padding.
+      const disputes = canvas.getByRole('link', { name: 'Disputes 2 to reply to' });
+      const pill = disputes.lastElementChild!;
+      expect(getComputedStyle(pill).backgroundColor).toBe(want.badge);
+      expect(getComputedStyle(pill).color).toBe(want.badgeContent);
+      expect(pill.getBoundingClientRect().height).toBe(20);
+      expect(disputes.getBoundingClientRect().right - pill.getBoundingClientRect().right).toBeCloseTo(12, 0);
     });
   },
 });
 
 export const StatesLight = states('light');
 export const StatesDark = states('dark');
+
+/* ── Below 1024px: a bar with a Menu button ──────────────────────────────── */
+
+const PHONE = {
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  parameters: { controls: { disable: true }, chromatic: { viewports: [320] } },
+} as const;
+
+/** The sidebar over a page, in a layout that stacks below 1024px. */
+function Page() {
+  return (
+    <div className="flex min-h-screen flex-col bg-surface-base lg:flex-row">
+      <AdminSidebar />
+      <main className="flex-1 p-4">
+        <h1 className="text-heading-lg-bold text-text-primary">Costs</h1>
+      </main>
+    </div>
+  );
+}
+
+/** Closed: the header and the Menu button, across the top. The groups and the account are hidden. */
+export const MobileClosed: Story = {
+  name: 'Mobile, closed',
+  ...PHONE,
+  render: () => <Page />,
+  play: async ({ canvas }) => {
+    await canvasIs('mobile');
+    const aside = canvas.getByRole('complementary', { name: 'App navigation' });
+    await expect(aside.getBoundingClientRect().width).toBe(document.documentElement.clientWidth);
+    await expect(canvas.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
+    await expect(canvas.queryByRole('navigation', { name: 'Main' })).toBeNull();
+    await expect(canvas.getByText('Maria Kyriakou')).not.toBeVisible();
+    // The page starts right under the bar: 40 plus 12 above and below.
+    await expect(aside.getBoundingClientRect().height).toBe(64);
+    await expect(canvas.getByRole('main').getBoundingClientRect().top).toBe(64);
+  },
+};
+
+const mobileOpen = (theme: 'light' | 'dark'): Story => ({
+  name: `Mobile, open — ${theme === 'light' ? 'Light' : 'Dark'}`,
+  ...PHONE,
+  globals: { ...PHONE.globals, theme },
+  tags: theme === 'dark' ? ['!autodocs'] : [],
+  render: () => <Page />,
+  play: async ({ canvas }) => {
+    await canvasIs('mobile');
+    const want = {
+      selected: tokenColour('neutral-sidebar-surface-selected'),
+      content: tokenColour('neutral-sidebar-content-selected'),
+    };
+    const button = canvas.getByRole('button', { name: 'Menu' });
+    await userEvent.click(button);
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    const menu = document.getElementById(button.getAttribute('aria-controls')!)!;
+    await expect(menu).toBeVisible();
+    await expect(menu).toContainElement(canvas.getByRole('navigation', { name: 'Main' }));
+    await expect(canvas.getByText('Maria Kyriakou')).toBeVisible();
+    await waitFor(() => {
+      expect(getComputedStyle(button).backgroundColor).toBe(want.selected);
+      expect(getComputedStyle(button).color).toBe(want.content);
+    });
+    // It pushes the page down, and nothing runs off the side.
+    await expect(canvas.getByRole('main').getBoundingClientRect().top).toBeGreaterThan(500);
+    await expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth);
+  },
+});
+
+export const MobileOpenLight = mobileOpen('light');
+export const MobileOpenDark = mobileOpen('dark');
+
+/** Following a link closes the menu, and the focus goes back to the Menu button. */
+export const MobileClosesOnNavigation: Story = {
+  name: 'Mobile, closes on navigation',
+  ...PHONE,
+  tags: ['!autodocs'],
+  render: () => <Page />,
+  play: async ({ canvas }) => {
+    await canvasIs('mobile');
+    const button = canvas.getByRole('button', { name: 'Menu' });
+    await userEvent.click(button);
+    // A heading isn't a link: it stays open.
+    await userEvent.click(canvas.getByRole('heading', { name: 'Manage' }));
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    const link = canvas.getByRole('link', { name: 'Partners' });
+    // Don't leave the story: only the click matters.
+    link.addEventListener('click', (event) => event.preventDefault());
+    await userEvent.click(link);
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(button).toHaveFocus();
+    await expect(canvas.queryByRole('navigation', { name: 'Main' })).toBeNull();
+    // The button closes it too.
+    await userEvent.keyboard('{Enter}');
+    await expect(canvas.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    await userEvent.keyboard('{Enter}');
+    await expect(canvas.queryByRole('navigation', { name: 'Main' })).toBeNull();
+  },
+};

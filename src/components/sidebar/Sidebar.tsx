@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from '../../lib/cn';
+import { Icon } from '../icon';
 
 /**
  * Sidebar — the dark app navigation down the left of the signed-in app, new
@@ -16,14 +17,21 @@ import { cn } from '../../lib/cn';
  *   the label is a visible heading, and the links are a list named by it.
  *   Put the groups in one `<nav aria-label="Main">`, which Sidebar does.
  * - SidebarLink → one link, with an optional leading icon. `active` marks
- *   the current page (`aria-current="page"`) with the selected pair.
+ *   the current page (`aria-current="page"`) with the selected pair. `count`
+ *   puts a number in a yellow pill at the end (Disputes: 2), and `countLabel`
+ *   is what screen readers hear for it ("2 to reply to"). None at 0.
+ *
+ * Below 1024px (`lg`; the design switches at 900) it is a bar across the top:
+ * the header and a Menu button, which opens the groups and the footer in
+ * place, pushing the page down. Following a link in the groups closes it
+ * again. The layout around it stacks at the same width: `flex flex-col
+ * lg:flex-row`.
  *
  * Hover uses the selected pair too: the design draws hover as a fainter tint
  * of the current item's, and there is no hover token yet. The focus ring is
  * neutral.sidebar.content.selected, white in Light and Dark, as the design's.
  * stroke.focused (caf-blue-500) is too dark on the sidebar, and
- * stroke.inverse flips to slate-900 in Dark, which vanishes on slate-950. The design's collapsed mobile version and the
- * count badge (Disputes) are not built yet.
+ * stroke.inverse flips to slate-900 in Dark, which vanishes on slate-950.
  */
 export interface SidebarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'aria-label'> {
   /** Names the landmark, e.g. "App navigation". */
@@ -40,27 +48,63 @@ export const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(function Side
   { className, header, footer, navLabel = 'Main', children, ...props },
   ref,
 ) {
+  const menuId = React.useId();
+  const menuButtonRef = React.useRef<HTMLButtonElement>(null);
+  /* Only used below lg: from lg up, the groups always show. */
+  const [open, setOpen] = React.useState(false);
+
+  /* A link was followed: close the menu, which hides the link, so the focus goes to the button first.
+     Not when it opens elsewhere (a new tab or window). */
+  const handleNavClick = (event: React.MouseEvent<HTMLElement>) => {
+    if (!open || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!(event.target as Element).closest('a')) return;
+    menuButtonRef.current?.focus();
+    setOpen(false);
+  };
+
   return (
     <aside
       ref={ref}
       className={cn(
+        /* Below lg: a bar as wide as the page, 12 / 16 padding, 12 to the open menu. */
+        'flex w-full shrink-0 flex-col gap-3 px-4 py-3',
         /* 256 wide, 20 / 12 padding, 20 between header, groups and footer. */
-        'flex w-64 shrink-0 flex-col gap-5 px-3 py-5',
+        'lg:w-64 lg:gap-5 lg:px-3 lg:py-5',
         'bg-neutral-sidebar-surface-default text-neutral-sidebar-content-default',
         className,
       )}
       {...props}
     >
-      {header && <div className="flex min-h-10 items-center justify-between gap-3 px-2">{header}</div>}
-      <nav aria-label={navLabel} className="flex flex-col gap-5">
-        {children}
-      </nav>
-      {footer && (
-        /* mt-auto: the footer sits at the bottom. The line is the selected item's fill, faint on the sidebar. */
-        <div className="mt-auto flex items-center gap-2 border-t border-neutral-sidebar-surface-selected px-2 pt-4">
-          {footer}
-        </div>
-      )}
+      <div className={cn('flex min-h-10 items-center justify-between gap-3 px-2', !header && 'lg:hidden')}>
+        {header}
+        <button
+          ref={menuButtonRef}
+          type="button"
+          aria-label="Menu"
+          aria-expanded={open}
+          aria-controls={menuId}
+          onClick={() => setOpen(!open)}
+          className={cn(
+            'ml-auto inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-8 transition-colors lg:hidden',
+            'hover:bg-neutral-sidebar-surface-selected hover:text-neutral-sidebar-content-selected',
+            'aria-expanded:bg-neutral-sidebar-surface-selected aria-expanded:text-neutral-sidebar-content-selected',
+            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-sidebar-content-selected',
+          )}
+        >
+          <Icon name="menu" size={24} />
+        </button>
+      </div>
+      <div id={menuId} className={cn('flex flex-1 flex-col gap-5', !open && 'max-lg:hidden')}>
+        <nav aria-label={navLabel} onClick={handleNavClick} className="flex flex-col gap-5">
+          {children}
+        </nav>
+        {footer && (
+          /* mt-auto: the footer sits at the bottom. The line is the selected item's fill, faint on the sidebar. */
+          <div className="mt-auto flex items-center gap-2 border-t border-neutral-sidebar-surface-selected px-2 pt-4">
+            {footer}
+          </div>
+        )}
+      </div>
     </aside>
   );
 });
@@ -98,6 +142,10 @@ interface SidebarLinkOwnProps {
   active?: boolean;
   /** A leading icon, e.g. `<Icon name="currency-circle-dollar" />`. It is decorative. */
   icon?: React.ReactNode;
+  /** A number in a yellow pill at the end of the link: things waiting for the viewer. Nothing shows at 0. */
+  count?: number;
+  /** What screen readers hear for the count, e.g. "2 to reply to". Default: the number. */
+  countLabel?: string;
 }
 
 /** SidebarLink's props: its own, plus those of the element or component it renders (`<a>` by default). */
@@ -115,7 +163,7 @@ interface SidebarLinkImplProps extends SidebarLinkOwnProps, React.AnchorHTMLAttr
 }
 
 const SidebarLinkImpl = React.forwardRef<Element, SidebarLinkImplProps>(function SidebarLink(
-  { as: Component = 'a', active = false, icon, className, children, ...props },
+  { as: Component = 'a', active = false, icon, count = 0, countLabel, className, children, ...props },
   ref,
 ) {
   return (
@@ -139,6 +187,13 @@ const SidebarLinkImpl = React.forwardRef<Element, SidebarLinkImplProps>(function
         </span>
       )}
       {children}
+      {count > 0 && (
+        /* 20 high, at least 20 wide, 6 at the sides. The design's 11px snaps to Caption/md-bold (12). */
+        <span className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-neutral-sidebar-surface-badge px-1.5 text-caption-md-bold text-neutral-sidebar-content-badge tabular-nums">
+          <span aria-hidden={countLabel ? true : undefined}>{count.toLocaleString('en')}</span>
+          {countLabel && <span className="sr-only">{countLabel}</span>}
+        </span>
+      )}
     </Component>
   );
 });
