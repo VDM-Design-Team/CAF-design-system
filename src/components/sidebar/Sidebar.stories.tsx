@@ -34,11 +34,22 @@ const GROUPS: { label: string; links: { label: string; icon: IconName; count?: n
   },
 ];
 
-function AdminSidebar({ current = 'Costs', hover, focus }: { current?: string; hover?: string; focus?: string }) {
+function AdminSidebar({
+  current = 'Costs',
+  hover,
+  focus,
+  mobileMenu = false,
+}: {
+  current?: string;
+  hover?: string;
+  focus?: string;
+  mobileMenu?: boolean;
+}) {
   return (
     <Sidebar
       aria-label="App navigation"
-      className="lg:min-h-screen"
+      mobileMenu={mobileMenu}
+      className={mobileMenu ? 'lg:min-h-screen' : 'min-h-screen'}
       header={
         <a
           href="#home"
@@ -99,8 +110,9 @@ const meta = {
           'Dark in both themes: `neutral.sidebar.*` is slate-900 in Light and slate-950 in Dark. ' +
           '`header` holds the home link with `<Logo inverse>`, `footer` the account, and `children` the SidebarGroups ' +
           '(a visible heading and a list of SidebarLinks). `active` marks the current page with the selected pair; `count` and `countLabel` ' +
-          'put a number at its end. Below 1024px it is a bar across the top with a Menu button that opens the groups in ' +
-          'place; stack the layout around it at the same width (`flex flex-col lg:flex-row`).',
+          'put a number at its end. With `mobileMenu` (opt-in until the next major release), below 1024px it is a bar across ' +
+          'the top with a Menu button that opens the groups in place; stack the layout around it at the same width ' +
+          '(`flex flex-col lg:flex-row`). Without it, it is 256 wide at every width, as before.',
       },
     },
   },
@@ -203,7 +215,34 @@ const states = (theme: 'light' | 'dark'): Story => ({
 export const StatesLight = states('light');
 export const StatesDark = states('dark');
 
-/* ── Below 1024px: a bar with a Menu button ──────────────────────────────── */
+/* ── Below 1024px, without mobileMenu: as before ────────────────────────── */
+
+/** Without `mobileMenu`, nothing changes for an app that has the page beside the sidebar: 256 wide below 1024px too. */
+export const TabletWithoutMobileMenu: Story = {
+  name: 'Tablet, without mobileMenu',
+  globals: { viewport: { value: 'tablet', isRotated: false } },
+  parameters: { controls: { disable: true }, chromatic: { viewports: [834] } },
+  tags: ['!autodocs'],
+  render: () => (
+    <div className="flex min-h-screen bg-surface-base">
+      <AdminSidebar />
+      <main className="flex-1 p-4">
+        <h1 className="text-heading-lg-bold text-text-primary">Costs</h1>
+      </main>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await canvasIs('mobile');
+    const aside = canvas.getByRole('complementary', { name: 'App navigation' });
+    await expect(aside.getBoundingClientRect().width).toBe(256);
+    await expect(canvas.getByRole('main').getBoundingClientRect().left).toBe(256);
+    await expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth);
+    await expect(canvas.queryByRole('button', { name: 'Menu' })).toBeNull();
+    await expect(canvas.getByRole('navigation', { name: 'Main' })).toBeVisible();
+  },
+};
+
+/* ── Below 1024px, with mobileMenu: a bar with a Menu button ─────────────── */
 
 const PHONE = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
@@ -214,7 +253,7 @@ const PHONE = {
 function Page() {
   return (
     <div className="flex min-h-screen flex-col bg-surface-base lg:flex-row">
-      <AdminSidebar />
+      <AdminSidebar mobileMenu />
       <main className="flex-1 p-4">
         <h1 className="text-heading-lg-bold text-text-primary">Costs</h1>
       </main>
@@ -272,7 +311,7 @@ const mobileOpen = (theme: 'light' | 'dark'): Story => ({
 export const MobileOpenLight = mobileOpen('light');
 export const MobileOpenDark = mobileOpen('dark');
 
-/** Following a link closes the menu, and the focus goes back to the Menu button. */
+/** Following a link or Escape closes the menu, and the focus goes back to the Menu button. */
 export const MobileClosesOnNavigation: Story = {
   name: 'Mobile, closes on navigation',
   ...PHONE,
@@ -296,6 +335,13 @@ export const MobileClosesOnNavigation: Story = {
     await userEvent.keyboard('{Enter}');
     await expect(canvas.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await userEvent.keyboard('{Enter}');
+    await expect(canvas.queryByRole('navigation', { name: 'Main' })).toBeNull();
+    // Escape closes it from inside the menu.
+    await userEvent.keyboard('{Enter}');
+    canvas.getByRole('link', { name: 'Partners' }).focus();
+    await userEvent.keyboard('{Escape}');
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(button).toHaveFocus();
     await expect(canvas.queryByRole('navigation', { name: 'Main' })).toBeNull();
   },
 };

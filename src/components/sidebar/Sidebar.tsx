@@ -21,11 +21,13 @@ import { Icon } from '../icon';
  *   puts a number in a yellow pill at the end (Disputes: 2), and `countLabel`
  *   is what screen readers hear for it ("2 to reply to"). None at 0.
  *
- * Below 1024px (`lg`; the design switches at 900) it is a bar across the top:
- * the header and a Menu button, which opens the groups and the footer in
- * place, pushing the page down. Following a link in the groups closes it
- * again. The layout around it stacks at the same width: `flex flex-col
- * lg:flex-row`.
+ * `mobileMenu` (opt-in until the next major release, then the default):
+ * below 1024px (`lg`; the design switches at 900) it is a bar across the
+ * top: the header and a Menu button, which opens the groups and the footer
+ * in place, pushing the page down. Following a link in the groups, Escape,
+ * or the screen widening past 1024px closes it again. Turn it on together
+ * with a layout that stacks at the same width: `flex flex-col lg:flex-row`.
+ * Without it, Sidebar is 256 wide at every width, as before.
  *
  * Hover uses the selected pair too: the design draws hover as a fainter tint
  * of the current item's, and there is no hover token yet. The focus ring is
@@ -42,16 +44,43 @@ export interface SidebarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'a
   footer?: React.ReactNode;
   /** Names the `<nav>` that holds the groups. Default "Main". */
   navLabel?: string;
+  /**
+   * Below 1024px, a bar across the top with a Menu button. Stack the layout around it at the same
+   * width (`flex flex-col lg:flex-row`). Default false: 256 wide at every width. It becomes the
+   * default at the next major release.
+   */
+  mobileMenu?: boolean;
 }
 
 export const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(function Sidebar(
-  { className, header, footer, navLabel = 'Main', children, ...props },
+  { className, header, footer, navLabel = 'Main', mobileMenu = false, children, ...props },
   ref,
 ) {
   const menuId = React.useId();
   const menuButtonRef = React.useRef<HTMLButtonElement>(null);
-  /* Only used below lg: from lg up, the groups always show. */
+  /* Only used below lg, with mobileMenu: from lg up, the groups always show. */
   const [open, setOpen] = React.useState(false);
+
+  /* The menu only exists below lg: close it when the screen widens (a tablet turned), as AppHeader does. */
+  React.useEffect(() => {
+    if (!open) return;
+    const desktop = window.matchMedia('(min-width: 64rem)');
+    const onChange = () => {
+      if (desktop.matches) setOpen(false);
+    };
+    onChange();
+    desktop.addEventListener('change', onChange);
+    return () => desktop.removeEventListener('change', onChange);
+  }, [open]);
+
+  /* Escape closes it, and the focus goes back to the Menu button. */
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    props.onKeyDown?.(event);
+    if (!open || event.key !== 'Escape' || event.defaultPrevented) return;
+    event.preventDefault();
+    menuButtonRef.current?.focus();
+    setOpen(false);
+  };
 
   /* A link was followed: close the menu, which hides the link, so the focus goes to the button first.
      Not when it opens elsewhere (a new tab or window). */
@@ -61,6 +90,38 @@ export const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(function Side
     menuButtonRef.current?.focus();
     setOpen(false);
   };
+
+  const groups = (
+    <>
+      <nav aria-label={navLabel} onClick={mobileMenu ? handleNavClick : undefined} className="flex flex-col gap-5">
+        {children}
+      </nav>
+      {footer && (
+        /* mt-auto: the footer sits at the bottom. The line is the selected item's fill, faint on the sidebar. */
+        <div className="mt-auto flex items-center gap-2 border-t border-neutral-sidebar-surface-selected px-2 pt-4">
+          {footer}
+        </div>
+      )}
+    </>
+  );
+
+  if (!mobileMenu) {
+    return (
+      <aside
+        ref={ref}
+        className={cn(
+          /* 256 wide, 20 / 12 padding, 20 between header, groups and footer. */
+          'flex w-64 shrink-0 flex-col gap-5 px-3 py-5',
+          'bg-neutral-sidebar-surface-default text-neutral-sidebar-content-default',
+          className,
+        )}
+        {...props}
+      >
+        {header && <div className="flex min-h-10 items-center justify-between gap-3 px-2">{header}</div>}
+        {groups}
+      </aside>
+    );
+  }
 
   return (
     <aside
@@ -74,6 +135,7 @@ export const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(function Side
         className,
       )}
       {...props}
+      onKeyDown={handleKeyDown}
     >
       <div className={cn('flex min-h-10 items-center justify-between gap-3 px-2', !header && 'lg:hidden')}>
         {header}
@@ -95,15 +157,7 @@ export const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(function Side
         </button>
       </div>
       <div id={menuId} className={cn('flex flex-1 flex-col gap-5', !open && 'max-lg:hidden')}>
-        <nav aria-label={navLabel} onClick={handleNavClick} className="flex flex-col gap-5">
-          {children}
-        </nav>
-        {footer && (
-          /* mt-auto: the footer sits at the bottom. The line is the selected item's fill, faint on the sidebar. */
-          <div className="mt-auto flex items-center gap-2 border-t border-neutral-sidebar-surface-selected px-2 pt-4">
-            {footer}
-          </div>
-        )}
+        {groups}
       </div>
     </aside>
   );
