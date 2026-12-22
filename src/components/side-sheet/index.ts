@@ -1,2 +1,2 @@
 export { SideSheet } from './SideSheet';
-export type { SideSheetProps, SideSheetSize } from './SideSheet';
+export type { SideSheetProps, SideSheetSize, SideSheetStepper } from './SideSheet';

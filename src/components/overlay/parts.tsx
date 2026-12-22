@@ -52,18 +52,60 @@ export function OverlayHeader({ title, titleId, description, descriptionId, acti
   );
 }
 
+export interface OverlayRecordHeaderProps {
+  title: React.ReactNode;
+  titleId: string;
+  /** Beside the title: a StatusPill. */
+  status?: React.ReactNode;
+  /** Before Close: where the record is in its list, and Previous / Next. */
+  stepper?: React.ReactNode;
+  onClose: () => void;
+}
+
+/* The header of a sheet that shows one record (the new CAF design's Cost
+   detail drawer, Dec 2026): 16px top and bottom, 24px left and 20px right,
+   everything centred on one line. The title is small and muted (Label/sm-bold,
+   text.subtle), because the record's own name heads the body; the status sits
+   8px after it, or on its own line under it when the header is narrow (a
+   phone). The title and the status are polite live regions: stepping keeps the
+   focus on the arrow, so they tell a screen reader which record it is on. */
+export function OverlayRecordHeader({ title, titleId, status, stepper, onClose }: OverlayRecordHeaderProps) {
+  return (
+    <div
+      data-part="header"
+      className="@container flex shrink-0 flex-wrap items-center gap-2 border-b border-stroke-subtle py-4 pr-5 pl-6"
+    >
+      <h2 id={titleId} aria-live="polite" className="min-w-0 text-label-sm-bold text-text-subtle tabular-nums">
+        {title}
+      </h2>
+      {status && (
+        <div data-part="status" aria-live="polite" className="flex @max-md:order-last @max-md:w-full">
+          {status}
+        </div>
+      )}
+      <div data-part="header-actions" className="ml-auto flex shrink-0 items-center gap-1">
+        {stepper}
+        <IconButton icon="x" label="Close" tooltipPlacement="bottom" onClick={onClose} />
+      </div>
+    </div>
+  );
+}
+
 export interface OverlayBodyProps {
   children?: React.ReactNode;
   /** Fill the panel's height (the side sheet's Body is Fill in Figma). */
   fill?: boolean;
   className?: string;
+  /** The scrolling element, for an owner that scrolls it. */
+  scrollRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 /* Body: 24px on every side, 16px between children. It scrolls when the
    content is taller than the panel, and is then a tab stop, so the keyboard
    can scroll it. */
-export function OverlayBody({ children, fill = false, className }: OverlayBodyProps) {
-  const ref = React.useRef<HTMLDivElement | null>(null);
+export function OverlayBody({ children, fill = false, className, scrollRef }: OverlayBodyProps) {
+  const ownRef = React.useRef<HTMLDivElement | null>(null);
+  const ref = scrollRef ?? ownRef;
   const tabIndex = useScrollableTabStop(ref, true);
   return (
     <div
