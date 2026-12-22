@@ -2,6 +2,7 @@ import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 import { Button } from '../button';
+import { StatusPill, type StatusPillStatus } from '../status-pill';
 import { TextInput } from '../text-input';
 import { SideSheet } from './SideSheet';
 
@@ -21,7 +22,8 @@ const meta = {
           'Built from the CAF Figma library, page **Modals** (`Panel / Side Sheet`): the right-hand sheet for edit flows ' +
           'such as Edit Recurring Cost. 672 wide (`size="large"`, default), or 576 (`medium`, Cost detail) or 448 ' +
           '(`small`, Audit log); full height, against the right edge over the page Overlay. `title` names ' +
-          'it; `children` is the Content slot, in a body that scrolls; `footer` holds the actions and `showFooter` is Show ' +
+          'it; `status` (a StatusPill) and `stepper` ("1 of 8", Previous, Next) make the header of a sheet that shows one ' +
+          'record of a list, with a small title; `children` is the Content slot, in a body that scrolls; `footer` holds the actions and `showFooter` is Show ' +
           'Footer. The close button, Escape and a backdrop click call `onClose`; you set `open`. Focus moves into the ' +
           'sheet, is trapped there, and goes back to the opener on close.',
       },
@@ -37,6 +39,8 @@ const meta = {
     size: { control: 'radio', options: ['small', 'medium', 'large'] },
     children: { control: false },
     footer: { control: false },
+    status: { control: false },
+    stepper: { control: false },
   },
 } satisfies Meta<typeof SideSheet>;
 
@@ -271,6 +275,155 @@ export const SmallOnPhone: Story = {
     const sheet = await screen.findByRole('dialog', { name: 'Audit log' });
     const viewport = sheet.parentElement!.getBoundingClientRect();
     await expect(sheet.getBoundingClientRect().width).toBeCloseTo(viewport.width, 0);
+  },
+};
+
+/* ── One record of a list, in Light and Dark ───────────────────────────────
+   The new CAF design's Cost detail header: "Cost #1041", its status, "2 of 3",
+   Previous / Next and Close. */
+
+const COSTS: { id: number; name: string; status: StatusPillStatus; label: string }[] = [
+  { id: 1042, name: 'Seaside Events Ltd', status: 'pending', label: 'Pending' },
+  { id: 1041, name: 'Northwind Software GmbH', status: 'approved', label: 'To be paid' },
+  { id: 1036, name: 'Metro Couriers Inc', status: 'payment-rejected', label: 'Payment rejected' },
+];
+
+/** Cost detail: the sheet steps through the costs in the list. */
+function CostDetail({
+  start = 0,
+  onClose = () => {},
+  lines = 1,
+}: {
+  start?: number;
+  onClose?: () => void;
+  lines?: number;
+}) {
+  const [index, setIndex] = React.useState(start);
+  const cost = COSTS[index];
+  return (
+    <Page>
+      <SideSheet
+        open
+        onClose={onClose}
+        size="medium"
+        title={`Cost #${cost.id}`}
+        status={<StatusPill status={cost.status}>{cost.label}</StatusPill>}
+        stepper={{
+          position: index + 1,
+          total: COSTS.length,
+          noun: 'cost',
+          onPrevious: () => setIndex(index - 1),
+          onNext: () => setIndex(index + 1),
+        }}
+      >
+        <h3 className="text-heading-md-bold text-text-primary">{cost.name}</h3>
+        {Array.from({ length: lines }, (_, i) => (
+          <p key={i} className="text-body-md-regular text-text-secondary">
+            Submitted Oct 21, 2026
+          </p>
+        ))}
+      </SideSheet>
+    </Page>
+  );
+}
+
+const record = (theme: 'light' | 'dark'): Story => ({
+  name: `One of a list (Cost detail) — ${theme === 'light' ? 'Light' : 'Dark'}`,
+  render: (args) => <CostDetail start={1} onClose={args.onClose} />,
+  globals: { theme },
+  parameters: { controls: { disable: true } },
+  tags: theme === 'dark' ? ['!autodocs'] : [],
+  play: async () => {
+    const want = {
+      muted: tokenColour('text-subtle'),
+      stroke: tokenColour('stroke-subtle'),
+      titleSize: tokenStyle('fontSize', 'var(--text-label-sm-bold)'),
+    };
+    const sheet = await screen.findByRole('dialog', { name: 'Cost #1041' });
+    const header = sheet.querySelector<HTMLElement>('[data-part="header"]')!;
+    const style = getComputedStyle(header);
+    await expect([style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft]).toEqual([
+      '16px',
+      '20px',
+      '16px',
+      '24px',
+    ]);
+    await expect(style.borderBottomColor).toBe(want.stroke);
+    const title = within(header).getByRole('heading', { level: 2, name: 'Cost #1041' });
+    await expect(getComputedStyle(title).color).toBe(want.muted);
+    await expect(getComputedStyle(title).fontSize).toBe(want.titleSize);
+    await expect(getComputedStyle(within(header).getByText('2 of 3')).color).toBe(want.muted);
+    await expect(within(header).getByText('To be paid')).toBeVisible();
+    // Previous, Next, Close, in that order.
+    const names = within(header)
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label'));
+    await expect(names).toEqual(['Previous cost', 'Next cost', 'Close']);
+  },
+});
+
+export const RecordLight = record('light');
+export const RecordDark = record('dark');
+
+/** On a phone the status goes on its own line under the title, and nothing overlaps or runs off the side. */
+export const RecordOnPhone: Story = {
+  name: 'One of a list, on a phone',
+  render: (args) => <CostDetail start={2} onClose={args.onClose} />,
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  parameters: { controls: { disable: true }, chromatic: { viewports: [320] } },
+  tags: ['!autodocs'],
+  play: async () => {
+    const sheet = await screen.findByRole('dialog', { name: 'Cost #1036' });
+    const header = sheet.querySelector<HTMLElement>('[data-part="header"]')!;
+    await expect(header.scrollWidth).toBe(header.clientWidth);
+    const status = within(header).getByText('Payment rejected').getBoundingClientRect();
+    const title = within(header).getByRole('heading', { level: 2 }).getBoundingClientRect();
+    const actions = header.querySelector('[data-part="header-actions"]')!.getBoundingClientRect();
+    await expect(title.right).toBeLessThanOrEqual(actions.left);
+    await expect(status.top).toBeGreaterThanOrEqual(actions.bottom);
+    await expect(status.left).toBeCloseTo(title.left, 0);
+  },
+};
+
+/**
+ * Next and Previous swap the record, and the body goes back to the top. The focus stays on the
+ * arrow, also on the last record, where Next is `aria-disabled`. The title and status are live
+ * regions, so a screen reader hears "Cost #1036, Payment rejected".
+ */
+export const StepsThroughAList: Story = {
+  render: (args) => <CostDetail onClose={args.onClose} lines={60} />,
+  parameters: { controls: { disable: true } },
+  tags: ['!autodocs'],
+  play: async () => {
+    const sheet = await screen.findByRole('dialog', { name: 'Cost #1042' });
+    await waitFor(() => expect(sheet).toHaveFocus());
+    const previous = within(sheet).getByRole('button', { name: 'Previous cost' });
+    const next = within(sheet).getByRole('button', { name: 'Next cost' });
+    const body = sheet.querySelector<HTMLElement>('[data-part="body"]')!;
+    await expect(previous).toHaveAttribute('aria-disabled', 'true');
+    await expect(next).toHaveAttribute('aria-disabled', 'false');
+    await userEvent.click(previous);
+    await expect(sheet).toHaveAccessibleName('Cost #1042');
+
+    body.scrollTop = 200;
+    await expect(body.scrollTop).toBe(200);
+    await userEvent.click(next);
+    await expect(sheet).toHaveAccessibleName('Cost #1041');
+    await expect(body.scrollTop).toBe(0);
+    const status = sheet.querySelector('[data-part="status"]')!;
+    await expect(within(sheet).getByRole('heading', { level: 2 })).toHaveAttribute('aria-live', 'polite');
+    await expect(status).toHaveAttribute('aria-live', 'polite');
+    await expect(status).toHaveTextContent('To be paid');
+
+    await userEvent.keyboard('{Enter}');
+    await expect(sheet).toHaveAccessibleName('Cost #1036');
+    await expect(within(sheet).getByText('3 of 3')).toBeVisible();
+    await expect(next).toHaveAttribute('aria-disabled', 'true');
+    await expect(next).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect(sheet).toHaveAccessibleName('Cost #1036');
+    await userEvent.click(previous);
+    await expect(sheet).toHaveAccessibleName('Cost #1041');
   },
 };
 

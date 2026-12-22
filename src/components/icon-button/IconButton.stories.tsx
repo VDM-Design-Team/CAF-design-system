@@ -12,7 +12,8 @@ const meta = {
         component:
           'The new CAF design’s icon-only button, for refresh, close, download, delete and the table row’s •••. ' +
           '`size` is 36 (default), 32 (inside a field, an alert or a toast) or 40 (the header); `tone` is `ghost` (default), ' +
-          '`tonal` or `destructive`; Hover is `:hover` and Disabled is `disabled` (the glyph in text/disabled, no hover). ' +
+          '`tonal` or `destructive`; Hover is `:hover` and Disabled is `disabled` (the glyph in text/disabled, no hover); ' +
+          '`aria-disabled` looks the same and ignores clicks, but keeps the focus. ' +
           '`icon` is an Icon name. `label` is required: it is the accessible name, and a tooltip with the same words shows ' +
           'on hover and keyboard focus (`tooltipPlacement` puts it below; `tooltip={false}` turns it off).',
       },
@@ -101,12 +102,32 @@ export const Disabled: Story = {
   },
 };
 
+/** `aria-disabled`: looks disabled and ignores clicks, but keeps the focus (Next, on the last item). */
+export const AriaDisabled: Story = {
+  name: 'Aria-disabled',
+  args: { 'aria-disabled': true, icon: 'chevron-down', label: 'Next cost' },
+  play: async ({ args, canvas }) => {
+    const button = canvas.getByRole('button', { name: 'Next cost' });
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(button);
+    await expect(args.onClick).not.toHaveBeenCalled();
+    await expect(button).toHaveFocus();
+  },
+};
+
 /* ── Every Size × Tone × State, in Light and Dark ──────────────────────────
    Hover is forced with storybook-addon-pseudo-states and checked against the
-   tokens. The Disabled cells are hovered too: a disabled button shows no hover. */
+   tokens. The Disabled and Aria-disabled cells are hovered too: neither shows a hover. */
 
-const STATES = ['default', 'hover', 'disabled'] as const;
-const STATE_LABEL = { default: 'Default', hover: 'Hover', disabled: 'Disabled' } as const;
+const STATES = ['default', 'hover', 'disabled', 'aria-disabled'] as const;
+const STATE_LABEL = {
+  default: 'Default',
+  hover: 'Hover',
+  disabled: 'Disabled',
+  'aria-disabled': 'Aria-disabled',
+} as const;
 
 /* The tokens per tone: [fill at rest, fill on hover, glyph at rest, glyph on hover]. `null` is
    no fill. Disabled keeps the fill at rest and draws the glyph in text/disabled. */
@@ -167,6 +188,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
                     data-tone={tone}
                     data-pseudo={state}
                     disabled={state === 'disabled'}
+                    aria-disabled={state === 'aria-disabled' || undefined}
                     // The grid needs no tooltips, and className then lands on the button.
                     tooltip={false}
                     // No colour transition in the grid, so the check reads the end colour, not a frame of the fade.
@@ -184,7 +206,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
   parameters: {
     controls: { disable: true },
     // rootSelector: Vitest doesn't render into #storybook-root, the addon's default.
-    pseudo: { rootSelector: 'body', hover: ['[data-pseudo="hover"]', '[data-pseudo="disabled"]'] },
+    pseudo: { rootSelector: 'body', hover: ['[data-pseudo="hover"]', '[data-pseudo$="disabled"]'] },
   },
   // The theme is set on <html>, so a Dark grid would flip the whole docs page.
   tags: theme === 'dark' ? ['!autodocs'] : [],
@@ -207,7 +229,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
           const state = button.dataset.pseudo;
           expect(style.backgroundColor).toBe(state === 'hover' ? hover : rest);
           expect(getComputedStyle(button.querySelector('svg')!).color).toBe(
-            state === 'disabled' ? disabledGlyph : state === 'hover' ? hoverGlyph : glyph,
+            state!.endsWith('disabled') ? disabledGlyph : state === 'hover' ? hoverGlyph : glyph,
           );
           // Size 32 → 16px glyph, 36 and 40 → 20px.
           const box = button.getBoundingClientRect().width;

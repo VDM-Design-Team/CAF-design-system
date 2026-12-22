@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { cn } from '../../lib/cn';
+import { IconButton } from '../icon-button';
 import { Overlay } from '../overlay';
-import { OverlayBody, OverlayFooter, OverlayHeader } from '../overlay/parts';
+import { OverlayBody, OverlayFooter, OverlayHeader, OverlayRecordHeader } from '../overlay/parts';
 
 /**
  * SideSheet — built from the CAF Figma library, page "Modals":
@@ -19,6 +20,14 @@ import { OverlayBody, OverlayFooter, OverlayHeader } from '../overlay/parts';
  * - Title → `title`: Heading/md-bold (20 / 700, the new CAF design's drawer
  *   title, Dec 2026; was Body/lg-semibold), `text.primary`, the sheet's
  *   accessible name (`aria-labelledby`). The footer's actions are 8px apart.
+ * - `status` and `stepper` (Dec 2026, the new CAF design's Cost detail drawer)
+ *   → the header of a sheet that shows one record of a list. With either one
+ *   the title is small and muted ("Cost #1042", 14 / 700, `text.subtle`),
+ *   since the record's own name heads the body; `status` (a StatusPill) sits
+ *   beside it; `stepper` adds "1 of 8" and Previous / Next (chevron up /
+ *   down) before Close. On the first and last record the arrow is
+ *   `aria-disabled`, so it keeps the focus. Stepping scrolls the body back to
+ *   the top; the owner swaps the title, status and content.
  * - Content (the `_Slot` instance swap) → `children`, in a Body that fills
  *   the height and scrolls.
  * - Show Footer → `showFooter` (default true). The footer's Button instances
@@ -40,6 +49,19 @@ const MAX_WIDTH: Record<SideSheetSize, string> = {
   large: 'max-w-2xl',
 };
 
+export interface SideSheetStepper {
+  /** Which record this is, from 1. */
+  position: number;
+  /** How many there are. */
+  total: number;
+  /** What a record is, in lower case: "cost" names the buttons "Previous cost" and "Next cost". */
+  noun: string;
+  /** Go to the record before this one. Not called on the first. */
+  onPrevious: () => void;
+  /** Go to the record after this one. Not called on the last. */
+  onNext: () => void;
+}
+
 export interface SideSheetProps
   extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'role' | 'aria-modal' | 'aria-label' | 'aria-labelledby'> {
   /** Whether it is open. */
@@ -50,6 +72,10 @@ export interface SideSheetProps
   title: React.ReactNode;
   /** Its widest: `large` (default, 672), `medium` (576, Cost detail) or `small` (448, Audit log). Full width below that. */
   size?: SideSheetSize;
+  /** The record's status, beside the title: a StatusPill. Makes the title small and muted. */
+  status?: React.ReactNode;
+  /** Steps through the list the record came from: "1 of 8", Previous and Next. Makes the title small and muted. */
+  stepper?: SideSheetStepper;
   /** Figma Show Footer. Default true; the footer shows when there is a `footer`. */
   showFooter?: boolean;
   /** The footer's actions, at its right end: usually a Text "Cancel" and a Default Button. */
@@ -61,10 +87,16 @@ export interface SideSheetProps
 }
 
 export const SideSheet = React.forwardRef<HTMLDivElement, SideSheetProps>(function SideSheet(
-  { open, onClose, title, size = 'large', showFooter = true, footer, initialFocusRef, className, children, ...props },
+  { open, onClose, title, size = 'large', status, stepper, showFooter = true, footer, initialFocusRef, className, children, ...props },
   ref,
 ) {
   const titleId = `${React.useId()}-title`;
+  const bodyRef = React.useRef<HTMLDivElement>(null);
+  const isRecord = Boolean(status) || stepper !== undefined;
+  const step = (go: () => void) => () => {
+    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+    go();
+  };
   const hasFooter = showFooter && footer !== undefined && footer !== null && footer !== false;
 
   return (
@@ -83,8 +115,40 @@ export const SideSheet = React.forwardRef<HTMLDivElement, SideSheetProps>(functi
         className,
       )}
     >
-      <OverlayHeader title={title} titleId={titleId} onClose={onClose} />
-      <OverlayBody fill>{children}</OverlayBody>
+      {isRecord ? (
+        <OverlayRecordHeader
+          title={title}
+          titleId={titleId}
+          status={status}
+          stepper={
+            stepper && (
+              <>
+                <span className="mr-1 text-body-sm-regular whitespace-nowrap text-text-subtle tabular-nums">
+                  {stepper.position.toLocaleString('en')} of {stepper.total.toLocaleString('en')}
+                </span>
+                <IconButton
+                  icon="chevron-up"
+                  label={`Previous ${stepper.noun}`}
+                  tooltipPlacement="bottom"
+                  aria-disabled={stepper.position <= 1}
+                  onClick={step(stepper.onPrevious)}
+                />
+                <IconButton
+                  icon="chevron-down"
+                  label={`Next ${stepper.noun}`}
+                  tooltipPlacement="bottom"
+                  aria-disabled={stepper.position >= stepper.total}
+                  onClick={step(stepper.onNext)}
+                />
+              </>
+            )
+          }
+          onClose={onClose}
+        />
+      ) : (
+        <OverlayHeader title={title} titleId={titleId} onClose={onClose} />
+      )}
+      <OverlayBody fill scrollRef={bodyRef}>{children}</OverlayBody>
       {hasFooter && <OverlayFooter>{footer}</OverlayFooter>}
     </Overlay>
   );
