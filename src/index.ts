@@ -67,6 +67,7 @@ export * from './components/overlay';
 export * from './components/page-header';
 export * from './components/pagination';
 export * from './components/pagination-item';
+export * from './components/password-field';
 export * from './components/panel-card';
 export * from './components/payment-row';
 export * from './components/pending-changes-bar';
