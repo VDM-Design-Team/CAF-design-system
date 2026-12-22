@@ -1,2 +1,2 @@
-export { DescriptionList, DescriptionListItem } from './DescriptionList';
-export type { DescriptionListProps, DescriptionListItemProps } from './DescriptionList';
+export { DescriptionList, DescriptionListItem, DescriptionListSection } from './DescriptionList';
+export type { DescriptionListProps, DescriptionListItemProps, DescriptionListSectionProps } from './DescriptionList';
