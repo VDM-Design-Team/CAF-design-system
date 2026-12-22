@@ -24,29 +24,37 @@ export interface OverlayHeaderProps {
 }
 
 /* Header: 20px top and bottom, 24px sides, 12px between the title group and
-   the close button (top-aligned, so Close stays by the title when it wraps), a
-   1px stroke.subtle line under it. The title group stacks the title
-   (Heading/md-bold, 20 / 700, text.primary: the new CAF design's dialog and
-   drawer title, Dec 2026) over the description (Body/sm-regular,
-   text.subtle), 4px apart. Header Actions holds the
-   optional `actions` (Modal / Dialog's Show Actions, since 5 Nov 2026), then
-   Close (Button / Icon: an IconButton named "Close"), space.4 apart. */
+   the close button, a 1px stroke.subtle line under it. The title group stacks
+   the title (Heading/md-bold, 20 / 700, text.primary: the new CAF design's
+   dialog and drawer title, Dec 2026) over the description (Body/sm-regular,
+   text.subtle), 4px apart. Header Actions holds the optional `actions`
+   (Modal / Dialog's Show Actions, since 5 Nov 2026), then Close (Button /
+   Icon: an IconButton named "Close"), space.4 apart.
+
+   The 36px buttons are centred on the title's first line, also when it wraps
+   or has a description: Header Actions is one title line high (h-lh, in the
+   title's own type) and the buttons run past it, above and below. min-h-9
+   keeps room for them, so a one-line header is still 77 high. */
 export function OverlayHeader({ title, titleId, description, descriptionId, actions, onClose }: OverlayHeaderProps) {
   return (
-    <div data-part="header" className="flex shrink-0 items-start justify-between gap-3 border-b border-stroke-subtle px-6 py-5">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h2 id={titleId} className="text-heading-md-bold text-text-primary">
-          {title}
-        </h2>
-        {description !== undefined && (
-          <p id={descriptionId} className="text-body-sm-regular text-text-subtle">
-            {description}
-          </p>
-        )}
-      </div>
-      <div data-part="header-actions" className="flex shrink-0 items-center gap-1">
-        {actions}
-        <IconButton icon="x" label="Close" onClick={onClose} />
+    <div data-part="header" className="shrink-0 border-b border-stroke-subtle px-6 py-5">
+      <div className="flex min-h-9 items-center">
+        <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <h2 id={titleId} className="text-heading-md-bold text-text-primary">
+              {title}
+            </h2>
+            {description !== undefined && (
+              <p id={descriptionId} className="text-body-sm-regular text-text-subtle">
+                {description}
+              </p>
+            )}
+          </div>
+          <div data-part="header-actions" className="flex h-lh shrink-0 items-center gap-1 text-heading-md-bold">
+            {actions}
+            <IconButton icon="x" label="Close" onClick={onClose} />
+          </div>
+        </div>
       </div>
     </div>
   );

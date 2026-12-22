@@ -80,7 +80,7 @@ Compositions the patterns share. None is exported from the package.
 | `PageHeader` | Layout → Page Header (since 2 Nov 2026) | `src/components/page-header` (a DS component now) |
 | `CostsFilterBar` (+ `FilterBar`, `filterCosts`; the DS's FilterSelect and FilterDateRange since 2 Nov 2026) | Filter / Bar – Costs 256:4585, Filter / Bar 256:5338 | `src/patterns/filters/CostsFilterBar.tsx` |
 | `CostsListPage` | 01 B 518:514, U01 545:13511 | `src/patterns/list-page/CostsListPage.tsx` |
-| `AuditLogTable`, `AuditLogsDialog` | 526:4980 | `src/patterns/expand-details/AuditLogs.tsx` |
+| `AuditLogTimeline`, `AuditLogSheet` | The new CAF design (Dec 2026); was 526:4980 | `src/patterns/expand-details/AuditLogs.tsx` |
 | `RecurringCostsTable` | Table / Recurring Costs 260:1065, Header 260:1021, Row 260:1000 | `src/patterns/recurring/RecurringCostsTable.tsx` |
 | `EditRecurringCostForm` | U04 545:18695 (step 4) | `src/patterns/recurring/EditRecurringCostForm.tsx` |
 | `NewCostForm` | Form / New Cost 184:3119 | `src/patterns/forms/NewCostForm.tsx` |
@@ -123,7 +123,7 @@ Known overlaps, to settle once design answers the questions below:
 - Recurring costs with their payment schedules.
 - Cost centres, partners, users, contacts, drafts and exports (with stats).
 - Announcements (with stats), the changelog and the audit log (change history).
-- The menus' copy and the formatters the screens use (`formatDate` "September 24, 2026", `formatAmount` "USD 5130553.37", `formatPeriod`, `formatTimestamp`, `formatFrequency`).
+- The menus' copy and the formatters the screens use (`formatDate` "September 24, 2026", `formatAmount` "USD 5130553.37", `formatPeriod`, `formatFrequency`).
 - A section per pattern group at the end, each headed with the branch that added it: list-page and filters (`LIST_TODAY`, `COSTS_PAGE_SIZE`, `myCosts`), forms (`currentUser`, `costCentreNames`, `natureOfServices`, `recurrenceSummary`, `costInvoices`, …), feedback (`toastMessages`, `emptyStateCopy`, `changelogPage`, …), app-shell and account-settings (`signedInAccounts`, `managedCurrencies`) and templates (`TEMPLATE_TODAY`, `userRecurringCosts`, `NEW_DRAFT_ID`).
 
 **What Figma draws that it doesn't.** Real-looking email addresses and contact-form messages on the screens. These are replaced with fictional ones on example.com. The library's own sample people (Admin Account, Maria Santos, John Reyes, Ana Cruz) are kept.
@@ -131,7 +131,6 @@ Known overlaps, to settle once design answers the questions below:
 **Design questions.**
 - ~~Status Pill has no Paid or Rejected variant.~~ Added on 2 Nov 2026 (Approved, Paid, Rejected, Stopped, Inactive).
 - The library's sample cost 32430 has three different amounts (121:2782, 121:2957, 520:1873).
-- Audit Logs tag "Updated" as Completed on the screen (2102:5857) but as Info in pattern 08 (526:5189).
 
 ### Costs table (Figma 121:4938, 121:2782, 121:5197)
 
@@ -358,7 +357,7 @@ The confirm dialog and toast after a destructive action belong to patterns 03 an
 
 **What it solves:** admins select several costs and change their status in one go. Selection lives in the table, and the bulk action appears in the page header only while something is selected.
 
-**Components:** CostsTable (Checkbox per row, header Checkbox with Mixed, TableRow Selected), PageHeader with Tabs / TabItem (Cost type), MenuTriggerButton (“Change Status (n)” and Export), MenuItem, Pagination, Button (View Audit Logs, which opens pattern 08’s AuditLogsDialog), ToastProvider/Toast (Success, Info).
+**Components:** CostsTable (Checkbox per row, header Checkbox with Mixed, TableRow Selected), PageHeader with Tabs / TabItem (Cost type), MenuTriggerButton (“Change Status (n)” and Export), MenuItem, Pagination, Button (View Audit Logs, which opens pattern 08’s AuditLogSheet), ToastProvider/Toast (Success, Info).
 
 **Flow in the stories** (`src/patterns/bulk-actions/BulkActions.stories.tsx`):
 - *Select and change status*: ticking two rows (mouse and Space) highlights them, sets the header to Mixed and shows “Change Status (2)” between View Audit Logs and Export. ↓ opens the menu on Reject. Choosing Approve updates both rows and clears the selection. The button goes, focus moves to “Select all costs”, and the toast says “Status updated for 2 costs.”. With one row, Mark as Paid shows “Status updated for 1 cost.”.
@@ -374,16 +373,14 @@ The confirm dialog and toast after a destructive action belong to patterns 03 an
 
 **What it solves:** rows show a summary and open in place to reveal more (a cost’s breakdown, or what changed in an audit log entry), so the user keeps their place in the list.
 
-**Components:** CostsTable (TableExpandButton, TableAccountDetails, the breakdown table under the row), PageHeader, Button (outlined View Audit Logs, small Text View Changes), ModalDialog (Large, with `actions`: an IconButton Refresh), TableList, TableHeaderRow, TableHeaderCell, TableRow, TableCell (text, two-line; Custom for the detail row), Tag (Created, Updated, Deleted), ChangeDiff and ChangeDiffRow, Alert (Error, Compact) and Pagination. The audit log is a story-level composition, `src/patterns/expand-details/AuditLogs.tsx` (AuditLogTable, AuditLogsDialog).
+**Components:** CostsTable (TableExpandButton, TableAccountDetails, the breakdown table under the row), PageHeader, Button (outlined View Audit Logs), SideSheet (Small, with `actions`: an IconButton Refresh), Timeline, TimelineGroup and TimelineItem, ChangeDiffRow and Pagination. The audit log is a story-level composition, `src/patterns/expand-details/AuditLogs.tsx` (AuditLogTimeline, AuditLogSheet).
 
 **Flow in the stories** (`ExpandDetails.stories.tsx`):
 - *Expand for details*: rows start collapsed with the account summary (ID, Applicant, Beneficiary, IBAN, Recurring). The caret opens cost 32430’s six-line breakdown under its row and pushes the next row down. Several rows can be open, and Enter closes one again with focus kept on the caret.
-- *Audit logs: view changes*: View Audit Logs opens “Audit Logs” (Cost ID, User, Timestamp, Activity), with Refresh beside × (Modal / Dialog's Show Actions, since 5 Nov 2026: `actions`; Refresh calls `onRefresh`). View Changes is a disclosure (`aria-expanded`, `aria-controls`) that opens a Field / Before / After table (Status: Unknown → Pending, `<del>` and `<ins>`) and then reads Hide Changes. A deleted record (#32418) shows the Alert “This cost was deleted”. Pagination shows four entries a page and open entries stay open. Escape closes the dialog and focus returns to View Audit Logs.
-- Snapshots: *Audit logs open* (the first two entries open, as Figma), *Dark* (a row expanded), *Audit logs — Dark*.
+- *Audit log: show changes*: View Audit Logs opens “Audit log”, a small side sheet with Refresh beside × (`actions`; Refresh calls `onRefresh`). Entries sit under their day, newest first: who, what (“Maria Santos deleted cost #32418”) and the time. Show changes is a disclosure that opens a Field / Before / After table (Status: Unknown → Pending) and then reads Hide changes. A deleted cost has no changes to show. Pagination shows eight entries a page. Escape closes the sheet and focus returns to View Audit Logs. Since Dec 2026 (the new CAF design); it was a table in a large ModalDialog.
+- Snapshots: *Audit log open* (two entries open), *Audit log on a phone*, *Dark* (a row expanded), *Audit log — Dark*.
 
-**What Figma draws that the stories don’t:** the Costs rows’ checkboxes and the page header’s tabs and Export (patterns 07 and 01). The audit table’s Pagination shows 3 pages, not Figma’s 25: the fixtures hold 12 entries.
-
-**Design questions:** “This cost was deleted” vs “This cost was deleted.”. An Error Alert is role=alert, so it interrupts a screen reader on expand. Updated’s Tag is Info here but Completed on the Admin Audit Logs screen.
+**What Figma draws that the stories don’t:** the Costs rows’ checkboxes and the page header’s tabs and Export (patterns 07 and 01).
 
 ### 09 / U02 · Multi-section form (Figma 527:5661, U02 545:17897)
 
@@ -781,14 +778,14 @@ Cost Centers, Partners, Users and Recurring Costs follow it too.
 
 **Built from.**
 - CostCentresPage with CostCentreDialog and ModalConfirm (patterns 04, 05).
-- CostsListPage with AuditLogsDialog (pattern 08). CostsListPage's View Audit Logs now calls `onViewAuditLogs`.
+- CostsListPage with AuditLogSheet (pattern 08). CostsListPage's View Audit Logs now calls `onViewAuditLogs`.
 - NewCostForm with CostBreakdownDialog (pattern 09).
 - RecurringCostsPage with PaymentSchedules and RecurringCostSheet (patterns 06, U04). It gained `defaultSchedules`.
 
 **Stories.** Each opens with the overlay shown:
 - **Add New Cost Center**;
 - **Delete cost center** (an alertdialog naming the record);
-- **Audit Logs** (the wide dialog with its pagination);
+- **Audit Logs** (the small side sheet with its pagination);
 - **Cost Breakdown** (over the Create Cost form);
 - **Payment Schedules** (#1882's five payments);
 - **Edit Recurring Cost** (the sheet against the right edge, full height);

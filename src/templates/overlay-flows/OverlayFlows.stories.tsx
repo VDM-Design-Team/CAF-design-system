@@ -61,10 +61,10 @@ const meta = {
       description: {
         component:
           'A page with its overlay open, as the CAF Design file draws them: the page stays in place, dimmed and inert, ' +
-          'under a **Modal / Dialog** (Add New Cost Center 2102:6074, Audit Logs 2102:5857, Cost Breakdown 2102:1201), ' +
+          'under a **Modal / Dialog** (Add New Cost Center 2102:6074, Cost Breakdown 2102:1201), ' +
           'a **Modal / Confirm** (pattern 04’s delete), **Payment Schedules** (2102:1266) or a **Panel / Side Sheet** ' +
           '(Edit Recurring Cost 2102:1284). Built from CostCentresPage, RecurringCostsPage, CostsListPage with ' +
-          'AuditLogsDialog, and NewCostForm (patterns 04, 05, 06, 08, 09, U04). Each story opens with the overlay ' +
+          'AuditLogSheet, and NewCostForm (patterns 04, 05, 06, 08, 09, U04). Each story opens with the overlay ' +
           'shown; the flows that open, fill and close them are the patterns’ stories.',
       },
     },
@@ -130,16 +130,16 @@ export const DeleteCostCenter: Story = {
   },
 };
 
-/** Admin / Costs — Audit Logs modal (2102:5857): the wide Modal / Dialog over the Costs list (pattern 08). */
+/** Admin / Costs — the audit log: a small Side Sheet over the Costs list (pattern 08, the new CAF design). */
 export const AuditLogs: Story = {
   name: 'Audit Logs',
   args: { flow: 'audit-logs' },
   play: async ({ canvasElement }) => {
-    const { main, dialog } = await expectOverlay(canvasElement, { title: 'Costs', overlay: 'Audit Logs' });
+    const { main, dialog } = await expectOverlay(canvasElement, { title: 'Costs', overlay: 'Audit log' });
     await expect(within(main).getByRole('button', { name: 'View Audit Logs', hidden: true })).toBeInTheDocument();
-    await expect(within(dialog).getByRole('table', { name: 'Audit log' })).toBeVisible();
+    await expect(within(dialog).getByRole('region', { name: 'Oct 8, 2026' })).toBeVisible();
     await expect(within(dialog).getByRole('navigation', { name: 'Audit log pages' })).toBeVisible();
-    // The screen's Refresh beside × (Modal / Dialog, Show Actions).
+    // Refresh beside ×.
     const actions = dialog.querySelector<HTMLElement>('[data-part="header-actions"]')!;
     await expect(within(actions).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Refresh', 'Close']);
   },

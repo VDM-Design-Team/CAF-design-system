@@ -159,8 +159,9 @@ async function checkBindings(size: ModalDialogSize, { description, footer }: { d
     '20px',
     '24px',
   ]);
-  await expect(header.columnGap).toBe('12px');
-  await expect(header.alignItems).toBe('flex-start');
+  const row = getComputedStyle(dialog.querySelector('[data-part="header-actions"]')!.parentElement!);
+  await expect(row.columnGap).toBe('12px');
+  await expect(row.alignItems).toBe('flex-start');
   await expect(header.borderBottomColor).toBe(want.stroke);
   await expect(header.borderBottomWidth).toBe('1px');
   const title = within(dialog).getByRole('heading', { level: 2, name: 'Add New Cost Center' });
@@ -316,6 +317,10 @@ const withActions = (theme: 'light' | 'dark'): Story => ({
         expect(button.querySelector('svg')!.getBoundingClientRect().width).toBe(20);
       }
       expect((refresh.closest('svg') ?? refresh.querySelector('svg'))!.getAttribute('data-icon')).toBe('retry');
+      // The buttons are centred on the title.
+      const title = within(header).getByRole('heading', { level: 2 }).getBoundingClientRect();
+      const box = close.getBoundingClientRect();
+      expect(box.top + box.height / 2).toBeCloseTo(title.top + title.height / 2, 0);
       // Header 77 high (20 + 36 + 20 + the 1px line).
       expect(header.getBoundingClientRect().height).toBe(77);
     });
@@ -414,5 +419,25 @@ export const OpensTrapsAndCloses: Story = {
     await userEvent.click(dialog.parentElement!);
     await closed();
     await expect(args.onClose).toHaveBeenCalledTimes(3);
+  },
+};
+
+/** Close is centred on the title's first line: one line, two lines, or with a description. */
+export const CloseLinesUpWithTheTitle: Story = {
+  parameters: { controls: { disable: true } },
+  tags: ['!autodocs'],
+  args: {
+    title: 'A title long enough to wrap onto a second line in the small dialog',
+    description: 'And a description under it.',
+    size: 'small',
+  },
+  play: async () => {
+    const dialog = await screen.findByRole('dialog');
+    const heading = within(dialog).getByRole('heading', { level: 2 });
+    const close = within(dialog).getByRole('button', { name: 'Close' }).getBoundingClientRect();
+    const line = parseFloat(getComputedStyle(heading).lineHeight);
+    const title = heading.getBoundingClientRect();
+    await expect(title.height).toBeGreaterThan(line);
+    await expect(close.top + close.height / 2).toBeCloseTo(title.top + line / 2, 0);
   },
 };

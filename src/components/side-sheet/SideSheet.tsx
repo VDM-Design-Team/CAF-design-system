@@ -28,6 +28,8 @@ import { OverlayBody, OverlayFooter, OverlayHeader, OverlayRecordHeader } from '
  *   down) before Close. On the first and last record the arrow is
  *   `aria-disabled`, so it keeps the focus. Stepping scrolls the body back to
  *   the top; the owner swaps the title, status and content.
+ * - `actions` (Dec 2026) → icon buttons before Close, as Modal / Dialog's
+ *   Show Actions: Audit log's Refresh.
  * - Content (the `_Slot` instance swap) → `children`, in a Body that fills
  *   the height and scrolls.
  * - Show Footer → `showFooter` (default true). The footer's Button instances
@@ -76,6 +78,8 @@ export interface SideSheetProps
   status?: React.ReactNode;
   /** Steps through the list the record came from: "1 of 8", Previous and Next. Makes the title small and muted. */
   stepper?: SideSheetStepper;
+  /** Icon buttons in the header, before the stepper and Close: Audit log's Refresh. As ModalDialog's `actions`. */
+  actions?: React.ReactNode;
   /** Figma Show Footer. Default true; the footer shows when there is a `footer`. */
   showFooter?: boolean;
   /** The footer's actions, at its right end: usually a Text "Cancel" and a Default Button. */
@@ -87,7 +91,7 @@ export interface SideSheetProps
 }
 
 export const SideSheet = React.forwardRef<HTMLDivElement, SideSheetProps>(function SideSheet(
-  { open, onClose, title, size = 'large', status, stepper, showFooter = true, footer, initialFocusRef, className, children, ...props },
+  { open, onClose, title, size = 'large', status, stepper, actions, showFooter = true, footer, initialFocusRef, className, children, ...props },
   ref,
 ) {
   const titleId = `${React.useId()}-title`;
@@ -121,32 +125,35 @@ export const SideSheet = React.forwardRef<HTMLDivElement, SideSheetProps>(functi
           titleId={titleId}
           status={status}
           stepper={
-            stepper && (
-              <>
-                <span className="mr-1 text-body-sm-regular whitespace-nowrap text-text-subtle tabular-nums">
-                  {stepper.position.toLocaleString('en')} of {stepper.total.toLocaleString('en')}
-                </span>
-                <IconButton
-                  icon="chevron-up"
-                  label={`Previous ${stepper.noun}`}
-                  tooltipPlacement="bottom"
-                  aria-disabled={stepper.position <= 1}
-                  onClick={step(stepper.onPrevious)}
-                />
-                <IconButton
-                  icon="chevron-down"
-                  label={`Next ${stepper.noun}`}
-                  tooltipPlacement="bottom"
-                  aria-disabled={stepper.position >= stepper.total}
-                  onClick={step(stepper.onNext)}
-                />
-              </>
-            )
+            <>
+              {actions}
+              {stepper && (
+                <>
+                  <span className="mr-1 text-body-sm-regular whitespace-nowrap text-text-subtle tabular-nums">
+                    {stepper.position.toLocaleString('en')} of {stepper.total.toLocaleString('en')}
+                  </span>
+                  <IconButton
+                    icon="chevron-up"
+                    label={`Previous ${stepper.noun}`}
+                    tooltipPlacement="bottom"
+                    aria-disabled={stepper.position <= 1}
+                    onClick={step(stepper.onPrevious)}
+                  />
+                  <IconButton
+                    icon="chevron-down"
+                    label={`Next ${stepper.noun}`}
+                    tooltipPlacement="bottom"
+                    aria-disabled={stepper.position >= stepper.total}
+                    onClick={step(stepper.onNext)}
+                  />
+                </>
+              )}
+            </>
           }
           onClose={onClose}
         />
       ) : (
-        <OverlayHeader title={title} titleId={titleId} onClose={onClose} />
+        <OverlayHeader title={title} titleId={titleId} actions={actions} onClose={onClose} />
       )}
       <OverlayBody fill scrollRef={bodyRef}>{children}</OverlayBody>
       {hasFooter && <OverlayFooter>{footer}</OverlayFooter>}
