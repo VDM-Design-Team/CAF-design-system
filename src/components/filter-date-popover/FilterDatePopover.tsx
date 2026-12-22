@@ -123,10 +123,17 @@ export const FilterDatePopover = React.forwardRef<HTMLButtonElement, FilterDateP
   /* When it opens (not when it mounts open, as Popover), focus the calendar's one tab stop: the range's
      start, else today. Popover's own effect runs first, as the child's. */
   const panelRef = React.useRef<HTMLDivElement>(null);
+  const titleId = React.useId();
   const openedBefore = React.useRef(isOpen);
   React.useEffect(() => {
     if (isOpen && !openedBefore.current) {
-      panelRef.current?.querySelector<HTMLElement>('[data-date][tabindex="0"]')?.focus();
+      const panel = panelRef.current;
+      /* Focusing the day would scroll to it, past the presets on a phone. Show the panel instead, once
+         Popover has placed it: all of it, or its top when it is taller than the screen. */
+      panel?.querySelector<HTMLElement>('[data-date][tabindex="0"]')?.focus({ preventScroll: true });
+      requestAnimationFrame(() =>
+        panel?.scrollIntoView({ block: panel.offsetHeight > window.innerHeight ? 'start' : 'nearest' }),
+      );
     }
     openedBefore.current = isOpen;
   }, [isOpen]);
@@ -153,10 +160,11 @@ export const FilterDatePopover = React.forwardRef<HTMLButtonElement, FilterDateP
       align={align}
       portal={portal}
       panelRef={panelRef}
+      panelProps={title ? { 'aria-describedby': titleId } : undefined}
       /* The design's .pop: radius 12, 12px padding. As wide as the calendar. */
       panelClassName="rounded-12 p-3"
     >
-      <p className="mb-2 px-1 text-caption-md-bold text-text-subtle uppercase">{title ?? label}</p>
+      <p id={titleId} className="mb-2 px-1 text-caption-md-bold text-text-subtle uppercase">{title ?? label}</p>
       <RangeCalendar
         surface={false}
         value={current}

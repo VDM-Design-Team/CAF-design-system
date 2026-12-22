@@ -206,6 +206,26 @@ export const Mobile: Story = {
   },
 };
 
+/** With its chip low on a phone's screen, opening shows the panel from its heading, not from the day in focus. */
+export const MobileLowOnThePage: Story = {
+  ...Mobile,
+  render: () => (
+    <div className="p-4 pt-64 pb-128">
+      <Row />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(window.matchMedia('(max-width: 639px)').matches).toBe(true));
+    await userEvent.click(canvas.getByRole('button', { name: 'Period' }));
+    const panel = canvas.getByRole('dialog', { name: 'Period filter' });
+    await expect(panel).toHaveAccessibleDescription('Cost period overlaps');
+    await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true));
+    // Two frames: the scroll, then Popover placing the panel again after it.
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    await waitFor(() => expect(panel.getBoundingClientRect().top).toBeGreaterThanOrEqual(-1));
+  },
+};
+
 /* A token's computed colour in the current theme. Measure before waitFor, never inside it:
    the probe is a DOM mutation, and waitFor reruns its callback on every mutation. */
 function tokenColour(token: string) {

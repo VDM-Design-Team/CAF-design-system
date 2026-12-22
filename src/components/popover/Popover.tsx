@@ -310,7 +310,10 @@ export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(function P
       const below = viewHeight - box.bottom;
       const above = box.top;
       let p = placement;
-      if (placement === 'bottom' && height > below && above > below) p = 'top';
+      /* Inline, a panel too tall for the space above may still run off the top of the page, where
+         no scrolling reaches it. Then it stays below. */
+      const reachable = portal || height <= above + window.scrollY;
+      if (placement === 'bottom' && height > below && above > below && reachable) p = 'top';
       if (placement === 'top' && height > above && below > above) p = 'bottom';
 
       let a = align;

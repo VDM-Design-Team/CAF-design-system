@@ -11,3 +11,4 @@ From the new CAF design (Period, Created):
 - **RangeCalendar** has `onClear`, which shows a Clear button in the footer, and `surface`, to turn its own surface off inside a panel.
 - **RangeCalendar** fits a phone: below 640px the presets wrap above the month (it was 444px wide at every size). FilterDateRange gets this too.
 - **Popover**: a panel wider than its trigger now stays 8px inside the screen's side. On a phone it could be cut off, when it fitted at neither edge of its trigger. Everything built on Popover gets this.
+- **Popover** no longer opens upwards when that would put the panel past the top of the page, where nobody can scroll to it. It stays below its trigger. Everything built on Popover gets this, except a panel with `portal`.
