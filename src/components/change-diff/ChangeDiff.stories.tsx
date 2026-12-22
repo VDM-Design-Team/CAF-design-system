@@ -97,6 +97,52 @@ export const CreatedEntry: Story = {
   },
 };
 
+/**
+ * In a narrow space (under 320px; here 224, a phone's Audit log) each row stacks: the field, then Before and After.
+ * No value breaks inside a word, and it is still read as a table.
+ */
+export const Narrow: Story = {
+  args: {
+    'aria-label': 'Changes to cost #32402',
+    children: (
+      <>
+        <ChangeDiffRow field="Status" before="Unknown" after="Pending" />
+        <ChangeDiffRow field="Payment Method" before="Wiretransfer" after="YourSafe" />
+        <ChangeDiffRow field="Invoice #" after="INV-2602" />
+        <ChangeDiffRow field="Notes" before="Monthly team salary." after="Monthly team salary, split by cost center." />
+      </>
+    ),
+  },
+  decorators: [
+    (Story) => (
+      <div className="w-56">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const table = within(canvasElement).getByRole('table', { name: 'Changes to cost #32402' });
+    await expect(table.getBoundingClientRect().width).toBe(224);
+    // Still a table: its headers, and a row of a field and two cells.
+    await expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Field', 'Before', 'After']);
+    const rows = within(table).getAllByRole('row').slice(1);
+    await expect(rows).toHaveLength(4);
+    for (const row of rows) {
+      await expect(within(row).getAllByRole('cell')).toHaveLength(2);
+      const field = within(row).getByRole('rowheader').getBoundingClientRect();
+      for (const box of row.querySelectorAll<HTMLElement>('del, ins')) {
+        const value = box.getBoundingClientRect();
+        await expect(value.top).toBeGreaterThanOrEqual(field.bottom);
+        await expect(value.right).toBeLessThanOrEqual(table.getBoundingClientRect().right - 16);
+      }
+    }
+    // One word stays on one line: a 20px line and 6px above and below.
+    for (const word of ['Unknown', 'Pending', 'Wiretransfer', 'YourSafe', 'INV-2602']) {
+      await expect(within(table).getByText(word).getBoundingClientRect().height).toBe(32);
+    }
+  },
+};
+
 /* A token's computed colour in the current theme. Measure before waitFor, never inside it:
    the probe is a DOM mutation, and waitFor reruns its callback on every mutation. */
 function tokenColour(token: string) {
