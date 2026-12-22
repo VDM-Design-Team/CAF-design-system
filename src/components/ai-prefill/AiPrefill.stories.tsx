@@ -55,16 +55,21 @@ const label = (text: string, ai: boolean) => (
 );
 
 /* Create cost's invoice step: the first read fails, Try again reads it, the fields fill in and are
-   marked AI; editing a field clears its mark, and Dismiss clears them all. */
+   marked AI; editing a field clears its mark, and Dismiss clears them all. The count stays how many
+   fields AI filled: it doesn't drop as they're edited (the banner is a live region, so each drop
+   would be read out again while someone types). */
 function InvoiceFlow({ onDismiss }: { onDismiss: () => void }) {
   const [status, setStatus] = React.useState<AiPrefillStatus | null>('failed');
   const [values, setValues] = React.useState<Record<string, string>>({});
   const [ai, setAi] = React.useState<Record<string, boolean>>({});
+  const [filled, setFilled] = React.useState(0);
+  const firstField = React.useRef<HTMLInputElement>(null);
   React.useEffect(() => {
     if (status !== 'reading') return;
     const timer = setTimeout(() => {
       setValues(Object.fromEntries(FIELDS.map((f) => [f.id, f.value])));
       setAi(Object.fromEntries(FIELDS.map((f) => [f.id, true])));
+      setFilled(FIELDS.length);
       setStatus('prefilled');
     }, 400);
     return () => clearTimeout(timer);
@@ -75,10 +80,12 @@ function InvoiceFlow({ onDismiss }: { onDismiss: () => void }) {
         <AiPrefillBanner
           status={status}
           fileName="INV-2026-0418.pdf"
-          fieldCount={Object.values(ai).filter(Boolean).length}
+          fieldCount={filled}
           onRetry={() => setStatus('reading')}
           onUseAnotherFile={() => setStatus(null)}
           onDismiss={() => {
+            // The banner goes with Dismiss in it, so focus moves to the first field.
+            firstField.current?.focus();
             setStatus(null);
             setAi({});
             onDismiss();
@@ -89,6 +96,7 @@ function InvoiceFlow({ onDismiss }: { onDismiss: () => void }) {
         {FIELDS.map((f) => (
           <TextField
             key={f.id}
+            ref={f.id === 'invoice' ? firstField : undefined}
             id={`flow-${f.id}`}
             label={label(f.label, !!ai[f.id])}
             ai={!!ai[f.id]}
@@ -116,7 +124,7 @@ export const Playground: Story = {
   },
 };
 
-/** Failed, Try again, reading, pre-filled; an edit clears a field’s mark, Dismiss clears the rest. */
+/** Failed, Try again, reading, pre-filled; an edit clears a field’s mark, Dismiss clears the rest and moves focus to the first field. */
 export const InvoiceToForm: Story = {
   args: { onDismiss: fn() },
   render: (args) => <InvoiceFlow onDismiss={args.onDismiss as () => void} />,
@@ -142,11 +150,11 @@ export const InvoiceToForm: Story = {
       'data-ai',
     );
 
-    // Editing a field clears its mark; the count follows.
+    // Editing a field clears its mark; the count stays how many AI filled.
     await userEvent.type(invoice, '-A');
     const edited = canvas.getByRole('textbox', { name: 'Invoice number' });
     await expect(edited).not.toHaveAttribute('data-ai');
-    await expect(canvas.getByRole('status')).toHaveTextContent('Pre-filled 2 fields');
+    await expect(canvas.getByRole('status')).toHaveTextContent('Pre-filled 3 fields');
 
     // Dismiss: the banner and the marks go; the values stay.
     await userEvent.click(canvas.getByRole('button', { name: 'Dismiss' }));
@@ -154,6 +162,8 @@ export const InvoiceToForm: Story = {
     await expect(canvas.queryByRole('status')).toBeNull();
     await expect(canvas.getByRole('textbox', { name: 'Beneficiary name' })).toHaveValue('Brightdesk Studio');
     await expect(canvas.queryByText('AI')).toBeNull();
+    // Focus moves to the first field, not back to the top of the page.
+    await expect(canvas.getByRole('textbox', { name: 'Invoice number' })).toHaveFocus();
   },
 };
 

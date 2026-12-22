@@ -552,7 +552,7 @@
           "$value": "{color.caf-blue.700}"
         },
         "medium": {
-          "$value": "{color.caf-blue.500}"
+          "$value": "{color.caf-blue.300}"
         },
         "strong": {
           "$value": "{color.caf-blue.300}"

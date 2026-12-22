@@ -28,6 +28,10 @@ import { Spinner } from '../spinner';
  * takes surface.brand-faint, one step darker, so it still shows inside the
  * banner. The banner adds a stroke.brand-subtle edge, as Alert has one, so
  * it holds its shape on a tinted page in Dark.
+ *
+ * The AI field's edge is stroke.brand-medium: caf-blue-400 in Light (4.98:1
+ * on the card) and caf-blue-300 in Dark (5.33:1). Dark was caf-blue-500, 2.15:1,
+ * fainter than a plain field's edge (22 Dec 2026).
  */
 
 export type AiPrefillStatus = 'reading' | 'prefilled' | 'failed';
