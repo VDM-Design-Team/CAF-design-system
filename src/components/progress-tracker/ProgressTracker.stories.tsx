@@ -52,7 +52,7 @@ export const Playground: Story = {
     await expect(steps.map(read)).toEqual([
       'Done: SubmittedNov 10',
       'Done: ApprovedNov 12',
-      'Current step: PaidScheduled for Nov 25',
+      'In progress: PaidScheduled for Nov 25',
     ]);
     await expect(steps[2]).toHaveAttribute('aria-current', 'step');
     await expect(steps[0]).not.toHaveAttribute('aria-current');
@@ -162,6 +162,21 @@ export const Vertical: Story = {
     // The title sits beside the marker, centred on its first line.
     const title = rect(part(lis[0], 'title')!);
     await expect(title.left).toBeGreaterThan(markers[0].right);
+  },
+};
+
+/** In a flex row (or a grid) the tracker still takes the width it's given, and lays out as a row. */
+export const InAFlexRow: Story = {
+  render: (args) => (
+    <div className="flex items-start gap-4">
+      <ProgressTracker {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const ol = canvasElement.querySelector('ol')!;
+    await expect(rect(ol.parentElement!).width).toBe(rect(ol.parentElement!.parentElement!).width);
+    const markers = items(canvasElement).map((li) => rect(part(li, 'marker')!));
+    await expect(new Set(markers.map((m) => m.top)).size).toBe(1);
   },
 };
 

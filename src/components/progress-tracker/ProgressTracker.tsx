@@ -22,13 +22,17 @@ import { Icon } from '../icon';
  *
  * It is an ordered list. The step where things are (`current`, `waiting` or
  * `stopped`) is `aria-current="step"`, and each step's state is read out
- * before its title ("Done: Submitted"); `stateLabels` changes those words.
- * Name it with `aria-label` (or `aria-labelledby`).
+ * before its title ("Done: Submitted"; the current step's is "In progress",
+ * as `aria-current` already says "current step"); `stateLabels` changes
+ * those words. Name it with `aria-label` (or `aria-labelledby`).
  *
  * Layout: `orientation="auto"` (default) lays the steps out in a row, each
  * taking an equal share, and stacks them in a column when its container is
  * narrower than 576px (phones), with short lines between the markers.
- * `horizontal` / `vertical` fix it.
+ * `horizontal` / `vertical` fix it. `className` styles the wrapper, which
+ * is `w-full` for `auto`: a query container takes no width from its
+ * content, so in a flex row or grid it would otherwise collapse to 0. The
+ * ref and every other prop go to the `<ol>`.
  *
  * Design → code: the marker's number 13px → Label/sm-bold (14px), the note
  * 13px → Body/sm (14px), 10px under the marker → 12, the halo is solid
@@ -58,7 +62,7 @@ export interface ProgressTrackerProps extends Omit<React.OlHTMLAttributes<HTMLOL
 
 const STATE_LABELS: Record<ProgressStepState, string> = {
   done: 'Done',
-  current: 'Current step',
+  current: 'In progress',
   waiting: 'Waiting',
   stopped: 'Stopped',
   todo: 'To do',
@@ -92,7 +96,7 @@ export const ProgressTracker = React.forwardRef<HTMLOListElement, ProgressTracke
   const row = orientation === 'horizontal';
   const auto = orientation === 'auto';
   return (
-    <div className={cn(auto && '@container', className)}>
+    <div className={cn(auto && '@container w-full', className)}>
       <ol
         ref={ref}
         data-orientation={orientation}
