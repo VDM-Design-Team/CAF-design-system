@@ -30,8 +30,7 @@ import { RadioOption } from '../radio-option';
  * elsewhere), its 16px radios are CAF's 20px Radio, and its 10px label gap is
  * 8. Its 12px padding, radius 12 and 6px button gap are on GDL's scale. The
  * heading's .04em letter spacing is dropped (GDL has no tracking token).
- * The design's date filters (Period, Created) use the range calendar, which
- * is not part of this component.
+ * The design's date filters (Period, Created) are FilterDatePopover.
  */
 
 export interface FilterPopoverOption {

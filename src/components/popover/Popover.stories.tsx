@@ -384,3 +384,28 @@ export const Flip: Story = {
     }
   },
 };
+
+/** On a phone, a wide panel can fit at neither edge of its trigger. It slides until it is inside, 8px from the side. */
+export const SlidesIntoView: Story = {
+  parameters: { layout: 'fullscreen', controls: { disable: true }, chromatic: { viewports: [320] } },
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  render: () => (
+    <div className="flex h-64 justify-center p-4">
+      <Popover defaultOpen label="Details" panelRole="dialog" trigger={<Button>Details</Button>} panelClassName="w-72">
+        <p className="p-2 text-body-sm-regular">288 wide, on a screen of 320.</p>
+      </Popover>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const panel = canvas.getByRole('dialog', { name: 'Details' });
+    // Waits for the canvas too: switching stories resizes it while this already runs.
+    await waitFor(() => {
+      const box = panel.getBoundingClientRect();
+      const width = document.documentElement.clientWidth;
+      expect(width).toBeLessThan(640);
+      expect(Math.min(box.left, width - box.right)).toBeCloseTo(8, 0);
+      expect(box.left).toBeGreaterThanOrEqual(7.5);
+      expect(box.right).toBeLessThanOrEqual(width - 7.5);
+    });
+  },
+};

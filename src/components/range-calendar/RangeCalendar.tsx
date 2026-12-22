@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { cn } from '../../lib/cn';
 import { outOfRange } from '../calendar/Calendar';
-import { CalendarMonth, calendarFooter, calendarSurface, useCalendarGrid } from '../calendar/CalendarMonth';
+import { CalendarMonth, calendarFooter, calendarFooterButton, calendarSurface, useCalendarGrid } from '../calendar/CalendarMonth';
 import {
   addDays,
   addMonths,
@@ -37,7 +37,9 @@ import {
  *   `max` are Unavailable.
  * - The footer → the range written out ("Nov 1 – 30, 2026"), "Pick the last
  *   day" while half picked, or "No dates picked". It is a polite live
- *   region.
+ *   region. With `onClear`, a Clear button sits at its end.
+ * - Below 640px (`sm`) the presets wrap in rows above the month, over the
+ *   line: 304 wide, so it fits a 320px phone.
  *
  * Picking takes two days: the first is the start (shown Selected on its
  * own), the second the end. They can come in either order; `onChange` gets
@@ -66,6 +68,13 @@ export interface RangeCalendarProps extends Omit<React.HTMLAttributes<HTMLDivEle
   defaultValue?: DateRange | null;
   /** Called once both ends are picked, with start on or before end. */
   onChange?: (range: DateRange) => void;
+  /** Shows Clear in the footer. Called when it is pressed: the range, half-picked or not, is gone. */
+  onClear?: () => void;
+  /**
+   * The Calendar's surface: fill, stroke, radius, elevation, padding. Default
+   * true. Turn it off inside a panel that has its own, as FilterDatePopover does.
+   */
+  surface?: boolean;
   /** The visible month (controlled): any day in it. */
   month?: Date;
   /** The month to show first, when `month` isn't set. */
@@ -115,7 +124,7 @@ export function rangeText({ start, end }: DateRange) {
 }
 
 const presetButton = [
-  'flex h-8 w-full cursor-pointer items-center rounded-8 px-3 text-left text-label-sm-semibold text-text-primary transition-colors',
+  'flex h-8 w-full max-sm:w-auto cursor-pointer items-center rounded-8 px-3 text-left text-label-sm-semibold text-text-primary transition-colors',
   'hover:bg-action-secondary-surface-hover',
   'aria-pressed:bg-action-secondary-surface-selected aria-pressed:text-action-secondary-content-selected',
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focused',
@@ -126,6 +135,8 @@ export const RangeCalendar = React.forwardRef<HTMLDivElement, RangeCalendarProps
     value: valueProp,
     defaultValue = null,
     onChange,
+    onClear,
+    surface = true,
     month: monthProp,
     defaultMonth,
     onMonthChange,
@@ -180,6 +191,12 @@ export const RangeCalendar = React.forwardRef<HTMLDivElement, RangeCalendarProps
     onChange?.(range);
   };
 
+  const clear = () => {
+    setAnchor(null);
+    if (valueProp === undefined) setOwnValue(null);
+    onClear?.();
+  };
+
   const pick = (day: Date) => {
     if (!anchor) {
       setAnchor(day);
@@ -200,7 +217,7 @@ export const RangeCalendar = React.forwardRef<HTMLDivElement, RangeCalendarProps
     <div
       ref={ref}
       role="group"
-      className={cn(calendarSurface, 'flex w-fit gap-3', className)}
+      className={cn(surface && calendarSurface, 'flex w-fit gap-3 max-sm:flex-col', className)}
       onKeyDown={(event) => {
         onKeyDown?.(event);
         if (event.key === 'Escape' && anchor) setAnchor(null);
@@ -208,7 +225,15 @@ export const RangeCalendar = React.forwardRef<HTMLDivElement, RangeCalendarProps
       {...props}
     >
       {presets.length > 0 && (
-        <div role="group" aria-label="Presets" className="flex w-32 shrink-0 flex-col gap-0.5 border-r border-stroke-subtle pr-3">
+        <div
+          role="group"
+          aria-label="Presets"
+          className={cn(
+            'flex w-32 shrink-0 flex-col gap-0.5 border-r border-stroke-subtle pr-3',
+            /* w-0 min-w-full: the rows wrap at the month's width and never set it. */
+            'max-sm:w-0 max-sm:min-w-full max-sm:flex-row max-sm:flex-wrap max-sm:border-r-0 max-sm:border-b max-sm:pr-0 max-sm:pb-3',
+          )}
+        >
           {presets.map((preset) => {
             const range = preset.range(today);
             const available = !outOfRange(range.start, min, max) && !outOfRange(range.end, min, max);
@@ -241,6 +266,11 @@ export const RangeCalendar = React.forwardRef<HTMLDivElement, RangeCalendarProps
           <span aria-live="polite" className="text-label-sm-semibold text-text-primary">
             {summary}
           </span>
+          {onClear && (
+            <button type="button" className={cn(calendarFooterButton)} onClick={clear}>
+              Clear
+            </button>
+          )}
         </div>
       </div>
     </div>
