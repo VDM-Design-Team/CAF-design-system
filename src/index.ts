@@ -72,6 +72,7 @@ export * from './components/payment-row';
 export * from './components/pending-changes-bar';
 export * from './components/payment-schedules';
 export * from './components/popover';
+export * from './components/progress-tracker';
 export * from './components/radio';
 export * from './components/radio-card';
 export * from './components/radio-group';
