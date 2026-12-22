@@ -116,6 +116,7 @@ export * from './components/textarea';
 export * from './components/textarea-field';
 export * from './components/theme-options';
 export * from './components/theme-toggle';
+export * from './components/timeline';
 export * from './components/toast';
 export * from './components/toggle';
 export * from './components/toggle-field';
