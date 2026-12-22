@@ -21,6 +21,7 @@ export * from './components/chip';
 export * from './components/code-input';
 export * from './components/combobox';
 export * from './components/combobox-field';
+export * from './components/composer';
 export * from './components/date-field';
 export * from './components/date-input';
 export * from './components/date-picker-day';
