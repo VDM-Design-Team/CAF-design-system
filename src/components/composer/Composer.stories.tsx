@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { Alert } from '../alert';
+import { AttachmentPill } from '../attachment-pill';
 import { Button } from '../button';
 import { CheckboxField } from '../checkbox-field';
-import { FileChip, formatFileSize } from '../file-chip';
 import { Icon } from '../icon';
 import { Composer, type ComposerMode } from './Composer';
 
@@ -95,10 +95,9 @@ function DisputeComposer({ onSend, failFirst = false }: { onSend: (text: string)
         ) : undefined
       }
       attachments={files.map((file) => (
-        <FileChip
+        <AttachmentPill
           key={file.name}
           fileName={file.name}
-          meta={formatFileSize(file.size)}
           onRemove={() => setFiles(files.filter((f) => f !== file))}
         />
       ))}
@@ -125,11 +124,13 @@ export const Playground: Story = {
     const text = canvas.getByRole('textbox', { name: 'Reply to Brightdesk Studio' });
     const send = canvas.getByRole('button', { name: 'Send reply' });
 
-    // Empty: Send shows the error and describes the text with it.
+    // Empty: Send shows the error, describes the text with it (then the hint) and moves focus to the text,
+    // so a screen reader reads the error.
     await userEvent.click(send);
     await expect(args.onSend).not.toHaveBeenCalled();
     await expect(text).toHaveAttribute('aria-invalid', 'true');
-    await expect(text).toHaveAccessibleDescription('Write a message first.');
+    await expect(text).toHaveAccessibleDescription('Write a message first. Brightdesk Studio gets an email.');
+    await expect(text).toHaveFocus();
 
     // Attach: the picker's files show as a list, and can be removed.
     const input = canvasElement.querySelector<HTMLInputElement>('input[type="file"]')!;
@@ -140,9 +141,15 @@ export const Playground: Story = {
     ]);
     const files = canvas.getByRole('list', { name: 'Attachments' });
     await expect(within(files).getAllByRole('listitem')).toHaveLength(2);
-    await expect(files).toHaveTextContent('trace-request.pdf2 KB');
+    await expect(files).toHaveTextContent('trace-request.pdf');
+    await expect(files).toHaveTextContent('notes.txt');
+    // Removing a file moves focus to the × before it, and after the last one to Attach.
     await userEvent.click(within(files).getByRole('button', { name: 'Remove notes.txt' }));
     await expect(within(files).getAllByRole('listitem')).toHaveLength(1);
+    await expect(within(files).getByRole('button', { name: 'Remove trace-request.pdf' })).toHaveFocus();
+    await userEvent.click(within(files).getByRole('button', { name: 'Remove trace-request.pdf' }));
+    await expect(canvas.queryByRole('list', { name: 'Attachments' })).toBeNull();
+    await expect(canvas.getByRole('button', { name: 'Attach' })).toHaveFocus();
 
     // Typing clears the error; ⌘/Ctrl + Enter sends.
     await userEvent.type(text, 'We’ve asked our bank to trace the payment.');
@@ -157,6 +164,11 @@ export const Playground: Story = {
     await expect(within(region).getByRole('button', { name: 'Internal note' })).toHaveAttribute('aria-pressed', 'true');
     await expect(canvas.getByRole('region', { name: 'Internal note' })).toHaveAttribute('data-mode', 'note');
     await expect(canvas.getByRole('textbox', { name: 'Internal note' })).toBeVisible();
+    // The placeholder takes the note's warning content colour (text.subtle is under 4.5:1 on the tint).
+    const noteContent = tokenColour('accent-warning-tonal-content-default');
+    await expect(getComputedStyle(canvas.getByRole('textbox', { name: 'Internal note' }), '::placeholder').color).toBe(
+      noteContent,
+    );
     await expect(canvas.getByRole('button', { name: 'Add note' })).toBeVisible();
     await expect(canvas.queryByRole('checkbox')).toBeNull();
   },
@@ -201,6 +213,40 @@ export const Minimal: Story = {
   },
 };
 
+/** In a flex row (beside a side panel, or in a column that doesn't stretch): Composer fills it, it doesn't shrink to nothing. */
+export const InAFlexRow: Story = {
+  args: { showModes: false, placeholder: 'Write a reply' },
+  render: (args) => (
+    <div data-row="" className="flex">
+      <Composer {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const row = canvasElement.querySelector<HTMLElement>('[data-row]')!;
+    const section = canvasElement.querySelector('section')!;
+    await expect(section.getBoundingClientRect().width).toBe(row.getBoundingClientRect().width);
+  },
+};
+
+/** Two files written as a fragment: one list item each. */
+export const AttachmentsAsAFragment: Story = {
+  render: (args) => (
+    <Composer
+      {...args}
+      attachments={
+        <>
+          <AttachmentPill fileName="bank-statement-nov.pdf" onRemove={() => {}} />
+          <AttachmentPill fileName="costs-2026-11.csv" onRemove={() => {}} />
+        </>
+      }
+    />
+  ),
+  play: async ({ canvas }) => {
+    const files = canvas.getByRole('list', { name: 'Attachments' });
+    await expect(within(files).getAllByRole('listitem')).toHaveLength(2);
+  },
+};
+
 /* ── Reply, note, error and disabled, in Light and Dark ───────────────── */
 
 const grid = (theme: 'light' | 'dark'): Story => ({
@@ -211,7 +257,7 @@ const grid = (theme: 'light' | 'dark'): Story => ({
         label="Reply"
         heading="Reply"
         defaultValue="We’ve asked our bank to trace the payment."
-        attachments={<FileChip fileName="trace-request.pdf" meta="2 KB" onRemove={() => {}} />}
+        attachments={<AttachmentPill fileName="trace-request.pdf" onRemove={() => {}} />}
         onFilesSelected={() => {}}
         hint="Brightdesk Studio gets an email."
       />

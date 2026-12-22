@@ -24,21 +24,42 @@ import { SegmentedControl, SegmentedControlItem } from '../segmented-control';
  *   while there is an `error`.
  *   - The text: a bare textarea, Body/md (design: 15px), 4 rows, grows by
  *     dragging. `value` / `defaultValue` / `onValueChange`. `label` names it
- *     (required; the design has no visible label), `placeholder`.
- *   - `attachments`: AttachmentPills (or FileChips) for files picked but not
- *     sent, 6px apart, as a list named "Attachments".
+ *     (required; the design has no visible label), `placeholder`. In note
+ *     mode the placeholder takes accent.warning.tonal.content: text.subtle is
+ *     under 4.5:1 on the tint (4.43 Light, 3.38 Dark).
+ *   - `attachments`: AttachmentPills for files picked but not sent (an
+ *     array, or a fragment), 6px apart, as a list named `attachmentsLabel`
+ *     ("Attachments").
  *   - `children`: options under the text, such as the reply's "Ask the
  *     partner for information" CheckboxField.
  *   - The bar: Attach (a small text Button with the attach icon; it opens the
  *     file picker, `accept` and `multiple`, and calls `onFilesSelected`), the
- *     `hint` in Caption/md text.secondary, and Send (`sendLabel`, a Button;
+ *     `hint` in Caption/md text.secondary (it describes the text, after the
+ *     error), and Send (`sendLabel`, a Button;
  *     `busy` shows its spinner). ⌘/Ctrl + Enter in the text sends too.
  * - `note` mode: the box takes the warning tonal surface and its outline
  *   border, so a note can't pass for a reply (design: `.composer[data-note]`).
  * - `error`: the message under the box, as FormField's: the alert icon and
  *   Caption/md-semibold in accent.critical.tonal.content. It makes the text
  *   `aria-invalid` and describes it.
+ * - Focus: when an `error` appears while Send has focus (an empty Send), focus
+ *   moves to the text, so a screen reader reads the error. Removing a file
+ *   moves focus to the × that takes its place, else the one before it, else
+ *   Attach (else the text), as after a deleted row, so a keyboard user isn't
+ *   sent back to the top of the page. Apps can't do either: the text and
+ *   Attach are Composer's.
+ * - It is `w-full`: a query container takes no width from its content, so in
+ *   a flex row it would shrink to nothing.
  */
+
+/* The files in `attachments`, with fragments opened: `attachments={<>…</>}` lists each file, not 1. */
+function files(node: React.ReactNode): React.ReactNode[] {
+  return React.Children.toArray(node).flatMap((child) =>
+    React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment
+      ? files(child.props.children)
+      : [child],
+  );
+}
 
 export type ComposerMode = 'reply' | 'note';
 
@@ -64,8 +85,10 @@ export interface ComposerProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   placeholder?: string;
-  /** Files picked but not sent: AttachmentPills or FileChips. */
+  /** Files picked but not sent: AttachmentPills (an array, or a fragment): one list item each. */
   attachments?: React.ReactNode;
+  /** The attachments list's name. Default "Attachments". */
+  attachmentsLabel?: string;
   /** Called with the files picked in Attach's file picker. Without it, there is no Attach. */
   onFilesSelected?: (files: File[]) => void;
   /** The file picker's `accept`. */
@@ -103,6 +126,7 @@ export const Composer = React.forwardRef<HTMLElement, ComposerProps>(function Co
     onValueChange,
     placeholder,
     attachments,
+    attachmentsLabel = 'Attachments',
     onFilesSelected,
     accept,
     attachLabel = 'Attach',
@@ -122,7 +146,12 @@ export const Composer = React.forwardRef<HTMLElement, ComposerProps>(function Co
   const id = React.useId();
   const headingId = `${id}-heading`;
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
   const fileInput = React.useRef<HTMLInputElement>(null);
+  const textRef = React.useRef<HTMLTextAreaElement>(null);
+  const listRef = React.useRef<HTMLUListElement>(null);
+  const attachRef = React.useRef<HTMLButtonElement>(null);
+  const sendRef = React.useRef<HTMLButtonElement>(null);
 
   const [modeState, setModeState] = React.useState<ComposerMode>(defaultMode);
   const mode = modeProp ?? modeState;
@@ -140,7 +169,30 @@ export const Composer = React.forwardRef<HTMLElement, ComposerProps>(function Co
   };
 
   const invalid = error !== undefined && error !== null && error !== false && error !== '';
-  const files = React.Children.toArray(attachments);
+  const fileChips = files(attachments);
+
+  /* An empty Send: the error appears while Send has focus, so focus moves to the text it describes. */
+  const wasInvalid = React.useRef(invalid);
+  React.useEffect(() => {
+    if (invalid && !wasInvalid.current && document.activeElement === sendRef.current) textRef.current?.focus();
+    wasInvalid.current = invalid;
+  }, [invalid]);
+
+  /* A file removed by a button in its item: if focus went with it, it moves to the item that takes
+     its place, else the one before, else Attach, else the text. */
+  const pressedAt = React.useRef<number | null>(null);
+  const lastCount = React.useRef(fileChips.length);
+  React.useLayoutEffect(() => {
+    const at = pressedAt.current;
+    const removed = fileChips.length < lastCount.current;
+    pressedAt.current = null;
+    lastCount.current = fileChips.length;
+    const active = document.activeElement;
+    if (at === null || !removed || (active && active !== document.body)) return;
+    const items = listRef.current?.children ?? [];
+    const next = items[Math.min(at, items.length - 1)]?.querySelector<HTMLElement>('button');
+    (next ?? attachRef.current ?? textRef.current)?.focus();
+  }, [fileChips.length]);
   const labels = { reply: 'Reply to partner', note: 'Internal note', group: 'Message type', ...modeLabels };
   const Heading = `h${headingLevel}` as const;
   const send = () => {
@@ -153,7 +205,7 @@ export const Composer = React.forwardRef<HTMLElement, ComposerProps>(function Co
       aria-labelledby={heading ? headingId : undefined}
       aria-label={heading ? undefined : label}
       data-mode={mode}
-      className={cn('@container flex flex-col gap-3', className)}
+      className={cn('@container flex w-full flex-col gap-3', className)}
       {...props}
     >
       {(heading || showModes) && (
@@ -200,9 +252,10 @@ export const Composer = React.forwardRef<HTMLElement, ComposerProps>(function Co
         )}
       >
         <textarea
+          ref={textRef}
           aria-label={label}
           aria-invalid={invalid || undefined}
-          aria-describedby={invalid ? errorId : undefined}
+          aria-describedby={[invalid && errorId, hint && hintId].filter(Boolean).join(' ') || undefined}
           rows={4}
           value={value}
           placeholder={placeholder}
@@ -217,11 +270,20 @@ export const Composer = React.forwardRef<HTMLElement, ComposerProps>(function Co
           className={cn(
             'block w-full min-w-0 resize-y bg-transparent p-0 text-body-md-regular text-text-primary outline-hidden',
             'placeholder:text-text-subtle disabled:cursor-not-allowed disabled:text-text-disabled',
+            note && !disabled && 'placeholder:text-accent-warning-tonal-content-default',
           )}
         />
-        {files.length > 0 && (
-          <ul aria-label="Attachments" className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-            {files.map((file, i) => (
+        {fileChips.length > 0 && (
+          <ul
+            ref={listRef}
+            aria-label={attachmentsLabel}
+            className="m-0 flex list-none flex-wrap gap-1.5 p-0"
+            onClickCapture={(event) => {
+              const target = event.target as Node;
+              pressedAt.current = Array.from(event.currentTarget.children).findIndex((li) => li.contains(target));
+            }}
+          >
+            {fileChips.map((file, i) => (
               <li key={i} className="min-w-0">
                 {file}
               </li>
@@ -247,6 +309,7 @@ export const Composer = React.forwardRef<HTMLElement, ComposerProps>(function Co
                 }}
               />
               <Button
+                ref={attachRef}
                 type="button"
                 variant="text"
                 size="small"
@@ -258,10 +321,10 @@ export const Composer = React.forwardRef<HTMLElement, ComposerProps>(function Co
               </Button>
             </>
           )}
-          <span data-composer-hint="" className="mr-auto min-w-0 text-caption-md-regular text-text-secondary">
+          <span id={hint ? hintId : undefined} data-composer-hint="" className="mr-auto min-w-0 text-caption-md-regular text-text-secondary">
             {hint}
           </span>
-          <Button type="button" busy={busy} disabled={disabled} onClick={send}>
+          <Button ref={sendRef} type="button" busy={busy} disabled={disabled} onClick={send}>
             {sendLabel ?? (note ? 'Add note' : 'Send reply')}
           </Button>
         </div>
