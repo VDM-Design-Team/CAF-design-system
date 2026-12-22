@@ -215,7 +215,7 @@ came from. Storybook is the reference now. A component that a second brand needs
 | `FormSectionHeader` | Form → `Form / Section Header`, `Form / Section Header – Action` | Components/FormSectionHeader |
 | `Textarea` | Form → `_Textarea` | Components/Textarea |
 | `TextareaField` | Form → `Form / Field – Textarea` | Components/TextareaField |
-| `DateInput` | Form → `_Date Input`: a typed or pasted `yyyy-mm-dd`, or picked in `Date Picker / Calendar` | Components/DateInput |
+| `DateInput` | Form → `_Date Input`: a button with the written date that opens the Calendar | Components/DateInput |
 | `DateField` | Form → `Form / Field – Date` | Components/DateField |
 | `Combobox` | Form → `_Combobox Input` + `Select / Menu` (composed) | Components/Combobox |
 | `ComboboxField` | Form → `Form / Field – Combobox` | Components/ComboboxField |
@@ -355,7 +355,8 @@ came from. Storybook is the reference now. A component that a second brand needs
 </FormTabNavigation>
 
 <Calendar value={dueDate} onChange={setDueDate} />                // one month, weeks from Monday
-<RangeCalendar value={period} onChange={setPeriod} />             // two months; onChange({ start, end })
+<Calendar value={day} onChange={setDay} max={today} />            // days after today unavailable
+<RangeCalendar value={period} onChange={setPeriod} />             // presets + one month; onChange({ start, end })
 
 <FilterField label="Search costs" placeholder="Search costs..." />   // Type=Search; Filled (with ×) once typed
 <FilterSelect className="w-64" label="Status" allLabel="All Status"
@@ -438,8 +439,8 @@ toast({ type: 'error', message: 'Upload failed.', showAction: true, action: 'Ret
 <Textarea aria-label="Notes" placeholder="Add notes…" />            // _Textarea; rows={4} is Figma's 96px
 <TextareaField label="Notes" name="notes" defaultValue="Monthly team salary, split by cost center." />
 <TextareaField label="Reason" name="reason" required error="Add a reason for the rejection." />
-<DateInput aria-label="Starts At" />                                // Default: placeholder "yyyy-mm-dd"; type it or pick
-<DateInput aria-label="Ends At" onInvalidChange={setBadText} />     // true while typed text isn't a date
+<DateInput aria-label="Starts At" />                                // Default: placeholder "Select date"; shows "Nov 23, 2026"
+<DateInput aria-label="Paid On" max="2026-11-23" hint="Can’t be in the future" />  // later days unavailable
 <DateField label="Starts At" name="startsAt" required defaultValue="2026-09-01" />  // submits "2026-09-01"
 <DateField label="Ends At" name="endsAt" value={endsAt} onValueChange={setEndsAt} />  // yyyy-mm-dd, or null for none
 
@@ -687,18 +688,22 @@ toast({ type: 'error', message: 'Upload failed.', showAction: true, action: 'Ret
   Navigation). It takes the same `TabItem`s and keyboard, with `active` /
   `defaultActive` / `onActiveChange`. The active tab is a raised neutral
   pill, not the blue.
-- `Calendar` is Figma's Date Picker / Calendar: one month, with weeks from
-  Monday and always six rows. `value` / `onChange` (or `defaultValue`) is
+- `Calendar` is one month, with weeks from Monday and always six rows
+  (304 wide since the Dec 2026 restyle). `value` / `onChange` (or `defaultValue`) is
   the chosen day, `month` / `onMonthChange` (or `defaultMonth`) is the
   visible month, and `today` is the day with the ring. The days are one tab
   stop. Arrows, Home / End and Page Up / Page Down (Shift: by year) move
-  the focus, and the view follows it.
-- `RangeCalendar` is Figma's Date Picker / Range: two months that page
-  together. Two picks, in either order, call `onChange({ start, end })`,
-  and Escape drops a half-picked range.
+  the focus, and the view follows it. Days before `min` or after `max` are
+  unavailable. `footer` sits under the days, past a line.
+- `RangeCalendar` is a presets column (Today, Yesterday, Last 7 days, Last
+  30 days, This month, Last month; `presets`) beside one month, with the
+  range written out underneath. A preset sets the range at once; two
+  picks, in either order, call `onChange({ start, end })`, and Escape
+  drops a half-picked range.
 - Both are panels only: `DateInput` and the filter bar put them in a
   Popover. Their days are `DatePickerDay`s, Figma's Date Picker / Day:
-  `today`, `selected`, `inRange` and `outsideMonth` (inactive).
+  `today`, `selected`, `inRange` (with `rangeStart` / `rangeEnd`),
+  `unavailable` and `outsideMonth` (inactive).
 - `FilterField` is Figma's Filter / Field, one control in a list page's
   filter bar. `type="search"` (the default) is a search box with a clear
   (×) button once it is filled (State=Filled). The button and Escape both
@@ -827,25 +832,20 @@ toast({ type: 'error', message: 'Upload failed.', showAction: true, action: 'Ret
   (`aria-invalid`) and Disabled (`disabled`, at Figma's 50% opacity).
   `rows` sets the height. The default of 4 gives Figma's 96px, and the user
   can drag it taller.
-- `DateInput` is Figma's _Date Input: an `<input role="combobox">` that
-  takes a typed or pasted `yyyy-mm-dd`, and whose calendar icon ("Choose
-  date") opens a `Calendar` under it in a Popover. Dates are `yyyy-mm-dd`
-  strings: `value` / `defaultValue` / `onValueChange`, the text it shows,
-  and what `name` submits (through a hidden input). Typed text is checked
-  on blur, on Enter and when the calendar opens: a real date becomes the
-  value; anything else stays as typed, makes the field `aria-invalid`, calls
-  `onInvalidChange(true)` and leaves no date (`onValueChange('')`). ↓ or ↑,
-  Enter with nothing new typed, or the calendar button open the calendar on
-  the date. Enter or a click chooses a day, Escape closes and keeps the
-  text, and focus comes back to the field. `placeholder` defaults to
-  "yyyy-mm-dd", the format to type. `required` sets `aria-required`; check
+- `DateInput` is a `<button role="combobox">` with the calendar icon and
+  the date written out ("Nov 23, 2026"). It opens a `Calendar` under it in
+  a Popover, with Today and Clear (optional fields) in its footer and an
+  optional `hint`. Dates are `yyyy-mm-dd` strings: `value` /
+  `defaultValue` / `onValueChange`, `min` / `max`, and what `name` submits
+  (through a hidden input). The date is picked, not typed. Enter, Space,
+  ↓ or ↑ open the calendar on the date; Enter or a click chooses a day,
+  Escape closes, and focus comes back to the field. `placeholder` defaults
+  to "Select date". `required` sets `aria-required` and hides Clear; check
   it on submit.
 - `TextareaField` and `DateField` are Figma's Form / Field – Textarea and
   Form / Field – Date: FormField around a Textarea or a DateInput, like
   TextField and SelectField. `label`, `required`, `helper` and `error`
   belong to the field. Every other prop, and the ref, go to the control.
-  DateField shows "Enter a date as yyyy-mm-dd." in place of the helper or
-  `error` while its typed text isn't a date.
 - `Combobox` is the searchable select. Typing filters `options` (strings or
   `{ value, label }`), and Enter or a click chooses. `value` /
   `defaultValue` / `onValueChange` hold the choice (`null` for none), and

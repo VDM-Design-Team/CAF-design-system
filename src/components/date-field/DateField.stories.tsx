@@ -20,8 +20,9 @@ const meta = {
           'pasted `yyyy-mm-dd` and opens the Calendar. `label` and `required` are the label’s; `helper` is Show ' +
           'Helper + Helper; `error` is the field’s State=Error with its message in the Helper. Typed text that ' +
           'isn’t a date shows the field’s own error, “Enter a date as yyyy-mm-dd.”, in that place until it is ' +
-          'fixed. Every other prop, and the ref (the input), go to the DateInput: `value` / `defaultValue` / ' +
-          '`onValueChange` as `yyyy-mm-dd`, `name` (the date is submitted under it). `className` styles the field.',
+          'fixed; a typed date outside `min` / `max` says which dates it takes. Every other prop, and the ref (the ' +
+          'input), go to the DateInput: `value` / `defaultValue` / `onValueChange` as `yyyy-mm-dd`, `min`, `max`, ' +
+          '`hint`, `name` (the date is submitted under it). `className` styles the field.',
       },
     },
   },
@@ -212,7 +213,7 @@ export const TypedError: Story = {
     await expect(field).toHaveAttribute('aria-invalid', 'true');
     await expect(field).toHaveAccessibleDescription('Enter a date as yyyy-mm-dd.');
     await expect(canvas.queryByText('The day the release goes out.')).not.toBeInTheDocument();
-    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(true);
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(true, 'format');
 
     // Picked instead: the error ends, the Helper comes back.
     await userEvent.click(canvas.getByRole('button', { name: 'Choose date' }));
@@ -222,6 +223,42 @@ export const TypedError: Story = {
     await expect(field).not.toHaveAttribute('aria-invalid');
     await expect(field).toHaveAccessibleDescription('The day the release goes out.');
     await expect(args.onInvalidChange).toHaveBeenLastCalledWith(false);
+  },
+};
+
+/**
+ * A typed date outside `min` / `max` shows which dates the field takes, in
+ * the Helper's place: from and to, on or after, or on or before.
+ */
+export const RangeError: Story = {
+  render: (args) => (
+    <div className="flex flex-col gap-4">
+      <DateField {...args} label="Period From" min="2026-01-01" max="2026-12-31" />
+      <DateField {...args} label="Ends At" min="2026-09-24" />
+      <DateField {...args} label="Invoice Date" max="2026-09-24" hint="Can’t be in the future" />
+    </div>
+  ),
+  play: async ({ args, canvas }) => {
+    const cases = [
+      ['Period From', '2027-01-01', 'Enter a date from 2026-01-01 to 2026-12-31.'],
+      ['Ends At', '2026-09-23', 'Enter a date on or after 2026-09-24.'],
+      ['Invoice Date', '2026-09-25', 'Enter a date on or before 2026-09-24.'],
+    ] as const;
+    for (const [name, typed, message] of cases) {
+      const field = canvas.getByRole('combobox', { name });
+      await userEvent.type(field, typed);
+      await userEvent.tab();
+      await expect(field).toHaveAttribute('aria-invalid', 'true');
+      await expect(field).toHaveAccessibleDescription(message);
+      await expect(args.onInvalidChange).toHaveBeenLastCalledWith(true, 'range');
+    }
+    // A date inside the range ends it.
+    const invoice = canvas.getByRole('combobox', { name: 'Invoice Date' });
+    await userEvent.clear(invoice);
+    await userEvent.type(invoice, '2026-09-24');
+    await userEvent.tab();
+    await expect(invoice).not.toHaveAttribute('aria-invalid');
+    await expect(invoice).not.toHaveAccessibleDescription();
   },
 };
 
