@@ -66,6 +66,15 @@ export const TimelineGroup = React.forwardRef<HTMLElement, TimelineGroupProps>(f
 });
 TimelineGroup.displayName = 'TimelineGroup';
 
+/* The rows in `changes`, with fragments opened: `changes={<>…</>}` counts its rows, not 1. */
+function rows(node: React.ReactNode): React.ReactNode[] {
+  return React.Children.toArray(node).flatMap((child) =>
+    React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment
+      ? rows(child.props.children)
+      : [child],
+  );
+}
+
 export interface TimelineItemProps extends Omit<React.LiHTMLAttributes<HTMLLIElement>, 'children'> {
   /** Who did it: their name, shown as a 32px Avatar with their initials. */
   actor?: string;
@@ -81,7 +90,7 @@ export interface TimelineItemProps extends Omit<React.LiHTMLAttributes<HTMLLIEle
   time?: React.ReactNode;
   /** The machine-readable time (ISO 8601): `time` becomes a `<time>`. */
   dateTime?: string;
-  /** The changed fields: ChangeDiffRows. Adds the count and a "Show changes" link. */
+  /** The changed fields: ChangeDiffRows (an array, or a fragment). Adds the count and a "Show changes" link. */
   changes?: React.ReactNode;
   /** The count before the link. Default "1 field changed" / "N fields changed". */
   changesSummary?: React.ReactNode;
@@ -111,7 +120,7 @@ export const TimelineItem = React.forwardRef<HTMLLIElement, TimelineItemProps>(f
 ) {
   const [open, setOpen] = React.useState(defaultOpen);
   const changesId = `${React.useId()}-changes`;
-  const count = React.Children.toArray(changes).length;
+  const count = rows(changes).length;
   const hasChanges = count > 0;
   const summary = changesSummary ?? `${count} ${count === 1 ? 'field' : 'fields'} changed`;
 

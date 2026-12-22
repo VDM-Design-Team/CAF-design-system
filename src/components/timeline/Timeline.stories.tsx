@@ -120,6 +120,34 @@ export const Playground: Story = {
   },
 };
 
+/** `changes` written as a fragment of rows: the count is the rows', not 1. */
+export const ChangesAsAFragment: Story = {
+  render: () => (
+    <Timeline>
+      <TimelineGroup label="Today">
+        <TimelineItem
+          actor="Jonas Berg"
+          time="09:15"
+          dateTime="2026-12-17T09:15"
+          changes={
+            <>
+              <ChangeDiffRow field="Amount" before="EUR 4,000.00" after="EUR 4,200.00" />
+              <ChangeDiffRow field="Invoice number" before="INV-2291" after="INV-2291-A" />
+            </>
+          }
+        >
+          <strong>Jonas B.</strong> edited cost #1042
+        </TimelineItem>
+      </TimelineGroup>
+    </Timeline>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('2 fields changed')).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Show changes' }));
+    await expect(within(canvas.getByRole('table')).getAllByRole('rowheader')).toHaveLength(2);
+  },
+};
+
 /** About the audit log drawer's width (460 with 24px padding; 384 here): sentences and the diff wrap inside. */
 export const AuditLogWidth: Story = {
   render: () => <CostActivity openFirst />,
