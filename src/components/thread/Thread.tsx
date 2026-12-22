@@ -27,6 +27,9 @@ import { Icon } from '../icon';
  * - **ThreadEvent** is something that happened ("Assigned to Maria
  *   Kyriakou"), in Caption/md text.secondary, after a hollow circle under the
  *   avatars' column, then "on" and the `time`.
+ *
+ * The words are props, for another language: `noteLabel`, `attachmentsLabel`
+ * (the attachments list's name) and ThreadEvent's `timeJoiner`.
  */
 export const Thread = React.forwardRef<HTMLOListElement, React.OlHTMLAttributes<HTMLOListElement>>(function Thread(
   { className, ...props },
@@ -35,6 +38,15 @@ export const Thread = React.forwardRef<HTMLOListElement, React.OlHTMLAttributes<
   return <ol ref={ref} className={cn('m-0 flex list-none flex-col p-0', className)} {...props} />;
 });
 Thread.displayName = 'Thread';
+
+/* The FileChips in `attachments`, with fragments opened: `attachments={<>…</>}` lists each file, not 1. */
+function files(node: React.ReactNode): React.ReactNode[] {
+  return React.Children.toArray(node).flatMap((child) =>
+    React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment
+      ? files(child.props.children)
+      : [child],
+  );
+}
 
 /* Every item but the first has a line above it; the first starts flush with the card's top. */
 const item = 'border-t border-stroke-subtle first:border-t-0 first:pt-0';
@@ -68,8 +80,10 @@ export interface ThreadMessageProps extends TimeProps, Omit<React.LiHTMLAttribut
   badge?: React.ReactNode;
   /** The message. Line breaks in a string are kept. */
   children: React.ReactNode;
-  /** FileChips with `action="download"`. */
+  /** FileChips with `action="download"` (an array, or a fragment): one list item each. */
   attachments?: React.ReactNode;
+  /** The attachments list's name. Default "Attachments". */
+  attachmentsLabel?: string;
   /** An internal note: only the team sees it. */
   note?: boolean;
   /** The note's label. Default "Internal note". */
@@ -86,6 +100,7 @@ export const ThreadMessage = React.forwardRef<HTMLLIElement, ThreadMessageProps>
     dateTime,
     children,
     attachments,
+    attachmentsLabel = 'Attachments',
     note = false,
     noteLabel = 'Internal note',
     className,
@@ -93,7 +108,7 @@ export const ThreadMessage = React.forwardRef<HTMLLIElement, ThreadMessageProps>
   },
   ref,
 ) {
-  const files = React.Children.toArray(attachments);
+  const fileChips = files(attachments);
   return (
     <li ref={ref} data-note={note || undefined} className={cn(item, 'flex gap-3 py-5', className)} {...props}>
       <Avatar name={author} variant={authorVariant} />
@@ -126,9 +141,9 @@ export const ThreadMessage = React.forwardRef<HTMLLIElement, ThreadMessageProps>
         >
           {children}
         </div>
-        {files.length > 0 && (
-          <ul aria-label="Attachments" className="m-0 mt-3 flex max-w-md list-none flex-col gap-2 p-0">
-            {files.map((file, i) => (
+        {fileChips.length > 0 && (
+          <ul aria-label={attachmentsLabel} className="m-0 mt-3 flex max-w-md list-none flex-col gap-2 p-0">
+            {fileChips.map((file, i) => (
               <li key={i}>{file}</li>
             ))}
           </ul>

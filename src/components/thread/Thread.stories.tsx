@@ -122,6 +122,32 @@ export const Playground: Story = {
   },
 };
 
+/** Two attachments written as a fragment: each is its own list item, 8px apart. */
+export const TwoAttachments: Story = {
+  render: () => (
+    <Thread aria-label="Conversation">
+      <ThreadMessage
+        author="Brightdesk Studio"
+        authorRole="Partner"
+        time="Nov 12, 2026 at 10:05"
+        attachments={
+          <>
+            <FileChip fileName="bank-statement-nov.pdf" meta="162 KB" action="download" onDownload={fn()} />
+            <FileChip fileName="remittance-advice.pdf" meta="48 KB" action="download" onDownload={fn()} />
+          </>
+        }
+      >
+        Here are our bank statement and the remittance advice.
+      </ThreadMessage>
+    </Thread>
+  ),
+  play: async ({ canvas }) => {
+    const items = within(canvas.getByRole('list', { name: 'Attachments' })).getAllByRole('listitem');
+    await expect(items).toHaveLength(2);
+    await expect(items[1].getBoundingClientRect().top - items[0].getBoundingClientRect().bottom).toBe(8);
+  },
+};
+
 /** A long message keeps its line breaks, and a long word wraps instead of widening the card. */
 export const LongMessage: Story = {
   decorators: [
