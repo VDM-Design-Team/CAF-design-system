@@ -10,7 +10,7 @@ import { Tabs } from '../../components/tabs';
 import { ToastProvider, useToast } from '../../components/toast';
 import { auditLog, bulkStatusActions, costs, exportMenuItems, type Cost, type CostStatus } from '../fixtures';
 import { CostsTable, sortCosts, type CostSort } from '../costs/CostsTable';
-import { AuditLogsDialog } from '../expand-details/AuditLogs';
+import { AuditLogSheet } from '../expand-details/AuditLogs';
 import { PageHeader } from '../../components/page-header';
 
 /* Costs a page, as the Admin Costs screen (2102:5749) shows them. */
@@ -128,7 +128,7 @@ function BulkCostsPage({ selected: initialSelected = [], menuOpen = false }: Pag
         />
         <Pagination aria-label="Costs pages" page={page} pageCount={pageCount} onPageChange={showPage} />
       </div>
-      <AuditLogsDialog open={audit} onClose={() => setAudit(false)} entries={auditLog} />
+      <AuditLogSheet open={audit} onClose={() => setAudit(false)} entries={auditLog} />
     </main>
   );
 }
@@ -289,10 +289,10 @@ export const ExportWhileSelected: Story = {
     await expect(canvas.getByRole('button', { name: 'Change Status (1)' })).toBeVisible();
     await expectToast(canvasElement, 'Export started. It will appear in Exports when it’s ready.');
 
-    // View Audit Logs opens pattern 08's dialog; Escape brings focus back.
+    // View Audit Logs opens pattern 08's side sheet; Escape brings focus back.
     const audit = canvas.getByRole('button', { name: 'View Audit Logs' });
     await userEvent.click(audit);
-    await screen.findByRole('dialog', { name: 'Audit Logs' });
+    await screen.findByRole('dialog', { name: 'Audit log' });
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await expect(audit).toHaveFocus();

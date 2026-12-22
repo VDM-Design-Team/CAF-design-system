@@ -30,9 +30,6 @@ export const formatDate = (iso: string) => LONG.format(new Date(`${iso.slice(0, 
 /** "2026-08-10" → "Aug 10, 2026" (Announcements, Payment Schedules' "Processed on"). */
 export const formatShortDate = (iso: string) => SHORT.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 
-/** "2026-09-24T00:49" → "2026-09-24 00:49" (Audit Logs' Timestamp). */
-export const formatTimestamp = (iso: string) => iso.replace('T', ' ').slice(0, 16);
-
 /** ("USD", 5130553.37) → "USD 5130553.37", as the Costs table prints amounts (no grouping). */
 export const formatAmount = (currency: Currency, amount: number) => `${currency} ${amount}`;
 
@@ -441,13 +438,6 @@ export const accountLine = (cost: Pick<Cost, 'paymentMethod' | 'account'>) => ({
 
 export type AuditActivity = 'created' | 'updated' | 'deleted';
 
-/** Activity's label and Tag status. Pattern 08 tags Updated as Info; the Admin screen tags it Completed. */
-export const auditActivityTag: Record<AuditActivity, { label: string; status: 'completed' | 'info' | 'error' }> = {
-  created: { label: 'Created', status: 'completed' },
-  updated: { label: 'Updated', status: 'info' },
-  deleted: { label: 'Deleted', status: 'error' },
-};
-
 /** One changed field: a Table / Change Diff row. */
 export interface CostChange {
   field: string;
@@ -463,7 +453,7 @@ export interface AuditLogEntry {
   /** Timestamp, to the minute ("2026-10-08T09:42"). */
   at: string;
   activity: AuditActivity;
-  /** The Before/After table "View Changes" opens. Empty for a deleted cost, which shows an Alert instead. */
+  /** The Before / After rows "Show changes" opens. Empty for a deleted cost: there is nothing to compare. */
   changes: CostChange[];
 }
 

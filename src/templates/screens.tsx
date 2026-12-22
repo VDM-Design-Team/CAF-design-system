@@ -15,7 +15,7 @@ import { AnnouncementsTable } from '../patterns/announcements/AnnouncementsTable
 import { CreateAnnouncementDialog } from '../patterns/announcements/CreateAnnouncementDialog';
 import type { ShellApp } from '../patterns/app-shell/AppShell';
 import { DraftsList } from '../patterns/drafts/DraftsList';
-import { AuditLogsDialog } from '../patterns/expand-details/AuditLogs';
+import { AuditLogSheet } from '../patterns/expand-details/AuditLogs';
 import { FILTER_SLOT, FilterBar, toDateRange, toDayRange, type DayRange } from '../patterns/filters/CostsFilterBar';
 import {
   announcements,
@@ -72,7 +72,7 @@ import { UsersPage } from '../patterns/states/UsersPage';
 /* ── List pages (Templates/List page) ──────────────────────────────────── */
 
 export interface AdminCostsScreenProps {
-  /** Start with the Audit Logs dialog open (Admin / Costs — Audit Logs modal, 2102:5857). */
+  /** Start with the audit log open. */
   auditLogsOpen?: boolean;
 }
 
@@ -82,7 +82,7 @@ export function AdminCostsScreen({ auditLogsOpen = false }: AdminCostsScreenProp
   return (
     <>
       <CostsListPage as="div" rows={costs} audience="admin" today={LIST_TODAY} onViewAuditLogs={() => setAudit(true)} />
-      <AuditLogsDialog open={audit} onClose={() => setAudit(false)} entries={auditLog} />
+      <AuditLogSheet open={audit} onClose={() => setAudit(false)} entries={auditLog} />
     </>
   );
 }

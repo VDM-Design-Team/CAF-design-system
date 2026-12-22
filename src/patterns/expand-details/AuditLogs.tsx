@@ -1,165 +1,110 @@
 import * as React from 'react';
-import { Alert } from '../../components/alert';
-import { Button } from '../../components/button';
-import { ChangeDiff, ChangeDiffRow } from '../../components/change-diff';
+import { ChangeDiffRow } from '../../components/change-diff';
 import { IconButton } from '../../components/icon-button';
-import { ModalDialog } from '../../components/modal-dialog';
 import { Pagination } from '../../components/pagination';
-import { TableCell } from '../../components/table-cell';
-import { TableHeaderCell } from '../../components/table-header-cell';
-import { TableHeaderRow } from '../../components/table-header-row';
-import { TableList } from '../../components/table-list';
-import { TableRow } from '../../components/table-row';
-import { Tag } from '../../components/tag';
-import { auditActivityTag, formatTimestamp, type AuditLogEntry } from '../fixtures';
+import { SideSheet } from '../../components/side-sheet';
+import { Timeline, TimelineGroup, TimelineItem } from '../../components/timeline';
+import { formatShortDate, type AuditLogEntry } from '../fixtures';
 
 /**
- * AuditLogTable and AuditLogsDialog — story-level compositions, not DS
- * components: the Audit Logs of pattern 08 (Patterns – Admin 526:5189, step 3),
- * which Figma draws as `_Pattern Content / Audit Logs` in the Content slot of
- * a `Modal / Dialog` (Size=Large, 526:4980), with Show Actions on: a Refresh
- * beside ×, as the Audit Logs screen (2102:5857) draws it.
+ * AuditLogTimeline and AuditLogSheet — story-level compositions, not DS
+ * components: the audit log of pattern 08, as the new CAF design draws it
+ * (Dec 2026): a Timeline in a small SideSheet. It was a table in a large
+ * ModalDialog.
  *
- * AuditLogTable, Figma → code:
- * - Header Row: a TableHeaderRow (Table / Header Row, Show Actions) of Table /
- *   Header Cells, not sortable: Cost ID, User, Timestamp, Activity, and the
- *   empty Actions column; the table is a TableList.
- * - Row: Table / Cell Text ("#32430"), Table / Cell Two Line (name over
- *   email), Text (the timestamp), a Tag (Activity: Created, Updated, Deleted;
- *   `auditActivityTag`), and a Button / Small (Text): "View Changes", which
- *   reads "Hide Changes" while the entry is open.
- * - Detail: a row under the entry with Table / Change Diff (one Change Diff
- *   Row per changed field), or, for a deleted record, nothing to compare: a
- *   compact Error Alert, "This cost was deleted".
- *
- * The button is a disclosure: `aria-expanded`, and `aria-controls` pointing
- * at the detail row. Its name starts with its visible text and adds the entry
- * ("View Changes for #32430, Updated, 2026-10-08 09:42"), so the buttons in
- * the table don't share a name.
- *
- * Controlled: the owner keeps which entries are open (`openIds`).
+ * AuditLogTimeline: the entries under their day ("Oct 8, 2026"), newest
+ * first. An entry is a TimelineItem: who did it, a sentence ("Admin Account
+ * updated cost #32430") and the time. "Show changes" opens a ChangeDiff under
+ * the entry. A deleted cost has nothing to compare: the sentence says it.
  */
-export interface AuditLogTableProps extends Omit<React.TableHTMLAttributes<HTMLTableElement>, 'children'> {
-  /** The entries to show, in order. */
+export interface AuditLogTimelineProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'> {
+  /** The entries to show, newest first. */
   entries: readonly AuditLogEntry[];
-  /** The ids of the entries whose changes are showing. */
-  openIds?: readonly string[];
-  /** Called with the new open ids. */
-  onOpenChange?: (ids: string[]) => void;
+  /** Ids of the entries whose changes show at first. */
+  defaultOpenIds?: readonly string[];
 }
 
-export const AuditLogTable = React.forwardRef<HTMLTableElement, AuditLogTableProps>(function AuditLogTable(
-  { entries, openIds = [], onOpenChange, className, 'aria-label': ariaLabel = 'Audit log', ...table },
-  ref,
-) {
-  const baseId = React.useId();
-  const open = new Set(openIds);
-  const toggle = (id: string) => onOpenChange?.(open.has(id) ? openIds.filter((x) => x !== id) : [...openIds, id]);
+/** The entries by day, in the order they come. */
+function byDay(entries: readonly AuditLogEntry[]) {
+  const days = new Map<string, AuditLogEntry[]>();
+  for (const entry of entries) {
+    const day = entry.at.slice(0, 10);
+    days.set(day, [...(days.get(day) ?? []), entry]);
+  }
+  return [...days];
+}
 
+export function AuditLogTimeline({ entries, defaultOpenIds = [], ...props }: AuditLogTimelineProps) {
   return (
-    <TableList
-      ref={ref}
-      aria-label={ariaLabel}
-      className={className}
-      {...table}
-      header={
-        <TableHeaderRow showActions>
-          {['Cost ID', 'User', 'Timestamp', 'Activity'].map((label) => (
-            <TableHeaderCell key={label}>{label}</TableHeaderCell>
+    <Timeline {...props}>
+      {byDay(entries).map(([day, items]) => (
+        <TimelineGroup key={day} label={formatShortDate(day)}>
+          {items.map((entry) => (
+            <TimelineItem
+              key={entry.id}
+              data-id={entry.id}
+              actor={entry.user.name}
+              time={entry.at.slice(11, 16)}
+              dateTime={entry.at}
+              defaultOpen={defaultOpenIds.includes(entry.id)}
+              changes={entry.changes.map((change) => (
+                <ChangeDiffRow key={change.field} field={change.field} before={change.before} after={change.after} />
+              ))}
+            >
+              <strong>{entry.user.name}</strong> {entry.activity} cost #{entry.costId}
+            </TimelineItem>
           ))}
-        </TableHeaderRow>
-      }
-    >
-      {entries.map((entry) => {
-        const isOpen = open.has(entry.id);
-        const detailsId = `${baseId}-changes-${entry.id}`;
-        const activity = auditActivityTag[entry.activity];
-        const when = formatTimestamp(entry.at);
-        const label = isOpen ? 'Hide Changes' : 'View Changes';
-        return (
-          <React.Fragment key={entry.id}>
-            <TableRow data-id={entry.id}>
-              <TableCell>#{entry.costId}</TableCell>
-              <TableCell type="two-line" primary={entry.user.name} secondary={entry.user.email} />
-              <TableCell>{when}</TableCell>
-              <TableCell type="tag">
-                <Tag status={activity.status}>{activity.label}</Tag>
-              </TableCell>
-              <TableCell type="actions" className="w-1 whitespace-nowrap">
-                <Button
-                  variant="text"
-                  size="small"
-                  aria-label={`${label} for #${entry.costId}, ${activity.label}, ${when}`}
-                  aria-expanded={isOpen}
-                  aria-controls={isOpen ? detailsId : undefined}
-                  onClick={() => toggle(entry.id)}
-                >
-                  {label}
-                </Button>
-              </TableCell>
-            </TableRow>
-            {isOpen && (
-              <TableRow id={detailsId} data-details-for={entry.id}>
-                <TableCell type="custom" colSpan={5}>
-                  {entry.activity === 'deleted' ? (
-                    <Alert type="error" size="compact" message="This cost was deleted" />
-                  ) : (
-                    <ChangeDiff aria-label={`Changes to cost #${entry.costId}`}>
-                      {entry.changes.map((change) => (
-                        <ChangeDiffRow key={change.field} field={change.field} before={change.before} after={change.after} />
-                      ))}
-                    </ChangeDiff>
-                  )}
-                </TableCell>
-              </TableRow>
-            )}
-          </React.Fragment>
-        );
-      })}
-    </TableList>
+        </TimelineGroup>
+      ))}
+    </Timeline>
   );
-});
-AuditLogTable.displayName = 'AuditLogTable';
+}
 
-/** Entries per page in the dialog: Figma shows four. */
-export const AUDIT_PAGE_SIZE = 4;
+/** Entries per page in the sheet: about a screen's worth. */
+export const AUDIT_PAGE_SIZE = 8;
 
-export interface AuditLogsDialogProps {
+export interface AuditLogSheetProps {
   open: boolean;
   onClose: () => void;
-  /** Every entry, newest first; the dialog pages through them. */
+  /** Every entry, newest first; the sheet pages through them. */
   entries: readonly AuditLogEntry[];
-  /** Entries open at first (Figma's step 3 shows the first two). */
+  /** Ids of the entries whose changes show at first. */
   defaultOpenIds?: readonly string[];
-  /** The header's Refresh (Modal / Dialog's Show Actions): load the entries again. */
+  /** The header's Refresh: load the entries again. */
   onRefresh?: () => void;
 }
 
 /**
- * The wide dialog View Audit Logs opens: Modal / Dialog, Size=Large, titled
- * "Audit Logs", with Refresh before Close (Show Actions: Button / Icon, Ghost,
- * 32, ArrowsClockwise; it calls `onRefresh`), the table, and Pagination under
- * it (Figma's Pagination Row). Changing the page keeps the open entries open
- * when you come back.
+ * What View Audit Logs opens: a small SideSheet titled "Audit log", with
+ * Refresh before Close, the timeline, and Pagination under it. A new page
+ * starts at its top.
  */
-export function AuditLogsDialog({ open, onClose, entries, defaultOpenIds = [], onRefresh }: AuditLogsDialogProps) {
+export function AuditLogSheet({ open, onClose, entries, defaultOpenIds, onRefresh }: AuditLogSheetProps) {
   const [page, setPage] = React.useState(1);
-  const [openIds, setOpenIds] = React.useState<string[]>([...defaultOpenIds]);
+  const topRef = React.useRef<HTMLDivElement>(null);
   const pageCount = Math.max(1, Math.ceil(entries.length / AUDIT_PAGE_SIZE));
   const shown = entries.slice((page - 1) * AUDIT_PAGE_SIZE, page * AUDIT_PAGE_SIZE);
 
   return (
-    <ModalDialog
+    <SideSheet
       open={open}
       onClose={onClose}
-      title="Audit Logs"
-      size="large"
+      title="Audit log"
+      size="small"
       actions={<IconButton icon="arrows-clockwise" label="Refresh" onClick={onRefresh} />}
     >
-      <div className="flex flex-col gap-4">
-        <AuditLogTable entries={shown} openIds={openIds} onOpenChange={setOpenIds} />
-        <Pagination aria-label="Audit log pages" page={page} pageCount={pageCount} onPageChange={setPage} />
+      <div ref={topRef} className="flex scroll-mt-6 flex-col gap-4">
+        <AuditLogTimeline entries={shown} defaultOpenIds={defaultOpenIds} />
+        <Pagination
+          aria-label="Audit log pages"
+          page={page}
+          pageCount={pageCount}
+          onPageChange={(next) => {
+            setPage(next);
+            topRef.current?.scrollIntoView({ block: 'start' });
+          }}
+        />
       </div>
-    </ModalDialog>
+    </SideSheet>
   );
 }

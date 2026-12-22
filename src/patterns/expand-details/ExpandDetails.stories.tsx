@@ -5,7 +5,7 @@ import { Button } from '../../components/button';
 import { auditLog, costs } from '../fixtures';
 import { CostsTable } from '../costs/CostsTable';
 import { PageHeader } from '../../components/page-header';
-import { AuditLogsDialog } from './AuditLogs';
+import { AuditLogSheet } from './AuditLogs';
 
 /* Pattern 08's costs: the library's 32430 (its six-line breakdown) and the rows around it. */
 const ROWS = costs.slice(0, 4);
@@ -13,11 +13,11 @@ const ROWS = costs.slice(0, 4);
 interface PageProps {
   /** Costs expanded at first. */
   expanded?: string[];
-  /** The Audit Logs dialog open at first. */
+  /** The audit log open at first. */
   auditOpen?: boolean;
   /** Audit log entries whose changes show at first. */
   auditOpenIds?: string[];
-  /** The Audit Logs header's Refresh. */
+  /** The audit log header's Refresh. */
   onRefresh?: () => void;
 }
 
@@ -35,7 +35,7 @@ function CostsWithHistory({ expanded: initialExpanded = [], auditOpen = false, a
         }
       />
       <CostsTable rows={ROWS} expandable expandedIds={expanded} onExpandedChange={setExpanded} />
-      <AuditLogsDialog
+      <AuditLogSheet
         open={audit}
         onClose={() => setAudit(false)}
         entries={auditLog}
@@ -58,10 +58,9 @@ const meta = {
           '**08 · Expand for details & change history** (Patterns – Admin, 526:5189): rows show a summary ' +
           '(TableAccountDetails) and open in place to reveal more, so the user keeps their place. The caret ' +
           '(TableExpandButton) opens a cost’s breakdown under its row; several rows can be open. View Audit Logs opens ' +
-          'the log in a large ModalDialog, with Refresh beside × (Show Actions): “View Changes” opens a Field / ' +
-          'Before / After ChangeDiff under the entry and reads “Hide Changes”; a deleted record shows a compact Error ' +
-          'Alert instead. Built from CostsTable and the ' +
-          'AuditLogTable composition (`src/patterns/expand-details/AuditLogs.tsx`).',
+          'the log in a small SideSheet, with Refresh beside ×: a Timeline of who did what, by day. “Show changes” ' +
+          'opens a Field / Before / After ChangeDiff under the entry. Built from CostsTable and the ' +
+          'AuditLogTimeline composition (`src/patterns/expand-details/AuditLogs.tsx`).',
       },
     },
   },
@@ -125,79 +124,96 @@ export const ExpandForDetails: Story = {
   },
 };
 
-/** Step 3: View Audit Logs → View Changes opens a Before/After table, or an Alert for a deleted record. */
+/** Step 3: View Audit Logs → the log in a side sheet; Show changes opens a Before / After table under the entry. */
 export const AuditLogsViewChanges: Story = {
-  name: 'Audit logs: view changes',
+  name: 'Audit log: show changes',
   args: { onRefresh: fn() },
-  // The dialog it opens makes the docs page inert.
+  // The sheet it opens makes the docs page inert.
   tags: ['!autodocs'],
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     const opener = canvas.getByRole('button', { name: 'View Audit Logs' });
     await userEvent.click(opener);
-    const dialog = await screen.findByRole('dialog', { name: 'Audit Logs' });
+    const sheet = await screen.findByRole('dialog', { name: 'Audit log' });
+    await expect(getComputedStyle(sheet).maxWidth).toBe('448px');
 
-    // The header's actions (Show Actions): Refresh, then ×, 4px apart. Refresh asks for the entries again.
-    const actions = dialog.querySelector<HTMLElement>('[data-part="header-actions"]')!;
+    // The header's actions: Refresh, then ×, 4px apart. Refresh asks for the entries again.
+    const actions = sheet.querySelector<HTMLElement>('[data-part="header-actions"]')!;
     const [refresh, close] = within(actions).getAllByRole('button');
     await expect(refresh).toHaveAccessibleName('Refresh');
     await expect(close).toHaveAccessibleName('Close');
     await expect(close.getBoundingClientRect().left - refresh.getBoundingClientRect().right).toBe(4);
     await userEvent.click(refresh);
     await expect(args.onRefresh).toHaveBeenCalledOnce();
-    const log = within(dialog).getByRole('table', { name: 'Audit log' });
-    const headers = within(log).getAllByRole('columnheader').map((th) => th.textContent);
-    await expect(headers).toEqual(['Cost ID', 'User', 'Timestamp', 'Activity', 'Actions']);
-    await expect(within(log).getByText(ref('32430'))).toBeVisible();
-    await expect(within(log).getByText('2026-10-08 09:42')).toBeVisible();
 
-    // View Changes: a Field / Before / After table under the entry, and the button reads Hide Changes.
-    const view = within(log).getByRole('button', { name: `View Changes for ${ref('32430')}, Updated, 2026-10-08 09:42` });
-    await userEvent.click(view);
-    await expect(view).toHaveAttribute('aria-expanded', 'true');
-    await expect(view).toHaveTextContent('Hide Changes');
-    await expect(view).toHaveAccessibleName(`Hide Changes for ${ref('32430')}, Updated, 2026-10-08 09:42`);
-    const diff = within(dialog).getByRole('table', { name: `Changes to cost ${ref('32430')}` });
-    await expect(view).toHaveAttribute('aria-controls', diff.closest('tr[data-details-for]')!.id);
+    // Eight entries, under their days, newest first.
+    const days = () => within(sheet).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    await expect(days()).toEqual(['Oct 8, 2026', 'Oct 7, 2026', 'Oct 6, 2026', 'Sep 24, 2026']);
+    await expect(sheet.querySelectorAll('[data-id]')).toHaveLength(8);
+    const entry = sheet.querySelector<HTMLElement>('[data-id="log-12"]')!;
+    await expect(entry).toHaveTextContent(`Admin Account updated cost ${ref('32430')}`);
+    await expect(within(entry).getByText('09:42')).toHaveAttribute('datetime', '2026-10-08T09:42');
+
+    // Show changes: a Field / Before / After table under the entry. It fits the sheet.
+    const show = within(entry).getByRole('button', { name: 'Show changes' });
+    await userEvent.click(show);
+    await expect(show).toHaveAttribute('aria-expanded', 'true');
+    await expect(show).toHaveTextContent('Hide changes');
+    const diff = within(entry).getByRole('table');
     await expect(within(diff).getByRole('rowheader', { name: 'Status' })).toBeVisible();
     await expect(diff.querySelector('del')).toHaveTextContent('Unknown');
     await expect(diff.querySelector('ins')).toHaveTextContent('Pending');
+    const body = sheet.querySelector<HTMLElement>('[data-part="body"]')!;
+    await expect(body.scrollWidth).toBe(body.clientWidth);
 
-    // A deleted record has nothing to compare: a compact Error Alert.
-    await userEvent.click(within(log).getByRole('button', { name: new RegExp(`^View Changes for ${ref('32418')}`) }));
-    await expect(within(dialog).getByRole('alert')).toHaveTextContent('This cost was deleted');
+    // A deleted cost has nothing to compare: the sentence says it.
+    const deleted = sheet.querySelector<HTMLElement>('[data-id="log-11"]')!;
+    await expect(deleted).toHaveTextContent(`Maria Santos deleted cost ${ref('32418')}`);
+    await expect(within(deleted).queryByRole('button')).toBeNull();
 
-    // Hide Changes from the keyboard closes it again.
-    view.focus();
+    // From the keyboard, Enter closes the changes again.
+    show.focus();
     await userEvent.keyboard('{Enter}');
-    await expect(view).toHaveAttribute('aria-expanded', 'false');
-    await expect(view).toHaveTextContent('View Changes');
-    await expect(within(dialog).queryByRole('table', { name: `Changes to cost ${ref('32430')}` })).toBeNull();
+    await expect(show).toHaveAttribute('aria-expanded', 'false');
+    await expect(within(entry).queryByRole('table')).toBeNull();
 
-    // Pagination pages through the log, four entries a page.
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Next page' }));
-    await expect(within(log).getByText(ref('37027'))).toBeVisible();
-    await expect(within(log).queryByText(ref('32430'))).toBeNull();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Page 1' }));
-    // The deleted record's entry is still open when you come back.
-    await expect(within(dialog).getByRole('alert')).toHaveTextContent('This cost was deleted');
+    // Pagination pages through the log, and the next page starts at its top.
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Next page' }));
+    await expect(sheet.querySelectorAll('[data-id]')).toHaveLength(4);
+    await expect(sheet.querySelector('[data-id="log-12"]')).toBeNull();
+    await waitFor(() => expect(body.scrollTop).toBe(0));
 
-    // Escape closes the dialog; focus goes back to View Audit Logs.
+    // Escape closes the sheet; focus goes back to View Audit Logs.
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await expect(opener).toHaveFocus();
   },
 };
 
-/** Step 3 as Figma draws it: the dialog open, the first two entries showing their changes. */
+/** The sheet open, two entries showing their changes. */
 export const AuditLogsOpen: Story = {
-  name: 'Audit logs open',
-  args: { auditOpen: true, auditOpenIds: ['log-12', 'log-11'] },
+  name: 'Audit log open',
+  args: { auditOpen: true, auditOpenIds: ['log-12', 'log-9'] },
   tags: ['!autodocs'],
   play: async () => {
-    const dialog = await screen.findByRole('dialog', { name: 'Audit Logs' });
-    await expect(within(dialog).getByRole('table', { name: `Changes to cost ${ref('32430')}` })).toBeVisible();
-    await expect(within(dialog).getByRole('alert')).toHaveTextContent('This cost was deleted');
+    const sheet = await screen.findByRole('dialog', { name: 'Audit log' });
+    await expect(within(sheet).getAllByRole('table')).toHaveLength(2);
+  },
+};
+
+/** On a phone the sheet takes the full width, and nothing runs off the side. */
+export const AuditLogsOnPhone: Story = {
+  name: 'Audit log on a phone',
+  args: { auditOpen: true, auditOpenIds: ['log-12', 'log-9'] },
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  parameters: { chromatic: { viewports: [320] } },
+  tags: ['!autodocs'],
+  play: async () => {
+    await waitFor(() => expect(window.matchMedia('(max-width: 639px)').matches).toBe(true));
+    const sheet = await screen.findByRole('dialog', { name: 'Audit log' });
+    await waitFor(() => expect(sheet.getBoundingClientRect().width).toBe(document.documentElement.clientWidth));
+    const body = sheet.querySelector<HTMLElement>('[data-part="body"]')!;
+    await expect(body.scrollWidth).toBe(body.clientWidth);
   },
 };
 
@@ -214,12 +230,12 @@ export const Dark: Story = {
 
 /** Dark: the audit log with its changes showing. */
 export const AuditLogsDark: Story = {
-  name: 'Audit logs — Dark',
-  args: { auditOpen: true, auditOpenIds: ['log-12', 'log-11'] },
+  name: 'Audit log — Dark',
+  args: { auditOpen: true, auditOpenIds: ['log-12', 'log-9'] },
   globals: { theme: 'dark' },
   tags: ['!autodocs'],
   play: async () => {
-    const dialog = await screen.findByRole('dialog', { name: 'Audit Logs' });
-    await expect(within(dialog).getByRole('table', { name: `Changes to cost ${ref('32430')}` })).toBeVisible();
+    const sheet = await screen.findByRole('dialog', { name: 'Audit log' });
+    await expect(within(sheet).getAllByRole('table')).toHaveLength(2);
   },
 };
